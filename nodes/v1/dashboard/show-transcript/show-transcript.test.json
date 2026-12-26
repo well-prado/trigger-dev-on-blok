@@ -1,0 +1,131 @@
+{
+  "node": "dashboard/show-transcript@1",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "start",
+      "total",
+      "transcript"
+    ],
+    "properties": {
+      "start": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      },
+      "transcript": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "messages"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 70
+                }
+              }
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cursors": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "lastOutEventId"
+            ],
+            "properties": {
+              "lastOutEventId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "an older page counts up to the newer one",
+      "input": {
+        "transcript": {
+          "messages": [
+            {
+              "id": "a"
+            },
+            {
+              "id": "b"
+            }
+          ],
+          "cursors": {
+            "lastOutEventId": "7"
+          },
+          "nextCursor": "a"
+        },
+        "start": 1,
+        "total": 4
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "messages": [
+              {
+                "id": "a",
+                "message": {
+                  "id": "a"
+                },
+                "timestamp": -3
+              },
+              {
+                "id": "b",
+                "message": {
+                  "id": "b"
+                },
+                "timestamp": -2
+              }
+            ],
+            "nextCursor": "a",
+            "lastOutEventId": "7"
+          }
+        }
+      }
+    },
+    {
+      "name": "an empty chat",
+      "input": {
+        "transcript": {
+          "messages": []
+        },
+        "start": 0,
+        "total": 0
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "messages": []
+          }
+        }
+      }
+    }
+  ]
+}

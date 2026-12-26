@@ -1,0 +1,84 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "environments/regenerate-api-key",
+  "description": "Refuses to change the root key of an environment, which no one is shown after it is made; the dashboard makes keys that can be changed.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/:environment/regenerate-api-key",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-personal@1",
+        "access": "person"
+      },
+      "errors": {
+        "invalid_params": 400,
+        "not_found": 404,
+        "not_shown": 409
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "revokeImmediately": {
+            "type": "boolean"
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "unauthorized": {
+            "body": {
+              "error": "Invalid or Missing Access Token"
+            }
+          },
+          "invalid_request": {
+            "body": {
+              "error": "Invalid Body"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid JSON body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_params",
+      "if": "${request.params.environment} != 'dev' && ${request.params.environment} != 'staging' && ${request.params.environment} != 'preview' && ${request.params.environment} != 'prod'",
+      "message": "Invalid Params"
+    },
+    {
+      "fail": "invalid_params",
+      "if": "${request.headers.x-trigger-branch} != null",
+      "message": "Branch-scoped key rotation is not supported"
+    },
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${request.params.environment}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "${environment.rows.0.missing}"
+    },
+    {
+      "fail": "not_shown",
+      "message": "The root API key is no longer visible"
+    }
+  ],
+  "result": {}
+}

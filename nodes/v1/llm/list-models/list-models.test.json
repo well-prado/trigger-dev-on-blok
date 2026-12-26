@@ -1,0 +1,19 @@
+{
+  "node": "llm/list-models@1",
+  "cases": [
+    {
+      "name": "the providers in order, and what models can do",
+      "input": {},
+      "expect": {
+        "output": {
+          "allProviders": [
+            "anthropic",
+            "openai",
+            "google",
+            "unknown"
+          ]
+        }
+      }
+    }
+  ]
+}

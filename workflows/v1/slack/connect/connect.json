@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "slack/connect",
+  "description": "Finds where a person who connects Slack goes: back when a workspace is connected already, or else to Slack (called with {userId, organization, project, environment, page, returnTo, reinstall}).",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "fail": "slack_not_configured",
+      "if": "${env.SLACK_CLIENT_ID} == null || ${env.SLACK_CLIENT_ID} == ''",
+      "message": "Slack is not set up on this server"
+    },
+    {
+      "name": "state",
+      "node": "crypto/random@1",
+      "inputs": {
+        "bytes": 32
+      }
+    },
+    {
+      "name": "browser",
+      "node": "crypto/random@1",
+      "inputs": {
+        "bytes": 32
+      }
+    },
+    {
+      "name": "slack",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "slack/address",
+        "params": {
+          "address": "${env.SLACK_URL}"
+        }
+      }
+    },
+    {
+      "name": "asks",
+      "node": "url/build@1",
+      "inputs": {
+        "base": "${slack.rows.0.url}/oauth/v2/authorize",
+        "query": {
+          "client_id": "${env.SLACK_CLIENT_ID}",
+          "scope": "channels:read,groups:read,im:read,mpim:read,chat:write,chat:write.public",
+          "user_scope": "channels:read,groups:read,im:read,mpim:read,chat:write",
+          "state": "${state.value}",
+          "redirect_uri": "${env.BLOK_PUBLIC_APP_URL}/integrations/slack/callback"
+        }
+      }
+    },
+    {
+      "name": "visit",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "slack/connect",
+        "params": {
+          "userId": "${request.body.userId}",
+          "organization": "${request.body.organization}",
+          "project": "${request.body.project}",
+          "environment": "${request.body.environment}",
+          "page": "${request.body.page}",
+          "returnTo": "${request.body.returnTo}",
+          "reinstall": "${request.body.reinstall}",
+          "state": "${state.value}",
+          "browser": "${browser.value}",
+          "asks": "${asks.url}"
+        }
+      }
+    },
+    {
+      "fail": "unknown_project",
+      "if": "${visit.rows.0} == null",
+      "message": "Project not found"
+    }
+  ],
+  "result": {
+    "to": "${visit.rows.0.to}",
+    "said": "${visit.rows.0.said}",
+    "browser": "${browser.value}"
+  }
+}

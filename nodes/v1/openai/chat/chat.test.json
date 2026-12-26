@@ -1,0 +1,17 @@
+{
+  "node": "openai/chat@1",
+  "connections": { "openai": { "apiKey": "fake-openai-key", "apiBase": "http://127.0.0.1:9/v1" } },
+  "cases": [
+    {
+      "name": "no apiKey on the connection: unauthorized, nothing sent",
+      "input": { "model": "gpt-fake", "messages": [{ "role": "user", "content": "hi" }] },
+      "connections": { "openai": { "apiBase": "http://127.0.0.1:9/v1" } },
+      "expect": { "error": "unauthorized" }
+    },
+    {
+      "name": "the API is down: upstream_unavailable",
+      "input": { "model": "gpt-fake", "system": "be brief", "messages": [{ "role": "user", "content": "hi" }] },
+      "expect": { "error": "upstream_unavailable" }
+    }
+  ]
+}

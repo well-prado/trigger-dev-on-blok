@@ -1,0 +1,13 @@
+{
+  "id": "monitoring-alerts/lib@1",
+  "description": "What an alert may watch and how it is asked, step by step: the original's own code, 4.9.10. alert.ts is how an alert is kept here; each other file says where it comes from and what changed.",
+  "uses": {
+    "packages": {
+      "zod": "4.6.7",
+      "antlr4ts": "0.5.0-alpha.4"
+    },
+    "modules": [
+      "trql/lib@1"
+    ]
+  }
+}

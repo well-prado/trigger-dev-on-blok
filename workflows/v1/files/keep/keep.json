@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "files/keep",
+  "description": "Keeps a file sent to an address that files/sign@1 made, on a server without an object store.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PUT",
+      "path": "/files",
+      "maxBodyBytes": 10485760,
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "method",
+          "expires",
+          "signature"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "method": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "integer"
+          },
+          "signature": {
+            "type": "string"
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      },
+      "errors": {
+        "forbidden": 403,
+        "invalid_input": 403,
+        "key_missing": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "link",
+      "node": "url/verify@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "path": "/files",
+        "query": "${request.query}"
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${link.valid} != true || ${request.query.method} != \"PUT\"",
+      "message": "This address is not valid, or no longer."
+    },
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "files/keep",
+        "params": {
+          "key": "${request.query.key}",
+          "contentType": "${request.headers.content-type}",
+          "body": "${request.rawBody}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200
+    }
+  }
+}

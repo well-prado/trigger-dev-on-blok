@@ -1,0 +1,50 @@
+{
+  "id": "monitoring-alerts/read-query@1",
+  "description": "Says what alerts a query in TRQL can be, and why not the others.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "body"
+    ],
+    "properties": {
+      "body": {
+        "description": "{query} as the caller sent it."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "body"
+    ],
+    "properties": {
+      "status": {
+        "type": "integer"
+      },
+      "body": {
+        "type": "string",
+        "description": "The answer, as JSON."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "monitoring-alerts/lib@1",
+      "trql/lib@1"
+    ],
+    "packages": {
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "trql/query@1"
+    ],
+    "why": "The query is read by the original's TRQL parser and its rules for alerts."
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/take",
+  "description": "Gives `trigger dev` the runs it may start now.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/dev/dequeue",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "dev-worker"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "currentWorker",
+          "oldWorkers"
+        ],
+        "properties": {
+          "currentWorker": {
+            "type": "string"
+          },
+          "oldWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "taken",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/take",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "most": 10
+        }
+      }
+    }
+  ],
+  "result": {
+    "dequeuedMessages": "${taken.rows.0.runs}"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/save-error-alerts",
+  "description": "Says who is told of new errors in this kind of environment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/errors",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422,
+        "invalid_json": 500,
+        "decrypt_failed": 500,
+        "key_invalid": 500,
+        "key_missing": 500,
+        "key_unknown": 500,
+        "unsafe_url": 422,
+        "unknown_integration": 422,
+        "random_unavailable": 500,
+        "too_large": 422,
+        "address_required": 422
+      },
+      "body": {
+        "type": "object"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/asked-error-alerts",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "said": "${request.body}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${asked.rows.0.problem} != null",
+      "message": "${asked.rows.0.problem}"
+    },
+    {
+      "name": "saved",
+      "node": "workflows/alert-channels/save@1",
+      "each": "${asked.rows.0.channels}",
+      "inputs": {
+        "projectId": "${asked.rows.0.projectId}",
+        "name": "${item.name}",
+        "channel": "${item.channel}",
+        "channelData": "${item.channelData}",
+        "alertTypes": [
+          "error_group"
+        ],
+        "environmentTypes": "${item.environmentTypes}",
+        "deduplicationKey": "${item.key}"
+      }
+    },
+    {
+      "name": "dropped",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/drop-error-alerts",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "said": "${request.body}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "ok": true
+  }
+}

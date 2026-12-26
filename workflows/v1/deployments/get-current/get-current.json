@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/get-current",
+  "description": "The deployment new runs get.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/deployments/current",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deployment-current"
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_json": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "deployments/current",
+        "params": {
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.deployment}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

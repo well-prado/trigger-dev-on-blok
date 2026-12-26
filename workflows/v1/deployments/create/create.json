@@ -1,0 +1,212 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/create",
+  "description": "Starts a deployment: gives it the next version and the name its image must have.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/deployments",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "errors": {
+        "unsupported": 400,
+        "no_registry": 500,
+        "in_progress": 409,
+        "invalid_json": 500,
+        "http_refused": 502,
+        "http_busy": 503,
+        "http_unreachable": 503,
+        "http_lost": 503
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "contentHash"
+        ],
+        "properties": {
+          "contentHash": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "gitMeta": {
+            "type": "object"
+          },
+          "type": {
+            "enum": [
+              "MANAGED",
+              "UNMANAGED",
+              "V1"
+            ]
+          },
+          "runtime": {
+            "type": "string"
+          },
+          "initialStatus": {
+            "enum": [
+              "PENDING",
+              "BUILDING"
+            ]
+          },
+          "isNativeBuild": {
+            "type": "boolean"
+          },
+          "triggeredVia": {
+            "type": "string"
+          },
+          "externalId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
+          },
+          "force": {
+            "type": "boolean"
+          },
+          "isLocalBuild": {
+            "type": "boolean"
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "unsupported",
+      "if": "${request.body.type} == 'UNMANAGED'",
+      "message": "UNMANAGED deployments are not supported"
+    },
+    {
+      "fail": "unsupported",
+      "if": "${request.body.isNativeBuild} == true",
+      "message": "This server has no build server. Deploy with --local-build."
+    },
+    {
+      "conditions": [
+        {
+          "if": "${env.DEPLOY_REGISTRY} == null && ${env.SANDBOX_TEAM} != null",
+          "steps": [
+            {
+              "name": "missing",
+              "node": "db/query@1",
+              "inputs": {
+                "query": "image-repositories/missing",
+                "params": {
+                  "environmentId": "${auth.subject}"
+                }
+              }
+            },
+            {
+              "name": "repository",
+              "node": "http/request@1",
+              "if": "${missing.rows.0} != null",
+              "connect": {
+                "auth": "sandbox-cloud"
+              },
+              "inputs": {
+                "method": "POST",
+                "url": "${env.SANDBOX_CLOUD}/v1/image-repositories",
+                "body": {
+                  "team_id": "${env.SANDBOX_TEAM}",
+                  "name": "${missing.rows.0.name}",
+                  "keep_images": null,
+                  "keep_days": null
+                },
+                "timeoutMs": 30000,
+                "idempotencyHeader": "idempotency-key"
+              }
+            },
+            {
+              "name": "kept",
+              "node": "db/write@1",
+              "if": "${missing.rows.0} != null",
+              "inputs": {
+                "query": "image-repositories/keep",
+                "params": {
+                  "environmentId": "${auth.subject}",
+                  "id": "${repository.body.id}",
+                  "host": "${repository.body.host}",
+                  "repository": "${repository.body.repository}"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "options",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "started",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "deployments/start",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "registry": "${env.DEPLOY_REGISTRY}",
+          "platform": "${env.DEPLOY_IMAGE_PLATFORM}",
+          "options": "${options.text}"
+        }
+      }
+    },
+    {
+      "fail": "unsupported",
+      "if": "${started.rows.0.problem} == 'development'",
+      "message": "Development environments have no deployments. Run `trigger dev` instead."
+    },
+    {
+      "fail": "unsupported",
+      "if": "${started.rows.0.problem} == 'runtime'",
+      "message": "Unsupported runtime \"${request.body.runtime}\" in trigger.config. Supported runtimes: node, node-22, node-24, node-26, bun, bun-legacy, bun-1.4."
+    },
+    {
+      "fail": "unsupported",
+      "if": "${started.rows.0.problem} == 'force'",
+      "message": "force requires externalId"
+    },
+    {
+      "fail": "no_registry",
+      "if": "${started.rows.0.problem} == 'registry'",
+      "message": "The server has no image registry: set DEPLOY_REGISTRY, such as registry.example.com/trigger, or SANDBOX_TEAM for BLOK Cloud's"
+    },
+    {
+      "fail": "in_progress",
+      "if": "${started.rows.0.problem} == 'going'",
+      "message": "A deployment for external id \"${request.body.externalId}\" is already in progress (version ${started.rows.0.version}). Wait for it to finish, or deploy again with --force to cancel it and start a new one."
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${started.rows.0.made}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

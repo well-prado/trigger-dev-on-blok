@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-organization-access",
+  "description": "Shows what agents may do in an organization through the MCP server.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/settings/access",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}"
+      }
+    },
+    {
+      "name": "tools",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/access-tools"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/access-page",
+        "params": {
+          "organizationId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "tools": "${tools.rows.0.tools}",
+          "asked": "${request.query}",
+          "enabled": "${env.MCP_SERVER_ENABLED}",
+          "token": "${request.cookies.blok_session}",
+          "home": "/orgs/${request.params.organizationSlug}"
+        }
+      }
+    },
+    {
+      "name": "team",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/team",
+        "params": {
+          "organizationId": "${access.rows.0.id}",
+          "userId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "organizationSettingsAccess": "${shown.rows.0.page}",
+    "organizationSettings": "${team.rows.0.settings}"
+  },
+  "response": {
+    "page": "Organizations/Access",
+    "redirect": "${shown.rows.0.path}"
+  }
+}

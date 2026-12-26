@@ -1,0 +1,69 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "monitoring-alerts/get",
+  "description": "One alert, with what happened to it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/monitoring-alerts/:alertId",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "alerts-read"
+      },
+      "errors": {
+        "not_enabled": 403,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_enabled",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Monitoring alerts are not enabled for this project"
+    },
+    {
+      "name": "project",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "alert-channels/project",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${project.rows.0} == null",
+      "message": "Project not found"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "monitoring-alerts/get",
+        "params": {
+          "projectId": "${project.rows.0.id}",
+          "id": "${request.params.alertId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Alert not found"
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${found.rows.0.alert}"
+    }
+  }
+}

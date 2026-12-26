@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-delivery",
+  "description": "Shows an event that came to an address and what became of it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/webhooks/deliveries/:deliveryParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/delivery",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.deliveryParam}"
+        }
+      }
+    },
+    {
+      "name": "written",
+      "node": "webhooks/show-event@1",
+      "inputs": {
+        "event": "${found.rows.0.event}",
+        "most": 131072
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/webhooks/deliveries/${request.params.deliveryParam}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "webhooksDeliveriesDeliveryParam": {
+      "delivery": "${found.rows.0.shown}",
+      "isBeingRecorded": false,
+      "eventJson": "${written.json}",
+      "eventBytes": "${written.bytes}",
+      "eventTruncatedForDisplay": "${written.isCut}",
+      "retentionDays": 30,
+      "canReplay": true
+    }
+  },
+  "response": {
+    "page": "Webhooks/Delivery",
+    "redirect": "${first.rows.0.path}"
+  }
+}

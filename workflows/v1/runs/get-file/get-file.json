@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/get-file",
+  "description": "Gives an address to get the payload or the output of a run from, when a file holds it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/packets/:field",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "run-read"
+      },
+      "errors": {
+        "not_found": 404,
+        "other_environment": 403,
+        "invalid_input": 500,
+        "unauthorized": 500,
+        "invalid_params": 400
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_params",
+      "if": "${request.params.field} != \"payload\" && ${request.params.field} != \"output\"",
+      "message": "Params Error"
+    },
+    {
+      "name": "file",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "packets/of-run",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "runId": "${request.params.runId}",
+          "field": "${request.params.field}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${file.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "fail": "other_environment",
+      "if": "${file.rows.0.problem} != null",
+      "message": "${file.rows.0.problem}"
+    },
+    {
+      "name": "signed",
+      "node": "files/sign@1",
+      "connect": {
+        "s3": "s3",
+        "key": "token-key"
+      },
+      "inputs": {
+        "key": "${file.rows.0.key}",
+        "method": "GET",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    }
+  ],
+  "result": {
+    "presignedUrl": "${signed.url}"
+  }
+}

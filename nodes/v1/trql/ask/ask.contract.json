@@ -1,0 +1,270 @@
+{
+  "id": "trql/ask@1",
+  "description": "Answers a question in TRQL of the query page or a widget, with its columns and what it took.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "asked",
+      "environment"
+    ],
+    "properties": {
+      "asked": {
+        "type": "object",
+        "description": "The question and its filters, as the browser sends them.",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "environment",
+              "project",
+              "organization",
+              null
+            ]
+          },
+          "period": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taskIdentifiers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "queues": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "responseModels": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "promptSlugs": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "operations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "providers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "promptVersions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer"
+            }
+          },
+          "fillGaps": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "minBucketSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 86400
+          }
+        }
+      },
+      "environment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "slug",
+          "projectId",
+          "projectRef",
+          "organizationId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectRef": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "description": "The one asked about. A wider scope stays inside its project or its organization."
+      },
+      "names": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "What the ids of the projects and environments in a wider scope are shown as."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "rows",
+      "columns",
+      "stats",
+      "hiddenColumns",
+      "reachedMaxRows",
+      "periodClipped",
+      "maxQueryPeriod",
+      "timeRange"
+    ],
+    "properties": {
+      "rows": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "columns": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "stats": {
+        "type": "object"
+      },
+      "hiddenColumns": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        }
+      },
+      "reachedMaxRows": {
+        "type": "boolean"
+      },
+      "periodClipped": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "The days a question may look back, when it asked for more."
+      },
+      "maxQueryPeriod": {
+        "type": "integer"
+      },
+      "timeRange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "errors": [
+    "trql_invalid",
+    "upstream_unavailable"
+  ],
+  "retryable": [
+    "upstream_unavailable"
+  ],
+  "errorMeanings": {
+    "trql_invalid": "The question cannot be read, or ClickHouse would not run it; the message says why, in the names of TRQL.",
+    "upstream_unavailable": "ClickHouse did not answer, or not to this user."
+  },
+  "effects": [
+    "http.read"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "clickhouse/lib@1",
+      "trql/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "trql/query@1",
+      "clickhouse/query@1 of the catalog"
+    ],
+    "why": "trql/query@1 answers with text for the API. The screens also show the kinds of the columns, the time it took and whether rows or days were left out, and filter by task, queue, model or prompt."
+  }
+}

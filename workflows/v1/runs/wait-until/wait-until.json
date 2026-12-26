@@ -1,0 +1,129 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/wait-until",
+  "description": "A run waits until a time.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/runs/:runId/wait/duration",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "idempotencyKeyTTL": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "not_found": 401,
+        "random_unavailable": 503,
+        "too_many_tags": 422,
+        "invalid_metadata": 422,
+        "invalid_limit": 400,
+        "invalid_debounce": 422,
+        "delay_too_far": 400
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "waitpoint_",
+        "dashes": false
+      }
+    },
+    {
+      "name": "read",
+      "node": "runs/prepare@1",
+      "inputs": {
+        "task": "wait",
+        "options": {
+          "idempotencyKey": "${request.body.idempotencyKey}",
+          "idempotencyKeyTTL": "${request.body.idempotencyKeyTTL}"
+        }
+      }
+    },
+    {
+      "transaction": "wait",
+      "steps": [
+        {
+          "name": "freed",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "waitpoints/free-key",
+            "params": {
+              "environmentId": "${auth.subject}",
+              "idempotencyKey": "${read.idempotencyKey}"
+            }
+          },
+          "if": "${read.idempotencyKey} != null"
+        },
+        {
+          "name": "made",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "waitpoints/create",
+            "params": {
+              "id": "${id.id}",
+              "environmentId": "${auth.subject}",
+              "type": "DATETIME",
+              "completesAt": "${request.body.date}",
+              "idempotencyKey": "${read.idempotencyKey}",
+              "idempotencyExpiresAt": "${read.idempotencyExpiresAt}",
+              "tags": null
+            }
+          }
+        },
+        {
+          "name": "waiting",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "waitpoints/wait-for",
+            "params": {
+              "runId": "${request.params.runId}",
+              "id": "${made.rows.0.id}",
+              "environmentId": "${auth.subject}"
+            }
+          }
+        },
+        {
+          "fail": "not_found",
+          "if": "${waiting.rows.0} == null",
+          "message": "You don't have permissions for this run"
+        }
+      ]
+    }
+  ],
+  "result": {
+    "waitUntil": "${request.body.date}",
+    "waitpoint": {
+      "id": "${made.rows.0.id}"
+    }
+  }
+}

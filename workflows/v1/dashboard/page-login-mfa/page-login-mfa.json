@@ -1,0 +1,73 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-login-mfa",
+  "description": "Asks for the second factor of a person whose link was right.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/login/mfa",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "rateLimit": {
+        "limit": 60,
+        "per": "1m",
+        "by": "ip"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "me",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root",
+        "params": {
+          "userId": "${auth.subject}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "timezone": "${request.cookies.timezone}"
+        }
+      }
+    },
+    {
+      "name": "look",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/login-look",
+        "params": {
+          "userId": "${auth.subject}",
+          "page": "mfa",
+          "error": "${request.cookies.login_error}",
+          "email": "${request.cookies.login_email}",
+          "pending": "${request.cookies.login_pending}",
+          "method": "${request.cookies.last_auth_method}",
+          "redirectTo": "${request.query.redirectTo}",
+          "returnTo": "${request.query.returnTo}",
+          "before": "${request.cookies.login_next}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${me.rows.0.root}",
+    "loginMfa": {
+      "mfaError": "${look.rows.0.error}"
+    }
+  },
+  "response": {
+    "page": "Auth/Mfa",
+    "redirect": "${look.rows.0.goesTo}",
+    "cookies": {
+      "login_error": {
+        "value": "none",
+        "maxAge": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "trql/lib@1",
+  "description": "TRQL, the SQL of Trigger.dev: its language (tsql/), the tables it knows and which of them a question reads, the original's own code, 4.9.10; and how a question is asked of ClickHouse (ask.ts).",
+  "uses": {
+    "packages": {
+      "antlr4ts": "0.5.0-alpha.4",
+      "parse-duration": "2.1.0"
+    },
+    "modules": [
+      "clickhouse/lib@1"
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "id": "dashboard/show-span@1",
+  "description": "Shows a span with what it is about and the runs it started.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "spanId",
+      "environmentId",
+      "triggeredRuns"
+    ],
+    "properties": {
+      "spanId": {
+        "type": "string"
+      },
+      "environmentId": {
+        "type": "string"
+      },
+      "spans": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The rows of span_message as JSON text."
+      },
+      "waitpoint": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "The waitpoint it waits for."
+      },
+      "triggeredRuns": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "prompt": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "The version of the prompt it says it called the model with."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "span"
+    ],
+    "properties": {
+      "span": {
+        "type": "object"
+      }
+    }
+  },
+  "errors": [
+    "not_found"
+  ],
+  "errorMeanings": {
+    "not_found": "The trace has no such span."
+  },
+  "uses": {
+    "modules": [
+      "traces/lib@1",
+      "dashboard/lib@1",
+      "llm/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "traces/show-span@1",
+      "json/parse@1"
+    ],
+    "why": "The panel also shows the waitpoint, stream or session a span is about, which the API leaves out, and the runner's own look of the span."
+  }
+}

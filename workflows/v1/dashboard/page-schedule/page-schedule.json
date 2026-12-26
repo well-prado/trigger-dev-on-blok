@@ -1,0 +1,92 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-schedule",
+  "description": "Shows a schedule of a task: its next run, its runs and the days it runs.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/tasks/scheduled/:taskParam/schedules/:scheduleParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/schedule",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "task": "${request.params.taskParam}",
+          "id": "${request.params.scheduleParam}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${shown.rows.0} == null",
+      "message": "Schedule not found"
+    },
+    {
+      "name": "drawn",
+      "node": "dashboard/show-schedule@1",
+      "inputs": {
+        "schedule": "${shown.rows.0.schedule}",
+        "query": "${request.query}"
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/tasks/scheduled/${request.params.taskParam}/schedules/${request.params.scheduleParam}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "tasksScheduledTaskParamSchedulesScheduleParam": {
+      "schedule": "${drawn.schedule}",
+      "runs": "${shown.rows.0.runs}",
+      "calendar": "${drawn.calendar}",
+      "calendarKey": "${drawn.calendarKey}",
+      "loadedAt": "${shown.rows.0.loadedAt}",
+      "canWriteTasks": true
+    }
+  },
+  "response": {
+    "page": "Tasks/Schedule",
+    "redirect": "${first.rows.0.path}"
+  }
+}

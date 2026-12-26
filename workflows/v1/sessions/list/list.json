@@ -1,0 +1,111 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/list",
+  "description": "The sessions of the environment of the key, newest first, filtered and in pages.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/sessions",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "sessions-list"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "page[size]": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          },
+          "page[after]": {
+            "type": "string"
+          },
+          "page[before]": {
+            "type": "string"
+          },
+          "filter[type]": {
+            "type": "string"
+          },
+          "filter[tags]": {
+            "type": "string"
+          },
+          "filter[taskIdentifier]": {
+            "type": "string"
+          },
+          "filter[externalId]": {
+            "type": "string"
+          },
+          "filter[status]": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "CLOSED",
+              "EXPIRED"
+            ]
+          },
+          "filter[createdAt][period]": {
+            "type": "string"
+          },
+          "filter[createdAt][from]": {
+            "type": "string",
+            "pattern": "^\\d{1,15}$"
+          },
+          "filter[createdAt][to]": {
+            "type": "string",
+            "pattern": "^\\d{1,15}$"
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.query}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sessions/list",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "asked": "${asked.text}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${found.rows.0.status}",
+      "headers": {
+        "content-type": "${found.rows.0.type}"
+      },
+      "rawText": "${found.rows.0.body}"
+    }
+  }
+}

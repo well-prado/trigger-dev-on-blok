@@ -1,0 +1,89 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/write-records",
+  "description": "Records in the protocol of S2, which the SDK of a task writes to a channel of its session with.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/realtime/v1/s2/v1/streams/:stream/records",
+      "maxBodyBytes": 4194304,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "session-write-records"
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_records": 400
+      },
+      "frames": {
+        "run": "workflows/sessions/take-records@1",
+        "prefix": {
+          "bytes": 3
+        },
+        "contentTypes": [
+          "s2s/proto"
+        ],
+        "contentType": "s2s/proto",
+        "maxFrameBytes": 2097152,
+        "idle": "15m"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "read",
+      "node": "s2/read-append@1",
+      "inputs": {
+        "body": "${request.rawBase64}",
+        "contentType": "${request.headers.content-type}",
+        "format": "${request.headers.s2-format}"
+      }
+    },
+    {
+      "name": "written",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sessions/write-records",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "stream": "${request.params.stream}",
+          "format": "${read.format}",
+          "records": "${read.records}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${written.rows.0} == null",
+      "message": "stream not found"
+    },
+    {
+      "name": "told",
+      "node": "s2/write-ack@1",
+      "inputs": {
+        "ack": "${written.rows.0.ack}",
+        "contentType": "${request.headers.content-type}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "${told.type}"
+      },
+      "rawBase64": "${told.bytes}"
+    }
+  }
+}

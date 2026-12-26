@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-organization",
+  "description": "Leads the address of an organization to the project last looked at.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/project-address",
+        "params": {
+          "userId": "${auth.subject}",
+          "project": null,
+          "rest": null,
+          "organization": "${request.params.organizationSlug}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${at.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": {
+    "found": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${at.rows.0.path}"
+  }
+}

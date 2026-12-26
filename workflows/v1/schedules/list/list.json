@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "schedules/list",
+  "description": "One page of the schedules of an environment, newest first.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/schedules",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "secret-key"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "perPage": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 20
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "schedules/list",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "page": "${request.query.page}",
+          "size": "${request.query.perPage}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "schedules/show@1",
+      "inputs": {
+        "schedules": "${found.rows.0.schedules}"
+      }
+    }
+  ],
+  "result": {
+    "data": "${shown.schedules}",
+    "pagination": {
+      "currentPage": "${request.query.page}",
+      "totalPages": "${found.rows.0.pages}",
+      "count": "${found.rows.0.count}"
+    }
+  }
+}

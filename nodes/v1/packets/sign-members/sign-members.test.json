@@ -1,0 +1,78 @@
+{
+  "node": "packets/sign-members@1",
+  "connections": {
+    "s3": {
+      "accessKeyId": "key",
+      "secretAccessKey": "secret",
+      "bucket": "b",
+      "endpoint": "http://files"
+    },
+    "key": {
+      "secret": "0123456789abcdef0123456789abcdef"
+    }
+  },
+  "cases": [
+    {
+      "name": "one with no file stays as it is",
+      "input": {
+        "value": {
+          "id": "run_1"
+        },
+        "files": {},
+        "origin": "https://here.test"
+      },
+      "expect": {
+        "output": {
+          "value": {
+            "id": "run_1"
+          }
+        }
+      }
+    },
+    {
+      "name": "without a store, an address of this server",
+      "connections": {
+        "s3": {},
+        "key": {
+          "secret": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "input": {
+        "value": {
+          "id": "run_1"
+        },
+        "files": {
+          "outputPresignedUrl": "packets/a"
+        },
+        "origin": "https://here.test"
+      },
+      "expect": {
+        "output": {
+          "value": {
+            "id": "run_1",
+            "outputPresignedUrl": "https://here.test/files?expires=1767225900&key=packets%2Fa&method=GET&signature=9osSgjF3KBHIXcLmoZ4_SLMDWKniuzwE7wQ7NHD6d44"
+          }
+        }
+      }
+    },
+    {
+      "name": "a store without its keys",
+      "connections": {
+        "s3": {
+          "bucket": "b"
+        }
+      },
+      "input": {
+        "value": {},
+        "files": {
+          "a": "packets/a"
+        },
+        "origin": "https://here.test"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    }
+  ],
+  "now": "2026-01-01T00:00:00Z"
+}

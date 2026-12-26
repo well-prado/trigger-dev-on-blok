@@ -1,0 +1,182 @@
+{
+  "node": "dashboard/read-filters@1",
+  "cases": [
+    {
+      "name": "only what was said",
+      "input": {
+        "answer": {
+          "error": null,
+          "statuses": [
+            "COMPLETED_WITH_ERRORS",
+            "CRASHED"
+          ],
+          "period": "7d",
+          "from": null,
+          "to": null,
+          "tags": [],
+          "tasks": [
+            "mail"
+          ],
+          "machines": null,
+          "queues": null,
+          "versions": null,
+          "rootOnly": false,
+          "runId": null,
+          "batchId": null,
+          "scheduleId": null
+        }
+      },
+      "expect": {
+        "output": {
+          "filters": {
+            "statuses": [
+              "COMPLETED_WITH_ERRORS",
+              "CRASHED"
+            ],
+            "period": "7d",
+            "rootOnly": false,
+            "tasks": [
+              "mail"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "dates win over a period",
+      "input": {
+        "answer": {
+          "error": null,
+          "statuses": null,
+          "period": "1d",
+          "from": "2026-01-01T07:00:00Z",
+          "to": "2026-01-01T09:00:00Z",
+          "tags": null,
+          "tasks": null,
+          "machines": null,
+          "queues": null,
+          "versions": null,
+          "rootOnly": null,
+          "runId": null,
+          "batchId": null,
+          "scheduleId": null
+        }
+      },
+      "expect": {
+        "output": {
+          "filters": {
+            "from": 1767250800000,
+            "to": 1767258000000
+          }
+        }
+      }
+    },
+    {
+      "name": "a status the page has none of is left out",
+      "input": {
+        "answer": {
+          "error": null,
+          "statuses": [
+            "EXECUTING",
+            "RETRYING_AFTER_FAILURE"
+          ],
+          "period": null,
+          "from": null,
+          "to": null,
+          "tags": null,
+          "tasks": null,
+          "machines": null,
+          "queues": null,
+          "versions": null,
+          "rootOnly": null,
+          "runId": null,
+          "batchId": null,
+          "scheduleId": null
+        }
+      },
+      "expect": {
+        "output": {
+          "filters": {
+            "statuses": [
+              "EXECUTING"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the model could not tell",
+      "input": {
+        "answer": {
+          "error": "Try naming a status",
+          "statuses": null,
+          "period": null,
+          "from": null,
+          "to": null,
+          "tags": null,
+          "tasks": null,
+          "machines": null,
+          "queues": null,
+          "versions": null,
+          "rootOnly": null,
+          "runId": null,
+          "batchId": null,
+          "scheduleId": null
+        }
+      },
+      "expect": {
+        "error": "unclear"
+      }
+    },
+    {
+      "name": "no date at all",
+      "input": {
+        "answer": {
+          "error": null,
+          "statuses": null,
+          "period": null,
+          "from": "soon",
+          "to": null,
+          "tags": null,
+          "tasks": null,
+          "machines": null,
+          "queues": null,
+          "versions": null,
+          "rootOnly": null,
+          "runId": null,
+          "batchId": null,
+          "scheduleId": null
+        }
+      },
+      "expect": {
+        "error": "unclear"
+      }
+    },
+    {
+      "name": "nothing the page knows",
+      "input": {
+        "answer": {
+          "error": null,
+          "statuses": null,
+          "period": null,
+          "from": null,
+          "to": null,
+          "tags": null,
+          "tasks": null,
+          "machines": [
+            "huge"
+          ],
+          "queues": null,
+          "versions": null,
+          "rootOnly": null,
+          "runId": null,
+          "batchId": null,
+          "scheduleId": null
+        }
+      },
+      "expect": {
+        "error": "unclear"
+      }
+    }
+  ]
+}

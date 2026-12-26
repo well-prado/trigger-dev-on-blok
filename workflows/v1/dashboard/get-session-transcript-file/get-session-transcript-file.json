@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/get-session-transcript-file",
+  "description": "Downloads the file a session's messages are kept in, or says whether there is one.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/sessions/:sessionParam/transcript-download",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "unauthorized": 502,
+        "invalid_input": 502,
+        "upstream_unavailable": 502
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "file",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/transcript-asked",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "session": "${request.params.sessionParam}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${file.rows.0} == null",
+      "message": "Session not found"
+    },
+    {
+      "name": "read",
+      "node": "sessions/read-transcript@1",
+      "connect": {
+        "s3": "s3"
+      },
+      "inputs": {
+        "key": "${file.rows.0.key}",
+        "limit": 1
+      }
+    },
+    {
+      "name": "signed",
+      "node": "files/sign@1",
+      "connect": {
+        "s3": "s3",
+        "key": "token-key"
+      },
+      "inputs": {
+        "key": "${file.rows.0.key}",
+        "method": "GET",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    },
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/transcript-file",
+        "params": {
+          "check": "${request.query.check}",
+          "total": "${read.total}",
+          "url": "${signed.url}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${at.rows.0.problem} != null",
+      "message": "${at.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "available": "${at.rows.0.available}"
+  },
+  "response": {
+    "location": "${at.rows.0.url}"
+  }
+}

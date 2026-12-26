@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-schedules",
+  "description": "Lists the schedules of an environment for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_schedules",
+      "title": "List Schedules",
+      "description": "List the schedules in an environment, newest first: each schedule's task, cron, timezone, window, active state, next run, external ID and deduplication key, and whether it is declarative (defined in code) or imperative. Filter by task, type or text (in the ID, external ID, deduplication key or cron).",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-tasks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "tasks": "${request.body.tasks}",
+          "search": "${request.body.search}",
+          "type": "${request.body.type}",
+          "page": "${request.body.page}",
+          "limit": "${request.body.limit}"
+        },
+        "as": {
+          "type": "type"
+        },
+        "known": {
+          "type": [
+            "declarative",
+            "imperative"
+          ]
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/schedules",
+        "params": {
+          "environmentId": "${access.id}",
+          "asked": {
+            "tasks": "${request.body.tasks}",
+            "search": "${request.body.search}",
+            "type": "${request.body.type}"
+          },
+          "page": "${asked.page}",
+          "size": "${asked.limit}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "schedules/show@1",
+      "inputs": {
+        "schedules": "${found.rows.0.schedules}"
+      }
+    }
+  ],
+  "result": {
+    "schedules": "${shown.schedules}",
+    "pagination": {
+      "currentPage": "${asked.page}",
+      "totalPages": "${found.rows.0.pages}",
+      "count": "${found.rows.0.count}"
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/release",
+  "description": "Takes back a run its supervisor did not start.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/worker-actions/runs/:runId/snapshots/:snapshotId/release",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-supervisor@1",
+        "access": "supervisor"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/give-back",
+        "params": {
+          "id": "${request.params.runId}",
+          "snapshotId": "${request.params.snapshotId}",
+          "caller": "${auth.subject}",
+          "reason": "${request.body.reason}",
+          "outcome": "release",
+          "said": "${request.headers.x-trigger-worker-environment-id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${done.rows.0.status}",
+      "headers": {
+        "x-should-retry": "${done.rows.0.shouldRetry}"
+      },
+      "body": "${done.rows.0.body}"
+    }
+  }
+}

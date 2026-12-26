@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/create-project",
+  "description": "Creates a project from the dashboard.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/new",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "random_unavailable": 503,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "too_large": 500,
+        "project_limit": 422,
+        "invalid_input": 422
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "projectName"
+        ],
+        "properties": {
+          "projectName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 50
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "workflows/projects/make@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${access.rows.0.id}",
+        "name": "${request.body.projectName}"
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${request.body.projectName} created",
+      "type": "success"
+    },
+    "redirectTo": "/orgs/${request.params.organizationSlug}/projects/${made.slug}"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "tokens/sign@1",
+  "description": "Signs a token for an environment: one for the code of a run, or a public one that opens only what its scopes say.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "environmentId",
+      "type",
+      "claims",
+      "expiresInSeconds"
+    ],
+    "properties": {
+      "environmentId": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "run+jwt",
+          "JWT"
+        ],
+        "description": "What the header calls it."
+      },
+      "claims": {
+        "type": "object"
+      },
+      "expiresInSeconds": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "token"
+    ],
+    "properties": {
+      "token": {
+        "type": "string"
+      }
+    }
+  },
+  "errors": [
+    "not_found"
+  ],
+  "errorMeanings": {
+    "not_found": "The environment is not there."
+  },
+  "effects": [
+    "db.read"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "jwt/sign@1",
+      "crypto/hmac@1"
+    ],
+    "why": "The official CLI and SDK read the header typ run+jwt, and jwt/sign@1 cannot set a header; each environment signs with its own key."
+  },
+  "properties": [
+    {
+      "name": "a token is always given",
+      "holds": "len(output.token) > 80"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "prompts/write-override",
+  "description": "Writes a version that wins over the one of the code.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/prompts/:slug/override",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-target@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-project-ref",
+            "x-trigger-environment",
+            "x-trigger-branch"
+          ]
+        },
+        "access": "prompt-write"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "textContent"
+        ],
+        "properties": {
+          "textContent": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "commitMessage": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^($|[^c]|c$|c[^o]|co$|co[^d]|cod$|cod[^e]|code.)",
+            "description": "Who wrote it; `code` is for deploys."
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "changed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "prompts/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "slug": "${request.params.slug}",
+          "what": "override",
+          "options": "${asked.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${changed.rows.0.missing} != null",
+      "message": "${changed.rows.0.missing}"
+    }
+  ],
+  "result": {
+    "ok": true,
+    "version": "${changed.rows.0.version}"
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "id": "llm/list-models@1",
+  "description": "Lists the models this server knows the price of, by provider, the newest first.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "catalog",
+      "allProviders",
+      "allFeatures"
+    ],
+    "properties": {
+      "catalog": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "models"
+          ],
+          "properties": {
+            "provider": {
+              "type": "string"
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "friendlyId",
+                  "modelName",
+                  "displayId",
+                  "releaseDate",
+                  "provider",
+                  "description",
+                  "contextWindow",
+                  "maxOutputTokens",
+                  "features",
+                  "inputPrice",
+                  "outputPrice",
+                  "variants"
+                ],
+                "properties": {
+                  "friendlyId": {
+                    "type": "string"
+                  },
+                  "modelName": {
+                    "type": "string"
+                  },
+                  "displayId": {
+                    "type": "string"
+                  },
+                  "releaseDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "provider": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "contextWindow": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "maxOutputTokens": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "features": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "inputPrice": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Dollars for one token."
+                  },
+                  "outputPrice": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "variants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "friendlyId",
+                        "modelName",
+                        "displayId",
+                        "releaseDate"
+                      ],
+                      "properties": {
+                        "friendlyId": {
+                          "type": "string"
+                        },
+                        "modelName": {
+                          "type": "string"
+                        },
+                        "displayId": {
+                          "type": "string"
+                        },
+                        "releaseDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "allProviders": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "allFeatures": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "llm/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/group@1",
+      "db/query@1"
+    ],
+    "why": "The original's catalog of models is code that comes with the server, and its cards join the dated versions of a model."
+  }
+}

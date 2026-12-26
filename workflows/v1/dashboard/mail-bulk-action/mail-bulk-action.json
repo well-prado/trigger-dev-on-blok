@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/mail-bulk-action",
+  "description": "Writes to who asked for an action over many runs that it is over.",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "bulk-action-mails",
+      "deadLetter": true
+    }
+  },
+  "steps": [
+    {
+      "name": "about",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/bulk-action-mail",
+        "params": {
+          "id": "${request.body.id}"
+        }
+      }
+    },
+    {
+      "name": "text",
+      "node": "render/template@1",
+      "if": "${about.rows.0} != null",
+      "inputs": {
+        "template": "auth/bulk-action.txt",
+        "data": {
+          "about": "${about.rows.0}",
+          "link": "${env.BLOK_PUBLIC_APP_URL}${about.rows.0.path}"
+        }
+      }
+    },
+    {
+      "name": "post",
+      "node": "mail/ready@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
+      "name": "mail",
+      "node": "mail/send-template@1",
+      "if": "${about.rows.0} != null && ${post.ready} == true",
+      "inputs": {
+        "to": "${about.rows.0.to}",
+        "template": "bulk-action",
+        "subject": "Bulk action finished",
+        "text": "${text.text}"
+      },
+      "connect": {
+        "mail": "mail"
+      }
+    }
+  ],
+  "result": {
+    "id": "${request.body.id}"
+  }
+}

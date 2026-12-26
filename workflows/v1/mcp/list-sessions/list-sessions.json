@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-sessions",
+  "description": "Lists the sessions of an environment for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_sessions",
+      "title": "List Sessions",
+      "description": "List the sessions in an environment, newest first, like the Sessions page in the dashboard. Filter by status (ACTIVE, CLOSED or EXPIRED), type, agent, externalId, tags and creation time. Returns up to 50 per page with cursors for the older and newer pages, and the agents you can filter by.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "statuses": "${request.body.statuses}",
+          "types": "${request.body.types}",
+          "taskIdentifiers": "${request.body.taskIdentifiers}",
+          "externalId": "${request.body.externalId}",
+          "tags": "${request.body.tags}",
+          "period": "${request.body.period}",
+          "from": "${request.body.from}",
+          "to": "${request.body.to}",
+          "cursor": "${request.body.cursor}",
+          "direction": "${request.body.direction}",
+          "limit": "${request.body.limit}"
+        },
+        "as": {
+          "statuses": "statuses",
+          "direction": "direction"
+        },
+        "known": {
+          "statuses": [
+            "ACTIVE",
+            "CLOSED",
+            "EXPIRED"
+          ],
+          "direction": [
+            "forward",
+            "backward"
+          ]
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/sessions",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "size": "${asked.limit}",
+          "asked": {
+            "statuses": "${request.body.statuses}",
+            "types": "${request.body.types}",
+            "taskIdentifiers": "${request.body.taskIdentifiers}",
+            "externalId": "${request.body.externalId}",
+            "tags": "${request.body.tags}",
+            "period": "${request.body.period}",
+            "from": "${request.body.from}",
+            "to": "${request.body.to}",
+            "cursor": "${request.body.cursor}",
+            "direction": "${request.body.direction}"
+          }
+        }
+      }
+    }
+  ],
+  "result": {
+    "sessions": "${found.rows.0.sessions}",
+    "pagination": "${found.rows.0.pagination}",
+    "agents": "${found.rows.0.agents}"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-mfa",
+  "description": "Turns the second factor of a person on or off, step by step, and ends their other sign-ins when it changed.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/account/mfa/setup",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_input": 500
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "enable-mfa",
+              "disable-mfa",
+              "validate-totp",
+              "cancel-totp",
+              "saved-recovery-codes"
+            ]
+          }
+        }
+      },
+      "rateLimit": {
+        "limit": 10,
+        "per": "1m"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "code",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/one-code",
+        "params": {
+          "totpCode": "${request.body.totpCode}",
+          "recoveryCode": "${request.body.recoveryCode}"
+        }
+      }
+    },
+    {
+      "name": "done",
+      "node": "dashboard/set-up-mfa@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "action": "${request.body.action}",
+        "code": "${code.rows.0.code}"
+      },
+      "connect": {
+        "totp-key": "token-key"
+      }
+    },
+    {
+      "if": "${done.changed} == true",
+      "name": "ended",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/ended-sessions",
+        "params": {
+          "userId": "${auth.subject}",
+          "token": "${request.cookies.blok_session}",
+          "only": false
+        }
+      }
+    },
+    {
+      "if": "${done.changed} == true",
+      "name": "revoked",
+      "node": "jwt/revoke@1",
+      "each": "${ended.rows}",
+      "inputs": {
+        "jwtId": "${item.id}",
+        "expiresAt": "${item.expiresAt}"
+      }
+    }
+  ],
+  "result": "${done.shown}"
+}

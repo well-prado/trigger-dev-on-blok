@@ -1,0 +1,104 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/create-dashboard",
+  "description": "Makes a dashboard for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "create_dashboard",
+      "title": "Create Dashboard",
+      "description": "Create a custom metrics dashboard, optionally with widgets. Each widget has a title, a TRQL query (use get_query_schema to see the tables and columns, and the query tool to try a query first), and a display: a table, a chart (bar or line, with x-axis and y-axis columns), a big number, or a title section header. Widgets without a position are stacked full width in order. Returns the dashboard id.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "widgets": "${request.body.widgets}"
+        }
+      }
+    },
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/asked-widgets",
+        "params": {
+          "asked": "${said.text}"
+        }
+      }
+    },
+    {
+      "name": "checked",
+      "node": "query-dashboards/check-widgets@1",
+      "inputs": {
+        "widgets": "${asked.rows.0.widgets}"
+      }
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "create_dashboard",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "title": "${request.body.title}",
+          "description": "${request.body.description}",
+          "widgets": "${request.body.widgets}"
+        }
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "query-dashboards/create",
+        "params": {
+          "environmentId": "${access.id}",
+          "title": "${approved.arguments.title}",
+          "description": "${approved.arguments.description}",
+          "widgets": "${checked.widgets}"
+        }
+      }
+    },
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/dashboard-place",
+        "params": {
+          "environmentId": "${access.id}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "id": "${done.rows.0.dashboard.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "dashboard": "${done.rows.0.dashboard}",
+    "url": "${place.rows.0.url}"
+  }
+}

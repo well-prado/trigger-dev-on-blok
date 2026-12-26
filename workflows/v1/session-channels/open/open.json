@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "session-channels/open",
+  "description": "Says how to write to a named channel of a session without this API between.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PUT",
+      "path": "/realtime/v1/sessions/:session/channels/:channel/:io",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "session-channel-open"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sessions/init-stream",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "session": "${request.params.session}",
+          "io": "${request.params.io}",
+          "channel": "${request.params.channel}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "token": "${request.headers.authorization}",
+          "role": "${auth.roles.0}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${made.rows.0} == null",
+      "message": "Resource not found"
+    }
+  ],
+  "result": "${made.rows.0.answer}"
+}

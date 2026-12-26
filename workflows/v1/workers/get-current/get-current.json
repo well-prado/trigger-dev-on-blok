@@ -1,0 +1,73 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workers/get-current",
+  "description": "The version of the code that new runs of an environment get, with its tasks.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/:environment/workers/:label",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "deployments-of-person"
+      },
+      "errors": {
+        "invalid_params": 400,
+        "not_found": 404
+      },
+      "errorBody": {
+        "codes": {
+          "unauthorized": {
+            "body": {
+              "error": "Invalid or Missing Access Token"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_params",
+      "if": "${request.params.environment} != 'dev' && ${request.params.environment} != 'staging' && ${request.params.environment} != 'preview' && ${request.params.environment} != 'prod'",
+      "message": "Invalid Params"
+    },
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${request.params.environment}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "${environment.rows.0.missing}"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "workers/current",
+        "params": {
+          "environmentId": "${environment.rows.0.id}",
+          "label": "${request.params.label}",
+          "appUrl": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Worker not found"
+    }
+  ],
+  "result": "${found.rows.0.answer}"
+}

@@ -1,0 +1,211 @@
+{
+  "node": "tokens/issue-jwt@1",
+  "now": "2026-01-01T00:00:00Z",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'k1.AAAAAAAAAAAAAAAAsLhBA4TZwthAW_xEmrObzrAhzt-55R-tOKQC2kUc0Q-ahZVznVPZ55uv-t6zKJw')"
+    },
+    {
+      "sql": "INSERT INTO organization_members (id, organization_id, user_id, role) VALUES ('m_1', 'org_1', 'u_1', 'ADMIN')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_prod', 'org_1', 'p_1', 'prod', 'PRODUCTION', 'other', 'sealed')"
+    },
+    {
+      "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint, idle_timeout_seconds) VALUES ('t_1', 'u_1', 'cli', '1570174afbb8ef81bbab49c11a2575be6cd387caeb6e2666b05afba3553987fd', 'aaaa', 60)"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "environmentId",
+      "scopes",
+      "within"
+    ],
+    "properties": {
+      "environmentId": {
+        "type": "string",
+        "enum": [
+          "env_1"
+        ]
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "read:runs",
+            "nothing"
+          ]
+        }
+      },
+      "within": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "string",
+          "enum": [
+            "admin"
+          ]
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "an hour when nothing says when",
+      "input": {
+        "environmentId": "env_1",
+        "within": [
+          "admin"
+        ],
+        "scopes": [
+          "read:runs"
+        ]
+      },
+      "expect": {
+        "output": {
+          "status": 200
+        }
+      }
+    },
+    {
+      "name": "one for a person tells the environment too",
+      "input": {
+        "environmentId": "env_1",
+        "within": [
+          "admin"
+        ],
+        "authorization": "Bearer tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "output": {
+          "status": 200,
+          "body": {
+            "environmentId": "env_1"
+          }
+        }
+      }
+    },
+    {
+      "name": "no more than the key has",
+      "input": {
+        "environmentId": "env_1",
+        "within": [
+          "read:runs"
+        ],
+        "scopes": [
+          "write:runs"
+        ]
+      },
+      "expect": {
+        "output": {
+          "status": 403,
+          "body": {
+            "deniedScopes": [
+              "write:runs"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "more than a day",
+      "input": {
+        "environmentId": "env_1",
+        "within": [
+          "admin"
+        ],
+        "expirationTime": 90000
+      },
+      "expect": {
+        "error": "invalid_expiration"
+      }
+    },
+    {
+      "name": "not a time",
+      "input": {
+        "environmentId": "env_1",
+        "within": [
+          "admin"
+        ],
+        "expirationTime": "soon"
+      },
+      "expect": {
+        "error": "invalid_expiration"
+      }
+    },
+    {
+      "name": "no such environment",
+      "input": {
+        "environmentId": "env_9",
+        "within": [
+          "admin"
+        ]
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "an agent gets of what it asks only what it may",
+      "input": {
+        "environmentId": "env_1",
+        "within": [
+          "read:all"
+        ],
+        "authorization": "Bearer tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6InRfMSJ9LCJpYXQiOjEsImV4cCI6NDEwMjQ0NDgwMH0.emAyoFajg7i6nJcCimumDWqjnDTxaOWtOJx7oqYAWFY",
+        "scopes": [
+          "read:runs",
+          "write:runs"
+        ]
+      },
+      "expect": {
+        "output": {
+          "status": 200,
+          "body": {
+            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwic2NvcGVzIjpbInJlYWQ6cnVucyJdLCJhY3QiOnsic3ViIjoidV8xIiwiY2xpZW50IjoiYW4gYWdlbnQiLCJwYXQiOiJlZmUwNGE5NThiZTdiYmE1ZmYwMWQ2ZWVjZWEzNzEyNCJ9LCJpc3MiOiJodHRwczovL2lkLnRyaWdnZXIuZGV2IiwiYXVkIjoiaHR0cHM6Ly9hcGkudHJpZ2dlci5kZXYiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzIyOTIwMH0.WrMlVfkqIZab4eVMYFJmB3L70ZZHk4D51Nai5NajYRk"
+          }
+        }
+      }
+    },
+    {
+      "name": "an agent that asks for nothing gets what it has",
+      "input": {
+        "environmentId": "env_1",
+        "within": [
+          "read:all"
+        ],
+        "authorization": "Bearer tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6InRfMSJ9LCJpYXQiOjEsImV4cCI6NDEwMjQ0NDgwMH0.emAyoFajg7i6nJcCimumDWqjnDTxaOWtOJx7oqYAWFY"
+      },
+      "expect": {
+        "output": {
+          "status": 200,
+          "body": {
+            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwic2NvcGVzIjpbInJlYWQ6YWxsIl0sImFjdCI6eyJzdWIiOiJ1XzEiLCJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6ImVmZTA0YTk1OGJlN2JiYTVmZjAxZDZlZWNlYTM3MTI0In0sImlzcyI6Imh0dHBzOi8vaWQudHJpZ2dlci5kZXYiLCJhdWQiOiJodHRwczovL2FwaS50cmlnZ2VyLmRldiIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoxNzY3MjI5MjAwfQ.0YlMyqPsJHcjgYMsq-CMSaYzmblpfnc3pAeQcBWf9po"
+          }
+        }
+      }
+    },
+    {
+      "name": "an agent whose token ended gets none",
+      "input": {
+        "environmentId": "env_1",
+        "within": [
+          "read:all"
+        ],
+        "authorization": "Bearer tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6InRfMSJ9LCJpYXQiOjEsImV4cCI6Mn0.-9cac6KmyN7gLfKCn66e-TQtKUfo6Xl4uQFAOLuKPxE"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    }
+  ]
+}

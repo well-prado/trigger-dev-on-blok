@@ -1,0 +1,170 @@
+{
+  "id": "dashboard/show-alert@1",
+  "description": "Shows one alert: what it watches, what it sees now, what happened to it and its chart over a time.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "opened",
+      "asked"
+    ],
+    "properties": {
+      "opened": {
+        "type": "object",
+        "required": [
+          "alert",
+          "environment",
+          "environmentType",
+          "channels",
+          "members",
+          "facts"
+        ],
+        "properties": {
+          "alert": {
+            "type": "object",
+            "required": [
+              "id",
+              "organizationId",
+              "projectId",
+              "environmentId",
+              "capabilityKey",
+              "params",
+              "condition",
+              "createdAt"
+            ],
+            "description": "The alert as it is kept."
+          },
+          "environment": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "slug",
+              "projectId",
+              "projectRef",
+              "organizationId"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "projectId": {
+                "type": "string"
+              },
+              "projectRef": {
+                "type": "string"
+              },
+              "organizationId": {
+                "type": "string"
+              }
+            }
+          },
+          "environmentType": {
+            "type": "string"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "enabled",
+                "connected",
+                "environmentTypes"
+              ]
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "organizationId",
+                "projectId",
+                "environmentId",
+                "capabilityKey",
+                "params",
+                "condition",
+                "createdAt"
+              ],
+              "description": "The alert as it is kept."
+            }
+          },
+          "memberOf": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "hasLegacyAlerts": {
+            "type": "boolean"
+          },
+          "hasMigratableLegacyAlerts": {
+            "type": "boolean"
+          },
+          "facts": {
+            "type": "object"
+          }
+        }
+      },
+      "asked": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "The query of the page."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "shown"
+    ],
+    "properties": {
+      "shown": {
+        "type": "object",
+        "required": [
+          "alert",
+          "metricSeriesEntries",
+          "healthBands",
+          "members",
+          "memberTiles",
+          "window"
+        ],
+        "description": "What the page gets."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [
+    "http.read",
+    "db.read"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "clickhouse/lib@1",
+      "dashboard/alert-lib@1",
+      "monitoring-alerts/lib@1",
+      "trql/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "monitoring-alerts/evaluate@1",
+      "trql/query@1"
+    ],
+    "why": "The chart asks one question made from the alert's own template for each kind of alert; monitoring-alerts/evaluate@1 tells only what changes now."
+  }
+}

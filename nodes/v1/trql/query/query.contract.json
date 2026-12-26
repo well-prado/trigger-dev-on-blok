@@ -1,0 +1,121 @@
+{
+  "id": "trql/query@1",
+  "description": "Answers a question in TRQL with the rows of one environment.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "query",
+      "environment"
+    ],
+    "properties": {
+      "query": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "slug",
+          "projectId",
+          "projectRef",
+          "organizationId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectRef": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "description": "Whose rows the question reads: always this one's only."
+      },
+      "period": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Like 7d; before `from` and `to`."
+      },
+      "from": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "to": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "format": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "json",
+          "csv",
+          null
+        ]
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "answer"
+    ],
+    "properties": {
+      "answer": {
+        "type": "string",
+        "description": "{\"format\",\"results\"} as JSON, the columns of a row in the order asked; or a CSV in `results`."
+      }
+    }
+  },
+  "errors": [
+    "trql_invalid",
+    "upstream_unavailable"
+  ],
+  "retryable": [
+    "upstream_unavailable"
+  ],
+  "errorMeanings": {
+    "trql_invalid": "The question cannot be read, or ClickHouse would not run it; the message says why, in the names of TRQL.",
+    "upstream_unavailable": "ClickHouse did not answer, or not to this user."
+  },
+  "effects": [
+    "http.read"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "clickhouse/lib@1",
+      "trql/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "clickhouse/query@1 of the catalog",
+      "db/query@1"
+    ],
+    "why": "The catalog's query node sends ClickHouse's own SQL. This one compiles TRQL with the original's compiler, which adds the tenant and the time to every table."
+  }
+}

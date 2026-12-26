@@ -1,0 +1,59 @@
+{
+  "id": "schedules/advance@1",
+  "description": "Starts the runs of the schedules whose time came, and works out the next time of each.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "most"
+    ],
+    "properties": {
+      "most": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "advanced"
+    ],
+    "properties": {
+      "advanced": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "errors": [],
+  "effects": [
+    "db.read",
+    "db.touch"
+  ],
+  "uses": {
+    "modules": [
+      "schedules/times@1"
+    ],
+    "packages": {
+      "cron-parser": "4.9.0",
+      "cronstrue": "2.21.0"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "run/start@1",
+      "queue/enqueue@1",
+      "db/write@1"
+    ],
+    "why": "Runs are rows of this app and the times are data, which a cron trigger cannot hold; a tick lost or repeated does no harm (db.touch), because a time starts one run whoever asks."
+  },
+  "properties": [
+    {
+      "name": "never moves more than asked",
+      "holds": "output.advanced <= input.most"
+    }
+  ]
+}

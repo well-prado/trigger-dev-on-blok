@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/get",
+  "description": "One deployment, with the tasks its image holds once they are known.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/deployments/:deploymentId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deployment-read"
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_json": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "deployments/get",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.deploymentId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Deployment not found"
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.deployment}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

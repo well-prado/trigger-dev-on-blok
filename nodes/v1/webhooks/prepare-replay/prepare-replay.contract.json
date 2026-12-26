@@ -1,0 +1,118 @@
+{
+  "id": "webhooks/prepare-replay@1",
+  "description": "Says who gets an event that is sent again, and refuses a caller who may not start their runs.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "endpoint",
+      "delivery"
+    ],
+    "properties": {
+      "endpoint": {
+        "type": "object",
+        "required": [
+          "id",
+          "declaredId",
+          "source",
+          "metadata",
+          "targets"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "declaredId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "targets": {
+            "type": "array"
+          }
+        }
+      },
+      "delivery": {
+        "type": "object",
+        "required": [
+          "externalId",
+          "headers",
+          "bodyHash"
+        ],
+        "properties": {
+          "externalId": {
+            "type": "string"
+          },
+          "event": {},
+          "headers": {
+            "type": "object"
+          },
+          "bodyHash": {
+            "type": "string"
+          }
+        }
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Absent reads as none."
+      },
+      "target": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "One listener, whatever its filter says."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "came"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "The new delivery."
+      },
+      "came": {
+        "type": "string",
+        "description": "JSON for take_webhook."
+      }
+    }
+  },
+  "errors": [
+    "not_found",
+    "not_allowed"
+  ],
+  "errorMeanings": {
+    "not_found": "The address has no such listener.",
+    "not_allowed": "The caller may not start a run that this would."
+  },
+  "effects": [],
+  "uses": {
+    "modules": [
+      "webhooks/lib@1",
+      "tokens/lib@1"
+    ],
+    "packages": {
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "webhooks/receive@1",
+      "tokens/allow@1"
+    ],
+    "why": "Which tasks the caller must be allowed to start depends on whose filter lets the event through."
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "dashboard/show-replay@1",
+  "description": "Prints the payload and metadata of a run for the replay window.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "found"
+    ],
+    "properties": {
+      "found": {
+        "type": "object",
+        "description": "The row of queries/dashboard/replay-form.sql."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "form"
+    ],
+    "properties": {
+      "form": {
+        "type": "object"
+      }
+    }
+  },
+  "uses": {
+    "modules": [
+      "dashboard/lib@1",
+      "runs/options@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "json/stringify@1"
+    ],
+    "why": "Three packet types, printed the way the original prints them."
+  }
+}

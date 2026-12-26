@@ -1,0 +1,188 @@
+{
+  "node": "env-vars/accept@1",
+  "generate": {
+    "type": "object",
+    "required": [
+      "variables",
+      "environmentType"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "environmentType": {
+        "enum": [
+          "DEVELOPMENT",
+          "PRODUCTION"
+        ]
+      },
+      "variables": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "value"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "value": {
+              "type": "string",
+              "maxLength": 20
+            }
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a map becomes a list",
+      "input": {
+        "variables": {
+          "A": "1",
+          "B": "2"
+        },
+        "environmentType": "PRODUCTION"
+      },
+      "expect": {
+        "output": {
+          "variables": [
+            {
+              "name": "A",
+              "value": "1"
+            },
+            {
+              "name": "B",
+              "value": "2"
+            }
+          ],
+          "names": "[\"A\",\"B\"]",
+          "inRuns": null,
+          "inBuilds": null
+        }
+      }
+    },
+    {
+      "name": "empty values and the platform's names are left out",
+      "input": {
+        "variables": {
+          "A": "1",
+          "E": " ",
+          "": "x",
+          "TRIGGER_SECRET_KEY": "x"
+        },
+        "environmentType": "PRODUCTION"
+      },
+      "expect": {
+        "output": {
+          "variables": [
+            {
+              "name": "A",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "where it is available is passed on",
+      "input": {
+        "variables": [
+          {
+            "name": "A",
+            "value": "1"
+          }
+        ],
+        "availability": {
+          "runs": true,
+          "builds": false
+        },
+        "environmentType": "DEVELOPMENT"
+      },
+      "expect": {
+        "output": {
+          "inRuns": true,
+          "inBuilds": false
+        }
+      }
+    },
+    {
+      "name": "nothing to save",
+      "input": {
+        "variables": {},
+        "environmentType": "PRODUCTION"
+      },
+      "expect": {
+        "error": "no_valid_variable"
+      }
+    },
+    {
+      "name": "only a reserved name",
+      "input": {
+        "variables": {
+          "TRIGGER_API_URL": "x"
+        },
+        "environmentType": "PRODUCTION"
+      },
+      "expect": {
+        "error": "no_valid_variable"
+      }
+    },
+    {
+      "name": "a name too long",
+      "input": {
+        "variables": {
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": "1"
+        },
+        "environmentType": "PRODUCTION"
+      },
+      "expect": {
+        "error": "name_too_long"
+      }
+    },
+    {
+      "name": "available nowhere",
+      "input": {
+        "variables": [
+          {
+            "name": "A",
+            "value": "1"
+          }
+        ],
+        "availability": {
+          "runs": false,
+          "builds": false
+        },
+        "environmentType": "PRODUCTION"
+      },
+      "expect": {
+        "error": "available_nowhere"
+      }
+    },
+    {
+      "name": "development reads only in runs",
+      "input": {
+        "variables": [
+          {
+            "name": "A",
+            "value": "1"
+          }
+        ],
+        "availability": {
+          "runs": false,
+          "builds": true
+        },
+        "environmentType": "DEVELOPMENT"
+      },
+      "expect": {
+        "error": "runs_required"
+      }
+    }
+  ]
+}

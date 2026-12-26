@@ -1,0 +1,65 @@
+{
+  "id": "dashboard/change-preferences@1",
+  "description": "Changes one part of a person's dashboard preferences: a setting, their favorites or their side menu.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "userId",
+      "part",
+      "change"
+    ],
+    "properties": {
+      "userId": {
+        "type": "string"
+      },
+      "part": {
+        "type": "string",
+        "enum": [
+          "settings",
+          "favorites",
+          "menu"
+        ]
+      },
+      "change": {
+        "type": "object",
+        "description": "The fields of the form, as the page sends them."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "success"
+    ],
+    "properties": {
+      "success": {
+        "type": "boolean",
+        "const": true
+      }
+    }
+  },
+  "errors": [
+    "invalid_preference"
+  ],
+  "errorMeanings": {
+    "invalid_preference": "A value the page never sends."
+  },
+  "effects": [
+    "db"
+  ],
+  "properties": [
+    {
+      "name": "it says it was done",
+      "holds": "output.success == true"
+    }
+  ],
+  "reuse": {
+    "checked": [
+      "db/write@1",
+      "data/merge@1"
+    ],
+    "why": "Several parts of a page write one JSON value at once: it is read again under a lock, and the merge has rules of its own (favorites, hidden items)."
+  }
+}

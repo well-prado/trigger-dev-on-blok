@@ -1,0 +1,71 @@
+{
+  "node": "files/sign@1",
+  "now": "2026-01-01T00:00:00Z",
+  "connections": {
+    "key": {
+      "secret": "0123456789abcdef0123456789abcdef"
+    }
+  },
+  "cases": [
+    {
+      "name": "without a store, an address of this server",
+      "input": {
+        "key": "packets/env/a/é.json",
+        "method": "GET",
+        "origin": "https://here.test"
+      },
+      "expect": {
+        "output": {
+          "url": "https://here.test/files?expires=1767225900&key=packets%2Fenv%2Fa%2F%C3%A9.json&method=GET&signature=jkYd1h6Y5PJh5lHDlRiZ7GFfWauZ-9jDSfAqldshtJI"
+        }
+      }
+    },
+    {
+      "name": "without a key to sign with",
+      "connections": {
+        "key": {}
+      },
+      "input": {
+        "key": "packets/env/a/é.json",
+        "method": "GET",
+        "origin": "https://here.test"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a store without its keys",
+      "connections": {
+        "s3": {
+          "bucket": "b"
+        }
+      },
+      "input": {
+        "key": "packets/env/a/é.json",
+        "method": "GET",
+        "origin": "https://here.test"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a store without its bucket",
+      "connections": {
+        "s3": {
+          "accessKeyId": "a",
+          "secretAccessKey": "b"
+        }
+      },
+      "input": {
+        "key": "packets/env/a/é.json",
+        "method": "GET",
+        "origin": "https://here.test"
+      },
+      "expect": {
+        "error": "invalid_input"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "errors/get",
+  "description": "Reads a group of errors: how often and since when it happens, in which versions, and what was said about it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/errors/:errorId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "error-read"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "errors/get",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "errorId": "${request.params.errorId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": "${found.rows.0.error}"
+}

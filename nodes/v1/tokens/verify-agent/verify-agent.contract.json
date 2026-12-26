@@ -1,0 +1,96 @@
+{
+  "id": "tokens/verify-agent@1",
+  "description": "Checks what an agent signs in to the MCP server with, a personal access token (tr_pat_...) or its own (tr_uat_...), and names its person.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "subject",
+      "tenantId",
+      "roles",
+      "scopes",
+      "rateLimit"
+    ],
+    "properties": {
+      "subject": {
+        "type": "string",
+        "description": "The user's id."
+      },
+      "tenantId": {
+        "type": "null",
+        "description": "A person's organizations are looked up by each tool."
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "personal",
+            "connection"
+          ]
+        }
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "token:<id>, which names the token, and then what it opens: admin for everything, or what the person agreed to, like read:runs."
+      },
+      "rateLimit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key"
+        ],
+        "description": "Whose allowance of blok.json's rateLimits a call spends.",
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "errors": [
+    "unauthorized"
+  ],
+  "errorMeanings": {
+    "unauthorized": "The credential is of another kind, unknown, revoked or expired."
+  },
+  "effects": [
+    "db.read",
+    "db.touch"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "tokens/verify-personal@1",
+      "auth/api-key-verify@1",
+      "@blok/auth provider"
+    ],
+    "why": "An agent's token is signed with the hash of a personal one that nobody is told, so it ends with it, and holds only what its person agreed to. @blok/auth's provider signs ES256 for applications an operator adds, without a page where a person agrees, registration by the application itself or a `resource`."
+  },
+  "properties": [
+    {
+      "name": "a caller has exactly one kind",
+      "holds": "len(output.roles) == 1"
+    }
+  ]
+}

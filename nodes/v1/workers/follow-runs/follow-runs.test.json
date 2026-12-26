@@ -1,0 +1,165 @@
+{
+  "node": "workers/follow-runs@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'sealed'), ('env_2', 'org_1', 'p_1', 'prod', 'PRODUCTION', 'b7e1eed656fcb42efb58582526a1078ca7f16b175d2934a78610cb3b59d700e6', 'sealed')"
+    },
+    {
+      "sql": "INSERT INTO runs (id, environment_id, task, execution_status, status, note, payload_type, queue, trigger_function, max_attempts) VALUES ('run_1', 'env_1', 'a', 'QUEUED', 'PENDING', 'made', 'application/json', 'task/a', 'trigger', 1), ('run_2', 'env_2', 'a', 'QUEUED', 'PENDING', 'made', 'application/json', 'task/a', 'trigger', 1)"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "namespace",
+      "event",
+      "args",
+      "session"
+    ],
+    "properties": {
+      "namespace": {
+        "enum": [
+          "/dev-worker"
+        ]
+      },
+      "event": {
+        "enum": [
+          "run:subscribe"
+        ]
+      },
+      "args": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "version",
+            "runFriendlyIds"
+          ],
+          "properties": {
+            "version": {
+              "enum": [
+                "1"
+              ]
+            },
+            "runFriendlyIds": {
+              "type": "array",
+              "maxItems": 4,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "run_1",
+                  "run_2",
+                  "run_3"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "session": {
+        "type": "object",
+        "required": [
+          "environmentId"
+        ],
+        "properties": {
+          "environmentId": {
+            "enum": [
+              "env_1",
+              "env_2",
+              null
+            ]
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "the CLI follows runs of its environment and no other",
+      "input": {
+        "namespace": "/dev-worker",
+        "event": "run:subscribe",
+        "args": [
+          {
+            "version": "1",
+            "runFriendlyIds": [
+              "run_1",
+              "run_2",
+              "run_9"
+            ]
+          }
+        ],
+        "session": {
+          "environmentId": "env_1"
+        }
+      },
+      "expect": {
+        "output": {
+          "join": [
+            "worker:run_1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a supervisor follows runs of any",
+      "input": {
+        "namespace": "/worker",
+        "event": "run:subscribe",
+        "args": [
+          {
+            "version": "1",
+            "runFriendlyIds": [
+              "run_1",
+              "run_2"
+            ]
+          }
+        ],
+        "session": {
+          "environmentId": null
+        }
+      },
+      "expect": {
+        "output": {
+          "join": [
+            "worker:run_1",
+            "worker:run_2"
+          ]
+        }
+      }
+    },
+    {
+      "name": "stops following",
+      "input": {
+        "namespace": "/dev-worker",
+        "event": "run:unsubscribe",
+        "args": [
+          {
+            "version": "1",
+            "runFriendlyIds": [
+              "run_1"
+            ]
+          }
+        ],
+        "session": {
+          "environmentId": "env_1"
+        }
+      },
+      "expect": {
+        "output": {
+          "leave": [
+            "worker:run_1"
+          ]
+        }
+      }
+    }
+  ]
+}

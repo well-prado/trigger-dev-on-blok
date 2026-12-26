@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "queues/measure",
+  "description": "How a queue did lately: what started, how long runs waited and how deep it was.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/queues/:name/metrics",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "queue-metrics"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "task",
+              "custom"
+            ],
+            "default": "task"
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*[smhdw]$",
+            "default": "1h"
+          }
+        }
+      },
+      "errors": {
+        "no_store": 503,
+        "invalid_input": 400,
+        "upstream_unavailable": 503,
+        "provider_rejected": 503
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "no_store",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Queue metrics need ClickHouse: set ANALYTICS_STORE=clickhouse and the clickhouse connection."
+    },
+    {
+      "name": "about",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "queues/measured",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "type": "${request.query.type}",
+          "name": "${request.params.name}"
+        }
+      }
+    },
+    {
+      "name": "numbers",
+      "node": "queues/measure@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "environment": "${about.rows.0.environment}",
+        "queue": "${about.rows.0.queue}",
+        "period": "${request.query.period}"
+      }
+    }
+  ],
+  "result": "${numbers}"
+}

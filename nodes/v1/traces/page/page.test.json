@@ -1,0 +1,77 @@
+{
+  "node": "traces/page@1",
+  "cases": [
+    {
+      "name": "the end of a span replaces its start",
+      "input": {
+        "spans": "[{\"spanId\": \"a\", \"parentId\": \"root\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"a\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 0, \"isPartial\": true, \"isError\": false, \"isCancelled\": false, \"attempt\": 1, \"properties\": null, \"style\": null, \"events\": null, \"ending\": null}, {\"spanId\": \"a\", \"parentId\": \"root\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"a\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 5000000, \"isPartial\": false, \"isError\": true, \"isCancelled\": false, \"attempt\": 1, \"properties\": null, \"style\": null, \"events\": null, \"ending\": null}]",
+        "next": {
+          "t": "12",
+          "s": "ab"
+        }
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "data": [
+              {
+                "id": "a",
+                "parentId": "root",
+                "runId": "run_1",
+                "message": "a",
+                "startTime": "2025-12-21T06:53:20.123Z",
+                "duration": 5000000,
+                "isError": true,
+                "isPartial": false,
+                "isCancelled": false,
+                "level": "TRACE",
+                "attemptNumber": 1
+              }
+            ],
+            "attemptFailures": [],
+            "pagination": {
+              "next": "eyJ0IjoiMTIiLCJzIjoiYWIifQ"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a lost attempt is told beside the spans, not as one",
+      "input": {
+        "spans": "[{\"spanId\": \"root\", \"parentId\": \"root\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"UNSPECIFIED\", \"level\": \"TRACE\", \"message\": \"root\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 0, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": 1, \"properties\": null, \"style\": null, \"events\": [{\"name\": \"attempt_failed\", \"time\": \"2025-12-21T06:53:20.123Z\", \"attemptNumber\": 1, \"runId\": \"run_1\", \"error\": {\"type\": \"STRING_ERROR\", \"raw\": \"x\"}}], \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "data": [],
+            "attemptFailures": [
+              {
+                "spanId": "root",
+                "attemptNumber": 1,
+                "runId": "run_1"
+              }
+            ],
+            "pagination": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "past the end",
+      "input": {
+        "spans": null,
+        "next": null
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "data": [],
+            "attemptFailures": [],
+            "pagination": {}
+          }
+        }
+      }
+    }
+  ]
+}

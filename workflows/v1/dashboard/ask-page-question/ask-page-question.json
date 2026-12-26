@@ -1,0 +1,154 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/ask-page-question",
+  "description": "Answers a question asked on the query page and keeps it for the history.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/query",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "query",
+          "scope"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "environment",
+              "project",
+              "organization"
+            ]
+          },
+          "period": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "errors": {
+        "no_store": 400,
+        "too_many": 400,
+        "trql_invalid": 400,
+        "upstream_unavailable": 400,
+        "forbidden": 404
+      },
+      "errorBody": {
+        "body": {
+          "error": "${message}",
+          "rows": null,
+          "columns": null,
+          "stats": null,
+          "hiddenColumns": null,
+          "reachedMaxRows": null,
+          "explainOutput": null,
+          "generatedSql": null,
+          "queryId": null,
+          "periodClipped": null
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400
+          },
+          "forbidden": {
+            "status": 404,
+            "body": {
+              "error": "Environment not found",
+              "rows": null,
+              "columns": null,
+              "stats": null,
+              "hiddenColumns": null,
+              "reachedMaxRows": null,
+              "explainOutput": null,
+              "generatedSql": null,
+              "queryId": null,
+              "periodClipped": null
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "answer",
+      "node": "workflows/dashboard/ask-question@1",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "lane": "user",
+        "most": 3,
+        "asked": {
+          "query": "${request.body.query}",
+          "scope": "${request.body.scope}",
+          "period": "${request.body.period}",
+          "from": "${request.body.from}",
+          "to": "${request.body.to}"
+        }
+      }
+    },
+    {
+      "name": "kept",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "dashboard/keep-question",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "asked": "${request.body}"
+        }
+      }
+    },
+    {
+      "name": "said",
+      "if": "${env.ANALYTICS_STORE} == 'clickhouse'",
+      "node": "dashboard/analyze-alert-query@1",
+      "inputs": {
+        "query": "${request.body.query}"
+      }
+    }
+  ],
+  "result": {
+    "error": null,
+    "rows": "${answer.rows}",
+    "columns": "${answer.columns}",
+    "stats": "${answer.stats}",
+    "hiddenColumns": "${answer.hiddenColumns}",
+    "reachedMaxRows": "${answer.reachedMaxRows}",
+    "periodClipped": "${answer.periodClipped}",
+    "maxQueryPeriod": "${answer.maxQueryPeriod}",
+    "explainOutput": null,
+    "generatedSql": null,
+    "queryId": "${kept.rows.0.id}",
+    "alertAnalysis": {
+      "query": "${request.body.query}",
+      "analysis": "${said.analysis}"
+    }
+  },
+  "response": {
+    "absentAsNull": true
+  }
+}

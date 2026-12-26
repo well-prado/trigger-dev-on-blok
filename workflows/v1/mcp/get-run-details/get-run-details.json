@@ -1,0 +1,105 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-run-details",
+  "description": "A run and a page of what it did, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_run_details",
+      "title": "Get Run Details",
+      "description": "Get the details and trace of a run. Trace events are paginated — the first call returns run details and the first page of trace lines. Pass the returned cursor to fetch subsequent pages without re-fetching the trace. The run ID starts with run_.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-run-read-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.runId}",
+        "prefix": "run_"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/get",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}",
+          "version": null
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Run not found"
+    },
+    {
+      "name": "shown",
+      "node": "packets/sign-members@1",
+      "connect": {
+        "s3": "s3",
+        "key": "token-key"
+      },
+      "inputs": {
+        "value": "${found.rows.0.run}",
+        "files": "${found.rows.0.files}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "maxTraceLines": "${request.body.maxTraceLines}",
+          "cursor": "${request.body.cursor}"
+        },
+        "as": {
+          "maxTraceLines": "size",
+          "cursor": "cursor"
+        }
+      }
+    },
+    {
+      "name": "did",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/run-spans",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}",
+          "size": "${asked.query.size}",
+          "cursor": "${asked.query.cursor}"
+        }
+      }
+    },
+    {
+      "name": "listed",
+      "node": "traces/list-events@1",
+      "inputs": {
+        "spans": "${did.rows.0.spans}"
+      }
+    }
+  ],
+  "result": {
+    "run": "${shown.value}",
+    "events": "${listed.events}",
+    "nextCursor": "${did.rows.0.next}"
+  }
+}

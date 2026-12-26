@@ -1,0 +1,52 @@
+{
+  "id": "metrics/from-otlp@1",
+  "description": "Turns what the exporter of a run measured into the rows it is stored as in ClickHouse.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "points"
+    ],
+    "properties": {
+      "points": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        },
+        "description": "As otlp/decode@1 gives them."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "rows",
+      "count"
+    ],
+    "properties": {
+      "rows": {
+        "type": "string",
+        "description": "The rows as JSON text, for one insert."
+      },
+      "count": {
+        "type": "integer"
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "otlp/decode@1",
+      "data/map@1",
+      "data/filter@1"
+    ],
+    "why": "Which points are the runner's, where it names the run and its machine, and which attributes are its own are rules of Trigger.dev."
+  },
+  "properties": [
+    {
+      "name": "never more rows than points",
+      "holds": "output.count <= len(input.points)"
+    }
+  ]
+}

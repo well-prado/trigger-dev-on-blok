@@ -1,0 +1,223 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-conversation",
+  "description": "Starts, names, keeps or forgets a conversation of the playground.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/playground/action",
+      "maxBodyBytes": 10485760,
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "invalid_request": 400,
+        "cannot_start": 422,
+        "reserved_name": 400,
+        "unsafe_name": 400,
+        "reserved_metadata": 422,
+        "unstorable_text": 400,
+        "too_many_tags": 422,
+        "invalid_metadata": 422,
+        "invalid_limit": 400,
+        "random_unavailable": 503,
+        "not_found": 404
+      },
+      "errorBody": {
+        "body": {
+          "error": "${message}"
+        }
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "intent",
+          "agentSlug"
+        ],
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "create",
+              "start",
+              "save",
+              "delete"
+            ]
+          },
+          "agentSlug": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "chatId": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "string"
+          },
+          "clientData": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "string"
+          },
+          "machine": {
+            "type": "string"
+          },
+          "maxAttempts": {
+            "type": "string"
+          },
+          "maxDuration": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "messages": {
+            "type": "string"
+          },
+          "lastEventId": {
+            "type": "string"
+          },
+          "deleteConversationId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "read",
+      "node": "dashboard/read-conversation@1",
+      "inputs": {
+        "form": "${request.body}"
+      }
+    },
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "session_",
+        "dashes": false
+      },
+      "if": "${request.body.intent} == 'start'"
+    },
+    {
+      "name": "prepared",
+      "node": "sessions/prepare@1",
+      "inputs": {
+        "externalId": "${read.chatId}",
+        "metadata": null,
+        "triggerConfig": "${read.triggerConfig}",
+        "id": "${id.id}",
+        "tags": []
+      },
+      "if": "${request.body.intent} == 'start'"
+    },
+    {
+      "name": "checked",
+      "node": "db/query@1",
+      "if": "${request.body.intent} == 'start'",
+      "inputs": {
+        "query": "runs/start-problem",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "task": "${request.body.agentSlug}",
+          "region": "${prepared.region}",
+          "lockedVersion": null,
+          "limits": "${prepared.limits}",
+          "externalDeploymentId": null,
+          "queue": null,
+          "waiting": null,
+          "waits": null
+        }
+      }
+    },
+    {
+      "fail": "cannot_start",
+      "if": "${request.body.intent} == 'start' && ${checked.rows.0.problem} != null",
+      "message": "${checked.rows.0.problem}"
+    },
+    {
+      "name": "token",
+      "node": "tokens/sign@1",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "type": "JWT",
+        "expiresInSeconds": 3600,
+        "claims": {
+          "sub": "${access.rows.0.id}",
+          "pub": true,
+          "iss": "https://id.trigger.dev",
+          "aud": "https://api.trigger.dev",
+          "scopes": [
+            "read:sessions:${read.chatId}",
+            "write:sessions:${read.chatId}"
+          ]
+        }
+      },
+      "if": "${request.body.intent} == 'start'"
+    },
+    {
+      "name": "started",
+      "node": "db/write@1",
+      "if": "${request.body.intent} == 'start'",
+      "inputs": {
+        "query": "dashboard/start-conversation",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "id": "${id.id}",
+          "chatId": "${read.chatId}",
+          "agent": "${request.body.agentSlug}",
+          "triggerConfig": "${prepared.triggerConfig}",
+          "runOptions": "${prepared.runOptions}",
+          "title": "${read.title}",
+          "clientData": "${read.clientData}",
+          "token": "${token.token}"
+        }
+      }
+    },
+    {
+      "fail": "cannot_start",
+      "if": "${request.body.intent} == 'start' && ${started.rows.0.problem} != null",
+      "message": "${started.rows.0.problem}"
+    },
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "if": "${request.body.intent} != 'start'",
+      "inputs": {
+        "query": "dashboard/change-conversation",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "intent": "${request.body.intent}",
+          "agent": "${request.body.agentSlug}",
+          "chatId": "${read.chatId}",
+          "id": "${request.body.deleteConversationId}",
+          "messages": "${read.messages}",
+          "title": "${read.title}",
+          "lastEventId": "${request.body.lastEventId}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "runId": "${started.rows.0.run}",
+    "publicAccessToken": "${token.token}",
+    "conversationId": "${started.rows.0.conversation}",
+    "ok": true
+  }
+}

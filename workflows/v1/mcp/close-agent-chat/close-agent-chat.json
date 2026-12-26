@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/close-agent-chat",
+  "description": "Ends a chat with an agent, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "close_agent_chat",
+      "title": "Close Agent Chat",
+      "description": "Close an agent chat conversation. The agent exits its loop gracefully. Without this, the agent will close on its own when its idle timeout expires. The session stays open: use close_session to close it for good.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-person-write-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_params",
+      "if": "${request.body.chatId} == null",
+      "message": "Pass chatId. Nothing was sent."
+    },
+    {
+      "name": "read",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "chatId": "${request.body.chatId}"
+        },
+        "as": {
+          "chatId": "chatId"
+        }
+      }
+    },
+    {
+      "name": "closed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/close-chat",
+        "params": {
+          "userId": "${auth.subject}",
+          "client": "${auth.scopes.0}",
+          "chatId": "${read.query.chatId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${closed.rows.0} == null",
+      "message": "No active chat with that chatId. Use start_agent_chat to start one."
+    }
+  ],
+  "result": {
+    "chatId": "${read.query.chatId}",
+    "sessionId": "${closed.rows.0.sessionId}",
+    "isAgentTold": "${closed.rows.0.isTold}"
+  }
+}

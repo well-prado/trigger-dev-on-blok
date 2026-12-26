@@ -1,0 +1,81 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/get-transcript",
+  "description": "Reads the messages of a chat, newest last, a page at a time from the end.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/sessions/:session/transcript",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "secret-key"
+      },
+      "errors": {
+        "not_found": 404,
+        "upstream_unavailable": 502,
+        "invalid_input": 500,
+        "unauthorized": 500
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "before": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "file",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sessions/snapshot",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "session": "${request.params.session}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${file.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "page",
+      "node": "sessions/read-transcript@1",
+      "connect": {
+        "s3": "s3"
+      },
+      "inputs": {
+        "key": "${file.rows.0.key}",
+        "limit": "${request.query.limit}",
+        "before": "${request.query.before}"
+      }
+    }
+  ],
+  "result": "${page.transcript}"
+}

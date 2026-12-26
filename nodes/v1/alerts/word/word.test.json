@@ -1,0 +1,1509 @@
+{
+  "node": "alerts/word@1",
+  "cases": [
+    {
+      "name": "a run that failed, as a webhook",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "webhook",
+            "address": "a"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": {
+            "id": "run_1",
+            "task": "pay",
+            "status": "FAILED",
+            "createdAt": "c",
+            "startedAt": null,
+            "completedAt": "e",
+            "isTest": false,
+            "idempotencyKey": null,
+            "tags": [
+              "x"
+            ],
+            "machine": "small-1x",
+            "error": {
+              "type": "BUILT_IN_ERROR",
+              "name": "Error",
+              "message": "a rather long message that goes on\nand on",
+              "stackTrace": "Error: a\n at b"
+            },
+            "shownError": {
+              "name": "Error",
+              "message": "a rather long message that goes on\nand on",
+              "stackTrace": "Error: a\n at b",
+              "causes": [
+                {
+                  "name": "TypeError",
+                  "message": "why"
+                }
+              ]
+            },
+            "version": "20260101.1",
+            "sdkVersion": "4.9.10",
+            "cliVersion": null,
+            "filePath": "src/a.ts",
+            "exportName": null
+          },
+          "deployment": null,
+          "error": null
+        }
+      },
+      "expect": {
+        "output": {
+          "kind": "webhook",
+          "payload": {
+            "id": "alert_1",
+            "created": "2026-01-01T00:00:00.000Z",
+            "webhookVersion": "v1",
+            "type": "alert.run.failed",
+            "object": {
+              "task": {
+                "id": "pay",
+                "filePath": "src/a.ts",
+                "exportName": "Unknown",
+                "version": "20260101.1",
+                "sdkVersion": "4.9.10",
+                "cliVersion": "Unknown"
+              },
+              "run": {
+                "id": "run_1",
+                "number": 0,
+                "status": "FAILED",
+                "createdAt": "c",
+                "completedAt": "e",
+                "isTest": false,
+                "tags": [
+                  "x"
+                ],
+                "error": {
+                  "type": "BUILT_IN_ERROR",
+                  "name": "Error",
+                  "message": "a rather long message that goes on\nand on",
+                  "stackTrace": "Error: a\n at b"
+                },
+                "isOutOfMemoryError": false,
+                "machine": "small-1x",
+                "dashboardUrl": "https://app/orgs/acme/projects/shop/env/prod/runs/run_1"
+              },
+              "environment": {
+                "id": "env_1",
+                "type": "PRODUCTION",
+                "slug": "prod"
+              },
+              "organization": {
+                "id": "org_1",
+                "slug": "acme",
+                "name": "Acme"
+              },
+              "project": {
+                "id": "p_1",
+                "ref": "proj_a",
+                "slug": "shop",
+                "name": "Shop"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a run that failed, as an e-mail",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "email",
+            "address": "a"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": {
+            "id": "run_1",
+            "task": "pay",
+            "status": "FAILED",
+            "createdAt": "c",
+            "startedAt": null,
+            "completedAt": "e",
+            "isTest": false,
+            "idempotencyKey": null,
+            "tags": [
+              "x"
+            ],
+            "machine": "small-1x",
+            "error": {
+              "type": "BUILT_IN_ERROR",
+              "name": "Error",
+              "message": "a rather long message that goes on\nand on",
+              "stackTrace": "Error: a\n at b"
+            },
+            "shownError": {
+              "name": "Error",
+              "message": "a rather long message that goes on\nand on",
+              "stackTrace": "Error: a\n at b",
+              "causes": [
+                {
+                  "name": "TypeError",
+                  "message": "why"
+                }
+              ]
+            },
+            "version": "20260101.1",
+            "sdkVersion": "4.9.10",
+            "cliVersion": null,
+            "filePath": "src/a.ts",
+            "exportName": null
+          },
+          "deployment": null,
+          "error": null
+        }
+      },
+      "expect": {
+        "output": {
+          "kind": "email",
+          "subject": "[Acme] Run run_1 failed for pay [20260101.1.Prod] a rather long message that ...",
+          "mail": {
+            "title": "Run `run_1` failed",
+            "causes": [
+              {
+                "message": "TypeError: why"
+              }
+            ],
+            "url": "https://app/projects/v3/proj_a/runs/run_1"
+          },
+          "payload": {}
+        }
+      }
+    },
+    {
+      "name": "a run that ran out of memory",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "webhook",
+            "address": "a"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": {
+            "id": "run_1",
+            "task": "pay",
+            "status": "FAILED",
+            "createdAt": "c",
+            "startedAt": null,
+            "completedAt": "e",
+            "isTest": false,
+            "idempotencyKey": null,
+            "tags": [
+              "x"
+            ],
+            "machine": "small-1x",
+            "error": {
+              "type": "INTERNAL_ERROR",
+              "code": "TASK_PROCESS_OOM_KILLED"
+            },
+            "shownError": {
+              "name": "Error",
+              "message": "a rather long message that goes on\nand on",
+              "stackTrace": "Error: a\n at b",
+              "causes": [
+                {
+                  "name": "TypeError",
+                  "message": "why"
+                }
+              ]
+            },
+            "version": "20260101.1",
+            "sdkVersion": "4.9.10",
+            "cliVersion": null,
+            "filePath": "src/a.ts",
+            "exportName": null
+          },
+          "deployment": null,
+          "error": null
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": {
+            "id": "alert_1",
+            "created": "2026-01-01T00:00:00.000Z",
+            "webhookVersion": "v1",
+            "type": "alert.run.failed",
+            "object": {
+              "task": {
+                "id": "pay",
+                "filePath": "src/a.ts",
+                "exportName": "Unknown",
+                "version": "20260101.1",
+                "sdkVersion": "4.9.10",
+                "cliVersion": "Unknown"
+              },
+              "run": {
+                "id": "run_1",
+                "number": 0,
+                "status": "FAILED",
+                "createdAt": "c",
+                "completedAt": "e",
+                "isTest": false,
+                "tags": [
+                  "x"
+                ],
+                "error": {
+                  "type": "INTERNAL_ERROR",
+                  "code": "TASK_PROCESS_OOM_KILLED"
+                },
+                "isOutOfMemoryError": true,
+                "machine": "small-1x",
+                "dashboardUrl": "https://app/orgs/acme/projects/shop/env/prod/runs/run_1"
+              },
+              "environment": {
+                "id": "env_1",
+                "type": "PRODUCTION",
+                "slug": "prod"
+              },
+              "organization": {
+                "id": "org_1",
+                "slug": "acme",
+                "name": "Acme"
+              },
+              "project": {
+                "id": "p_1",
+                "ref": "proj_a",
+                "slug": "shop",
+                "name": "Shop"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a deployment that went well",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "webhook",
+            "address": "a"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": {
+            "id": "deployment_1",
+            "status": "DEPLOYED",
+            "version": "20260101.2",
+            "shortCode": "abc",
+            "endedAt": "e",
+            "error": null,
+            "git": {
+              "remoteUrl": "git@github.com:acme/app.git",
+              "commitRef": "main",
+              "commitSha": "4eedc0e9339c",
+              "commitMessage": "Hi",
+              "pullRequestNumber": 7,
+              "pullRequestTitle": "Fix"
+            },
+            "tasks": [
+              {
+                "id": "pay",
+                "filePath": "a",
+                "exportName": "pay",
+                "triggerSource": "STANDARD"
+              }
+            ]
+          },
+          "error": null
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": {
+            "id": "alert_1",
+            "created": "2026-01-01T00:00:00.000Z",
+            "webhookVersion": "v1",
+            "type": "alert.deployment.success",
+            "object": {
+              "deployment": {
+                "id": "deployment_1",
+                "status": "DEPLOYED",
+                "version": "20260101.2",
+                "shortCode": "abc",
+                "deployedAt": "e"
+              },
+              "tasks": [
+                {
+                  "id": "pay",
+                  "filePath": "a",
+                  "exportName": "pay",
+                  "triggerSource": "STANDARD"
+                }
+              ],
+              "environment": {
+                "id": "env_1",
+                "type": "PRODUCTION",
+                "slug": "prod"
+              },
+              "organization": {
+                "id": "org_1",
+                "slug": "acme",
+                "name": "Acme"
+              },
+              "project": {
+                "id": "p_1",
+                "ref": "proj_a",
+                "slug": "shop",
+                "name": "Shop"
+              },
+              "git": {
+                "branch": "main",
+                "commitSha": "4eedc0e",
+                "commitMessage": "Hi",
+                "commitUrl": "https://github.com/acme/app/commit/4eedc0e9339c",
+                "branchUrl": "https://github.com/acme/app/tree/main",
+                "pullRequestNumber": 7,
+                "pullRequestTitle": "Fix",
+                "pullRequestUrl": "https://github.com/acme/app/pull/7"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a deployment that went well, as an e-mail",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "email",
+            "address": "a"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": {
+            "id": "deployment_1",
+            "status": "DEPLOYED",
+            "version": "20260101.2",
+            "shortCode": "abc",
+            "endedAt": "e",
+            "error": null,
+            "git": {
+              "remoteUrl": "https://me:secret@github.com/acme/app.git",
+              "commitRef": "main",
+              "commitSha": "4eedc0e9339c",
+              "commitMessage": "Hi",
+              "pullRequestNumber": 7,
+              "pullRequestTitle": "Fix"
+            },
+            "tasks": [
+              {
+                "id": "pay",
+                "filePath": "a",
+                "exportName": "pay",
+                "triggerSource": "STANDARD"
+              }
+            ]
+          },
+          "error": null
+        }
+      },
+      "expect": {
+        "output": {
+          "subject": "[Acme] Deployment 20260101.2 [Prod] succeeded",
+          "mail": {
+            "title": "Version 20260101.2 successfully deployed 1 tasks in Prod in your Acme organization",
+            "rows": [
+              {
+                "name": "Branch",
+                "text": "main",
+                "url": "https://github.com/acme/app/tree/main",
+                "more": ""
+              },
+              {
+                "name": "Commit",
+                "text": "4eedc0e",
+                "url": "https://github.com/acme/app/commit/4eedc0e9339c",
+                "more": "Hi"
+              },
+              {
+                "name": "Pull Request",
+                "text": "#7",
+                "url": "https://github.com/acme/app/pull/7",
+                "more": "Fix"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "files that could not be read are listed",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "webhook",
+            "address": "a"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": {
+            "id": "deployment_1",
+            "status": "FAILED",
+            "version": "20260101.2",
+            "shortCode": "abc",
+            "endedAt": "e",
+            "error": {
+              "name": "TaskIndexingImportError",
+              "message": "m",
+              "stack": "[{\"message\": \"no such module\", \"file\": \"src/a.ts\"}]"
+            },
+            "git": null,
+            "tasks": [
+              {
+                "id": "pay",
+                "filePath": "a",
+                "exportName": "pay",
+                "triggerSource": "STANDARD"
+              }
+            ]
+          },
+          "error": null
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": {
+            "id": "alert_1",
+            "created": "2026-01-01T00:00:00.000Z",
+            "webhookVersion": "v1",
+            "type": "alert.deployment.failed",
+            "object": {
+              "deployment": {
+                "id": "deployment_1",
+                "status": "FAILED",
+                "version": "20260101.2",
+                "shortCode": "abc",
+                "failedAt": "e"
+              },
+              "environment": {
+                "id": "env_1",
+                "type": "PRODUCTION",
+                "slug": "prod"
+              },
+              "organization": {
+                "id": "org_1",
+                "slug": "acme",
+                "name": "Acme"
+              },
+              "project": {
+                "id": "p_1",
+                "ref": "proj_a",
+                "slug": "shop",
+                "name": "Shop"
+              },
+              "error": {
+                "name": "TaskIndexingImportError",
+                "message": "m",
+                "stack": "x no such module in src/a.ts"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "tasks declared wrong are listed",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "email",
+            "address": "a"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": {
+            "id": "deployment_1",
+            "status": "FAILED",
+            "version": "20260101.2",
+            "shortCode": "abc",
+            "endedAt": "e",
+            "error": {
+              "name": "TaskMetadataParseError",
+              "message": "m",
+              "stack": "{\"tasks\": [{\"id\": \"pay\", \"exportName\": \"pay\", \"filePath\": \"src/a.ts\"}], \"zodIssues\": [{\"path\": [\"tasks\", \"x\", 0, \"queue\", \"name\"], \"message\": \"Required\"}, {\"path\": [], \"message\": \"skip\"}]}"
+            },
+            "git": null,
+            "tasks": [
+              {
+                "id": "pay",
+                "filePath": "a",
+                "exportName": "pay",
+                "triggerSource": "STANDARD"
+              }
+            ]
+          },
+          "error": null
+        }
+      },
+      "expect": {
+        "output": {
+          "subject": "[Acme] Deployment 20260101.2 [Prod] failed: TaskMetadataParseError",
+          "mail": {
+            "message": "TaskMetadataParseError m",
+            "stack": "\n\n  ❯ pay in src/a.ts\n    x queue.name Required"
+          }
+        }
+      }
+    },
+    {
+      "name": "an error that is news",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "webhook",
+            "address": "a"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": null,
+          "error": {
+            "classification": "new_issue",
+            "fingerprint": "abcd",
+            "task": "pay",
+            "type": "Error",
+            "message": "no",
+            "stackTrace": null,
+            "firstSeen": "f",
+            "lastSeen": "l",
+            "count": 2
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": {
+            "id": "alert_1",
+            "created": "2026-01-01T00:00:00.000Z",
+            "webhookVersion": "2025-01-01",
+            "type": "alert.error",
+            "object": {
+              "classification": "new_issue",
+              "error": {
+                "fingerprint": "abcd",
+                "type": "Error",
+                "message": "no",
+                "firstSeen": "f",
+                "lastSeen": "l",
+                "occurrenceCount": 2,
+                "taskIdentifier": "pay"
+              },
+              "environment": {
+                "id": "env_1",
+                "name": "prod"
+              },
+              "organization": {
+                "id": "org_1",
+                "slug": "acme",
+                "name": "Acme"
+              },
+              "project": {
+                "id": "p_1",
+                "ref": "proj_a",
+                "slug": "shop",
+                "name": "Shop"
+              },
+              "dashboardUrl": "https://app/orgs/acme/projects/shop/env/prod/errors/abcd"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an error that is back, as an e-mail",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "email",
+            "address": "a"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": null,
+          "error": {
+            "classification": "regression",
+            "fingerprint": "abcd",
+            "task": "pay",
+            "type": "Error",
+            "message": "no",
+            "stackTrace": null,
+            "firstSeen": "f",
+            "lastSeen": "l",
+            "count": 2
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "subject": "[Acme] Regression: Error in pay [prod]",
+          "mail": {
+            "title": "Regression: Error in pay",
+            "message": "no"
+          }
+        }
+      }
+    },
+    {
+      "name": "a run that failed, to Slack",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "slack",
+            "address": "C1"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": {
+            "id": "run_1",
+            "task": "pay",
+            "status": "FAILED",
+            "createdAt": "c",
+            "startedAt": null,
+            "completedAt": "2026-01-02T15:04:05.000Z",
+            "isTest": false,
+            "idempotencyKey": null,
+            "tags": [
+              "x"
+            ],
+            "machine": "small-1x",
+            "error": {
+              "type": "BUILT_IN_ERROR",
+              "name": "Error",
+              "message": "a rather long message that goes on\nand on",
+              "stackTrace": "Error: a\n at b"
+            },
+            "shownError": {
+              "name": "Error",
+              "message": "a rather long message that goes on\nand on",
+              "stackTrace": "Error: a\n at b",
+              "causes": [
+                {
+                  "name": "TypeError",
+                  "message": "why"
+                }
+              ]
+            },
+            "version": "20260101.1",
+            "sdkVersion": "4.9.10",
+            "cliVersion": null,
+            "filePath": "src/a.ts",
+            "exportName": null
+          },
+          "deployment": null,
+          "error": null
+        }
+      },
+      "expect": {
+        "output": {
+          "kind": "slack",
+          "payload": {
+            "channel": "C1",
+            "text": "Run run_1 failed for pay [20260101.1.Prod]",
+            "blocks": [
+              {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": ":rotating_light: Error in *pay*"
+                }
+              },
+              {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "```Error: a\nCaused by: TypeError: why\n at b```"
+                }
+              },
+              {
+                "type": "context",
+                "elements": [
+                  {
+                    "type": "mrkdwn",
+                    "text": "> *pay* | 20260101.1.Prod\n> run_1 | Shop\n> <!date^1767366245^{date_short_pretty} {time_secs}|Jan 2, 2026, 3:04:05 PM UTC>"
+                  }
+                ]
+              },
+              {
+                "type": "actions",
+                "elements": [
+                  {
+                    "type": "button",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "Investigate"
+                    },
+                    "url": "https://app/projects/v3/proj_a/runs/run_1"
+                  }
+                ]
+              }
+            ],
+            "unfurl_links": false,
+            "unfurl_media": false
+          }
+        }
+      }
+    },
+    {
+      "name": "a deployment that went well, to Slack",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "slack",
+            "address": "C1"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": {
+            "id": "deployment_1",
+            "status": "DEPLOYED",
+            "version": "20260101.2",
+            "shortCode": "abc",
+            "endedAt": "2026-01-02T15:04:05.000Z",
+            "error": null,
+            "git": {
+              "remoteUrl": "git@github.com:acme/app.git",
+              "commitRef": "main",
+              "commitSha": "4eedc0e9339c",
+              "commitMessage": "Hi",
+              "pullRequestNumber": 7,
+              "pullRequestTitle": "Fix"
+            },
+            "tasks": [
+              {
+                "id": "pay",
+                "filePath": "a",
+                "exportName": "pay",
+                "triggerSource": "STANDARD"
+              }
+            ]
+          },
+          "error": null
+        }
+      },
+      "expect": {
+        "output": {
+          "kind": "slack",
+          "payload": {
+            "channel": "C1",
+            "text": "Deployment 20260101.2 [prod] succeeded",
+            "blocks": [
+              {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": ":rocket: Deployed *20260101.2.prod* successfully"
+                }
+              },
+              {
+                "type": "context",
+                "elements": [
+                  {
+                    "type": "mrkdwn",
+                    "text": "> By ** on <https://github.com/acme/app/tree/main|`main`>\n> abc | 20260101.2.prod | Shop \n> <!date^1767366245^{date_short_pretty} {time_secs}|Jan 2, 2026, 3:04:05 PM UTC>"
+                  }
+                ]
+              },
+              {
+                "type": "actions",
+                "elements": [
+                  {
+                    "type": "button",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "View Deployment"
+                    },
+                    "url": "https://app/projects/v3/proj_a/deployments/abc"
+                  }
+                ]
+              }
+            ],
+            "unfurl_links": false,
+            "unfurl_media": false
+          }
+        }
+      }
+    },
+    {
+      "name": "files that could not be read are listed, to Slack",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "slack",
+            "address": "C1"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": {
+            "id": "deployment_1",
+            "status": "FAILED",
+            "version": "20260101.2",
+            "shortCode": "abc",
+            "endedAt": "2026-01-02T15:04:05.000Z",
+            "error": {
+              "name": "TaskIndexingImportError",
+              "message": "m",
+              "stack": "[{\"message\": \"no such module\", \"file\": \"src/a.ts\"}]"
+            },
+            "git": null,
+            "tasks": [
+              {
+                "id": "pay",
+                "filePath": "a",
+                "exportName": "pay",
+                "triggerSource": "STANDARD"
+              }
+            ]
+          },
+          "error": null
+        }
+      },
+      "expect": {
+        "output": {
+          "kind": "slack",
+          "payload": {
+            "channel": "C1",
+            "text": ":rotating_light: Deployment failed *20260101.2.prod*",
+            "blocks": [
+              {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": ":rotating_light: Deployment failed *20260101.2.prod*"
+                }
+              },
+              {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "```x no such module in src/a.ts```"
+                }
+              },
+              {
+                "type": "context",
+                "elements": [
+                  {
+                    "type": "mrkdwn",
+                    "text": "> abc | 20260101.2.prod | Shop \n> <!date^1767366245^{date_short_pretty} {time_secs}|Jan 2, 2026, 3:04:05 PM UTC>"
+                  }
+                ]
+              },
+              {
+                "type": "actions",
+                "elements": [
+                  {
+                    "type": "button",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "View Deployment"
+                    },
+                    "url": "https://app/projects/v3/proj_a/deployments/abc"
+                  }
+                ]
+              }
+            ],
+            "unfurl_links": false,
+            "unfurl_media": false
+          }
+        }
+      }
+    },
+    {
+      "name": "an error that is news, to Slack",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "slack",
+            "address": "C1"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": null,
+          "error": {
+            "classification": "new_issue",
+            "fingerprint": "abcd",
+            "task": "pay",
+            "type": "Error",
+            "message": "no",
+            "stackTrace": null,
+            "firstSeen": "f",
+            "lastSeen": "2026-01-02T15:04:05.000Z",
+            "count": 2
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "kind": "slack",
+          "payload": {
+            "channel": "C1",
+            "text": "New error: Error in pay [prod]",
+            "mrkdwn": false,
+            "parse": "none",
+            "blocks": [
+              {
+                "type": "section",
+                "text": {
+                  "type": "plain_text",
+                  "text": "New error in pay [prod]"
+                }
+              }
+            ],
+            "attachments": [
+              {
+                "color": "danger",
+                "blocks": [
+                  {
+                    "type": "section",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "no"
+                    }
+                  },
+                  {
+                    "type": "section",
+                    "fields": [
+                      {
+                        "type": "plain_text",
+                        "text": "Task:\npay"
+                      },
+                      {
+                        "type": "plain_text",
+                        "text": "Environment:\nprod"
+                      },
+                      {
+                        "type": "plain_text",
+                        "text": "Project:\nShop"
+                      },
+                      {
+                        "type": "plain_text",
+                        "text": "Occurrences:\n2"
+                      },
+                      {
+                        "type": "mrkdwn",
+                        "text": "*Last seen:*\n<!date^1767366245^{date_short_pretty} {time_secs}|Jan 2, 2026, 3:04:05 PM UTC>"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "actions",
+                    "elements": [
+                      {
+                        "type": "button",
+                        "text": {
+                          "type": "plain_text",
+                          "text": "Investigate"
+                        },
+                        "url": "https://app/orgs/acme/projects/shop/env/prod/errors/abcd",
+                        "style": "primary"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "unfurl_links": false,
+            "unfurl_media": false
+          }
+        }
+      }
+    },
+    {
+      "name": "a monitoring alert, as a webhook",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "webhook",
+            "address": "x"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": null,
+          "error": null,
+          "raised": {
+            "id": "alert_a",
+            "name": "Many",
+            "capabilityKey": "custom.query",
+            "eventId": "aevt_1",
+            "at": "2026-01-01T00:00:00.000Z",
+            "channelId": "c",
+            "errorTitle": null,
+            "facts": {
+              "measure": "n",
+              "value": 3,
+              "threshold": 1,
+              "windowSec": 600
+            }
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "kind": "webhook",
+          "payload": {
+            "id": "alert-event:aevt_1:channel:c",
+            "created": "2026-01-01T00:00:00.000Z",
+            "webhookVersion": "2026-09-17",
+            "type": "alert.raised",
+            "object": {
+              "alert": {
+                "id": "alert_a",
+                "name": "Many",
+                "capabilityKey": "custom.query"
+              },
+              "event": {
+                "id": "aevt_1",
+                "type": "raised",
+                "at": "2026-01-01T00:00:00.000Z",
+                "facts": {
+                  "measure": "n",
+                  "value": 3,
+                  "threshold": 1,
+                  "windowSec": 600
+                },
+                "summary": "Many: n 3 above 1 over 10m"
+              },
+              "environment": {
+                "id": "env_1"
+              },
+              "organization": {
+                "id": "org_1"
+              },
+              "project": {
+                "id": "p_1"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a monitoring alert on a new error, as an e-mail",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "email",
+            "address": "x"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": null,
+          "error": null,
+          "raised": {
+            "id": "alert_a",
+            "name": null,
+            "capabilityKey": "errors.new",
+            "eventId": "aevt_1",
+            "at": "2026-01-01T00:00:00.000Z",
+            "channelId": "c",
+            "errorTitle": "Error: lost\n at sea",
+            "facts": {
+              "error_fingerprint": "abcd",
+              "task_identifier": "pay"
+            }
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "kind": "email",
+          "subject": "[Acme] Alert raised: errors.new",
+          "mail": {
+            "message": "The alert “errors.new” triggered for Shop (Prod) at 2026-01-01 00:00 UTC.",
+            "stack": "pay: Error: lost at sea — New error group",
+            "action": "Open the dashboard",
+            "url": "https://app/orgs/acme/projects/shop/env/prod/errors/abcd"
+          }
+        }
+      }
+    },
+    {
+      "name": "a monitoring alert of a group, to Slack",
+      "input": {
+        "origin": "https://app",
+        "facts": {
+          "id": "alert_1",
+          "type": "x",
+          "createdAt": "2026-01-01T00:00:00.000Z",
+          "channel": {
+            "kind": "slack",
+            "address": "x"
+          },
+          "environment": {
+            "id": "env_1",
+            "type": "PRODUCTION",
+            "slug": "prod",
+            "branchName": null
+          },
+          "organization": {
+            "id": "org_1",
+            "slug": "acme",
+            "name": "Acme"
+          },
+          "project": {
+            "id": "p_1",
+            "ref": "proj_a",
+            "slug": "shop",
+            "name": "Shop"
+          },
+          "run": null,
+          "deployment": null,
+          "error": null,
+          "raised": {
+            "id": "alert_a",
+            "name": "Many",
+            "capabilityKey": "alerts.group",
+            "eventId": "aevt_1",
+            "at": "2026-01-01T00:00:00.000Z",
+            "channelId": "c",
+            "errorTitle": null,
+            "facts": {
+              "members": {
+                "a": {
+                  "outcome": "met",
+                  "name": "<A>"
+                },
+                "b": {
+                  "outcome": "not_met",
+                  "name": "B"
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "kind": "slack",
+          "payload": {
+            "channel": "x",
+            "text": "Alert raised: Many",
+            "blocks": [
+              {
+                "type": "header"
+              },
+              {
+                "text": {
+                  "text": "*Many*"
+                }
+              },
+              {},
+              {
+                "text": {
+                  "text": "Fired: &lt;A&gt;"
+                }
+              },
+              {
+                "type": "actions"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

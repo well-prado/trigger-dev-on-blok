@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-welcome",
+  "description": "Asks a new person who they are.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/confirm-basic-details",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "me",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root",
+        "params": {
+          "userId": "${auth.subject}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "timezone": "${request.cookies.timezone}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${me.rows.0.root}"
+  },
+  "response": {
+    "page": "Account/Welcome"
+  }
+}

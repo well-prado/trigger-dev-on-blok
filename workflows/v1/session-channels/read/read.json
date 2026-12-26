@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "session-channels/read",
+  "description": "The records of a named channel of a session, all at once.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/realtime/v1/sessions/:session/channels/:channel/:io/records",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "session-channel-read"
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sessions/records",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "session": "${request.params.session}",
+          "io": "${request.params.io}",
+          "channel": "${request.params.channel}",
+          "after": "${request.query.afterEventId}",
+          "role": "${auth.roles.0}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${found.rows.0.status}",
+      "headers": {
+        "content-type": "${found.rows.0.type}"
+      },
+      "rawText": "${found.rows.0.body}"
+    }
+  }
+}

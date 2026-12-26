@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-alert-details",
+  "description": "Shows an alert to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_alert_details",
+      "title": "Get Monitoring Alert Details",
+      "description": "Get one monitoring alert: status, condition, scope, notifiers, expiry, what happened to it lately and, for a group alert, its members. Use list_alerts to find the id.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-alerts"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_enabled",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Monitoring alerts are not enabled for this project"
+    },
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.alertId}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/alert",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Alert not found"
+    }
+  ],
+  "result": {
+    "alert": "${found.rows.0.alert}",
+    "events": "${found.rows.0.events}",
+    "members": "${found.rows.0.members}"
+  }
+}

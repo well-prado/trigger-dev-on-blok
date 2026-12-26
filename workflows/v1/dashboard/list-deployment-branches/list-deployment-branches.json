@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/list-deployment-branches",
+  "description": "Lists the branches an environment was deployed from.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/deployments/branches",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/deployment-branches",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "branches": "${shown.rows.0.branches}"
+  }
+}

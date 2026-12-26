@@ -1,0 +1,181 @@
+{
+  "node": "mcp/read-records@1",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "stream",
+      "isAwaitable"
+    ],
+    "properties": {
+      "stream": {
+        "type": "string",
+        "enum": [
+          "session:env_1:out::a",
+          "none"
+        ]
+      },
+      "isAwaitable": {
+        "const": false
+      },
+      "after": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9
+      },
+      "maxRecords": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      }
+    }
+  },
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'k1.AAAAAAAAAAAAAAAAsLhBA4TZwthAW_xEmrObzrAhzt-55R-tOKQC2kUc0Q-ahZVznVPZ55uv-t6zKJw')"
+    },
+    {
+      "sql": "INSERT INTO streams (id, next) VALUES ('session:env_1:out::a', 0)"
+    },
+    {
+      "sql": "SELECT write_stream('session:env_1:out::a', ARRAY[$1, $2, $3], NULL, NULL, ARRAY[NULL, NULL, CAST($4 AS json)])",
+      "params": [
+        "{\"data\":\"one\",\"id\":\"1\"}",
+        "{\"data\":{\"n\":2},\"id\":\"2\"}",
+        "",
+        "[[\"trigger-control\",\"turn-complete\"]]"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "reads all there is",
+      "input": {
+        "stream": "session:env_1:out::a",
+        "isAwaitable": false
+      },
+      "expect": {
+        "output": {
+          "records": [
+            {
+              "id": 0,
+              "data": "one"
+            },
+            {
+              "id": 1,
+              "data": "{\"n\":2}"
+            },
+            {
+              "id": 2,
+              "data": "",
+              "control": "turn-complete"
+            }
+          ],
+          "cursor": 2,
+          "hasMore": false
+        }
+      }
+    },
+    {
+      "name": "goes on after the cursor, a page at a time",
+      "input": {
+        "stream": "session:env_1:out::a",
+        "isAwaitable": false,
+        "after": "0",
+        "maxRecords": 1
+      },
+      "expect": {
+        "output": {
+          "records": [
+            {
+              "id": 1
+            }
+          ],
+          "cursor": 1,
+          "hasMore": true
+        }
+      }
+    },
+    {
+      "name": "waits no longer than asked, and keeps the cursor",
+      "input": {
+        "stream": "session:env_1:out::a",
+        "isAwaitable": true,
+        "after": 2,
+        "timeoutInSeconds": 1
+      },
+      "expect": {
+        "output": {
+          "records": [],
+          "cursor": 2,
+          "hasMore": false
+        }
+      }
+    },
+    {
+      "name": "a stream that nobody wrote has no record",
+      "input": {
+        "stream": "none",
+        "isAwaitable": false
+      },
+      "expect": {
+        "output": {
+          "records": [],
+          "cursor": null,
+          "hasMore": false
+        }
+      }
+    },
+    {
+      "name": "cuts a long record",
+      "setup": [
+        {
+          "sql": "SELECT write_stream('session:env_1:out::a', ARRAY[repeat('x', 5000)], NULL, NULL)"
+        }
+      ],
+      "input": {
+        "stream": "session:env_1:out::a",
+        "isAwaitable": false,
+        "after": 2
+      },
+      "expect": {
+        "output": {
+          "records": [
+            {
+              "id": 3,
+              "isCut": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a cursor of another kind is refused",
+      "input": {
+        "stream": "session:env_1:out::a",
+        "isAwaitable": false,
+        "after": "x"
+      },
+      "expect": {
+        "error": "invalid_params"
+      }
+    },
+    {
+      "name": "too many records are refused",
+      "input": {
+        "stream": "session:env_1:out::a",
+        "isAwaitable": false,
+        "maxRecords": 501
+      },
+      "expect": {
+        "error": "invalid_params"
+      }
+    }
+  ]
+}

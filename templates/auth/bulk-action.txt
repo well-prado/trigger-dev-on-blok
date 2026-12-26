@@ -1,0 +1,12 @@
+Here's a summary of your bulk action:
+
+ID: {{about.id}}
+Started: {{about.started}} (UTC)
+Completed: {{about.completed}} (UTC)
+Successfully {{about.done}}: {{about.succeeded}} runs
+Failed to {{about.action}}: {{about.failed}} runs
+Total runs: {{about.total}} runs
+
+View bulk action:
+
+{{{link}}}

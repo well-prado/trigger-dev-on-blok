@@ -1,0 +1,68 @@
+{
+  "node": "dashboard/rank-queues@1",
+  "now": "2026-01-08T00:00:30Z",
+  "connections": {
+    "clickhouse": {
+      "url": "{{http}}",
+      "user": "default",
+      "password": "x"
+    }
+  },
+  "http": [
+    {
+      "method": "POST",
+      "path": "/",
+      "body": {
+        "queue_name": "task/a"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/refused/",
+      "status": 400,
+      "body": "Code: 62. DB::Exception: Syntax error. (SYNTAX_ERROR)"
+    }
+  ],
+  "cases": [
+    {
+      "name": "the queues where something happened",
+      "input": {
+        "environment": {
+          "id": "e",
+          "projectId": "p",
+          "organizationId": "o"
+        }
+      },
+      "expect": {
+        "output": {
+          "names": [
+            "task/a"
+          ]
+        }
+      }
+    },
+    {
+      "name": "no answer leaves the order to the page",
+      "connections": {
+        "clickhouse": {
+          "url": "{{http}}/refused",
+          "user": "default",
+          "password": "x"
+        }
+      },
+      "input": {
+        "environment": {
+          "id": "e",
+          "projectId": "p",
+          "organizationId": "o"
+        },
+        "sort": "queued"
+      },
+      "expect": {
+        "output": {
+          "names": null
+        }
+      }
+    }
+  ]
+}

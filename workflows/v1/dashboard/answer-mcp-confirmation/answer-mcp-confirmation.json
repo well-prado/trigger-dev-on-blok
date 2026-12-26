@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/answer-mcp-confirmation",
+  "description": "Approves or denies what an agent asks to change.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/mcp/confirm/:confirmationId",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "deny"
+            ]
+          },
+          "csrf": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "said",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/answer-confirmation",
+        "params": {
+          "id": "${request.params.confirmationId}",
+          "userId": "${auth.subject}",
+          "decision": "${request.body.decision}"
+        }
+      }
+    }
+  ],
+  "result": "${said.rows.0.answer}"
+}

@@ -1,0 +1,79 @@
+{
+  "id": "dashboard/read-run-form@1",
+  "description": "Reads the form of the test and replay pages into the options of a trigger call.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "form"
+    ],
+    "properties": {
+      "form": {
+        "type": "object"
+      },
+      "old": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "The run a replay starts from: task, payload, payloadType, tags, queue, region and isTest."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "payload",
+      "options",
+      "batches"
+    ],
+    "properties": {
+      "payload": {},
+      "options": {
+        "type": "object"
+      },
+      "batches": {
+        "type": "array",
+        "items": {
+          "type": "array"
+        },
+        "description": "The items to buffer, in one list; none for a run."
+      }
+    }
+  },
+  "errors": [
+    "invalid_payload",
+    "invalid_metadata",
+    "invalid_tags",
+    "invalid_number",
+    "invalid_machine",
+    "not_a_list"
+  ],
+  "errorMeanings": {
+    "invalid_payload": "The payload is not JSON, or the items to buffer are none or over a thousand.",
+    "invalid_metadata": "The metadata is not JSON.",
+    "invalid_tags": "Too many tags, or one is too long.",
+    "invalid_number": "A number is missing or too small.",
+    "invalid_machine": "There is no such machine.",
+    "not_a_list": "A run of a window can only be given a list of items."
+  },
+  "reuse": {
+    "checked": [
+      "json/parse@1",
+      "data/pick@1",
+      "validate/schema@1"
+    ],
+    "why": "Reads numbers, tags and JSON out of form texts, and puts an edited payload back into the types the old one kept."
+  },
+  "uses": {
+    "modules": [
+      "runs/options@1"
+    ]
+  },
+  "errorInputs": {
+    "not_a_list": [
+      "old"
+    ]
+  }
+}

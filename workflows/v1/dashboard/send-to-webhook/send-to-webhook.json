@@ -1,0 +1,205 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/send-to-webhook",
+  "description": "Sends an event to an address as its provider would, and says what the provider would be told.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/webhooks/endpoints/:endpointParam/send",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "maxBodyBytes": 2097152,
+      "rateLimit": {
+        "limit": 30,
+        "per": "1m"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "inactive": 409,
+        "refused": 400,
+        "not_signable": 400,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "decrypt_failed": 500,
+        "key_unknown": 500,
+        "random_unavailable": 503,
+        "too_large": 413
+      },
+      "errorBody": {
+        "body": {
+          "success": false,
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400
+          },
+          "not_signable": {
+            "status": 400,
+            "body": {
+              "success": false,
+              "error": "${message}",
+              "notSignable": true
+            }
+          },
+          "rate_limited": {
+            "status": 429,
+            "body": {
+              "success": false,
+              "error": "Too many test sends. Wait a moment and try again."
+            }
+          }
+        }
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 1048576
+          },
+          "headers": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "signatureMode": {
+            "type": "string",
+            "enum": [
+              "signed",
+              "unsigned",
+              "tampered",
+              "simulate"
+            ]
+          },
+          "redirect": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/webhook-to-send",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.endpointParam}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Endpoint not found"
+    },
+    {
+      "fail": "inactive",
+      "if": "${found.rows.0.isActive} == false",
+      "message": "This endpoint is not active."
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "inputs": {
+        "ciphertext": "${item}",
+        "aad": "webhook/${found.rows.0.id}"
+      },
+      "each": "${found.rows.0.sealed}",
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "signed",
+      "node": "webhooks/sign@1",
+      "inputs": {
+        "verifier": "${found.rows.0.verifier}",
+        "secret": "${opened.0.plaintext}",
+        "body": "${request.body.body}",
+        "headers": "${request.body.headers}",
+        "mode": "${request.body.signatureMode}",
+        "url": "${found.rows.0.url}"
+      }
+    },
+    {
+      "fail": "not_signable",
+      "if": "${signed.isNotSignable} == true && ${signed.problem} != null",
+      "message": "${signed.problem}"
+    },
+    {
+      "fail": "refused",
+      "if": "${signed.problem} != null",
+      "message": "${signed.problem}"
+    },
+    {
+      "name": "read",
+      "node": "webhooks/receive@1",
+      "inputs": {
+        "endpoint": "${found.rows.0.endpoint}",
+        "secrets": "${opened}",
+        "headers": "${signed.headers}",
+        "query": "${signed.query}",
+        "path": "${found.rows.0.url}",
+        "rawBody": "${signed.rawBody}",
+        "isSimulated": "${signed.isSimulated}"
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "inputs": {
+        "plaintext": "${item}",
+        "aad": "webhook/${found.rows.0.id}"
+      },
+      "each": "${read.captured}",
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "taken",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/take",
+        "params": {
+          "endpointId": "${found.rows.0.id}",
+          "came": "${read.came}",
+          "sealed": "${sealed.0}"
+        }
+      }
+    },
+    {
+      "name": "told",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/webhook-sent",
+        "params": {
+          "endpointId": "${found.rows.0.id}",
+          "came": "${read.came}",
+          "problem": "${read.problem}",
+          "status": "${taken.rows.0.status}",
+          "body": "${taken.rows.0.body}",
+          "redirect": "${request.body.redirect}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/webhooks/deliveries/"
+        }
+      }
+    }
+  ],
+  "result": "${told.rows.0.said}"
+}

@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/rename-project",
+  "description": "Renames a project for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "rename_project",
+      "title": "Rename Project",
+      "description": "Rename a project, like Rename on the project's General settings page. The name is trimmed and must then be 3 to 50 characters. Its ref and slug do not change.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-manage-project"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/project-plan",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.body.projectRef}",
+          "action": "rename",
+          "value": "${request.body.name}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "rename_project",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "projectId": "${plan.rows.0.id}"
+        },
+        "arguments": {
+          "name": "${request.body.name}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/rename",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.body.projectRef}",
+          "name": "${approved.arguments.name}"
+        }
+      }
+    }
+  ],
+  "result": "${done.rows.0}"
+}

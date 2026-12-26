@@ -1,0 +1,154 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/update-dashboard-widget",
+  "description": "Changes a widget of a dashboard for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "update_dashboard_widget",
+      "title": "Update Dashboard Widget",
+      "description": "Change one widget of a custom dashboard: its title, TRQL query, display, gap filling or grid position. Fields you leave out keep their current values; a new query replaces the whole query and is checked before saving. Use get_dashboard to see the widgets.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "title": "${request.body.title}",
+          "query": "${request.body.query}",
+          "display": "${request.body.display}",
+          "fillGaps": "${request.body.fillGaps}",
+          "position": "${request.body.position}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_params",
+      "if": "${said.text} == '{}'",
+      "message": "No changes given; nothing changed."
+    },
+    {
+      "name": "after",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "query-dashboards/widget",
+        "params": {
+          "environmentId": "${access.id}",
+          "dashboardId": "${request.body.dashboardId}",
+          "widgetId": "${request.body.widgetId}",
+          "changes": "${said.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${after.rows.0.known} == false",
+      "message": "Dashboard not found. Use list_dashboards to see the dashboards of this organization; nothing changed."
+    },
+    {
+      "fail": "not_found",
+      "if": "${after.rows.0.widget} == null",
+      "message": "Widget not found on this dashboard; nothing changed."
+    },
+    {
+      "name": "checked",
+      "node": "query-dashboards/check-widgets@1",
+      "inputs": {
+        "widgets": [
+          "${after.rows.0.widget}"
+        ]
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/dashboard-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "dashboardId": "${request.body.dashboardId}",
+          "action": "widget",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "title": null,
+          "description": null,
+          "widgets": null,
+          "widgetId": "${request.body.widgetId}",
+          "widget": "${checked.widgets}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "update_dashboard_widget",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "dashboardId": "${request.body.dashboardId}",
+          "widgetId": "${request.body.widgetId}",
+          "title": "${request.body.title}",
+          "query": "${request.body.query}",
+          "display": "${request.body.display}",
+          "fillGaps": "${request.body.fillGaps}",
+          "position": "${request.body.position}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "query-dashboards/change",
+        "params": {
+          "environmentId": "${access.id}",
+          "dashboardId": "${plan.rows.0.id}",
+          "revision": "${plan.rows.0.revision}",
+          "title": null,
+          "description": null,
+          "replaced": null,
+          "added": null,
+          "changed": "${checked.widgets}",
+          "removed": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.done.problem} != null",
+      "message": "${done.rows.0.done.message}"
+    }
+  ],
+  "result": {
+    "dashboard": "${done.rows.0.done}",
+    "url": "${plan.rows.0.url}"
+  }
+}

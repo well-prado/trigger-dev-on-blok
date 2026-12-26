@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/list-usable-channels",
+  "description": "Lists the channels an alert can tell.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/alerts/channels",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-project-query"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Alerts ask their questions only in ClickHouse."
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/usable-channels",
+        "params": {
+          "projectId": "${access.rows.0.id}",
+          "environmentId": "${request.query.environmentId}"
+        }
+      }
+    },
+    {
+      "name": "slack",
+      "node": "workflows/slack/list-channels@1",
+      "inputs": {
+        "organizationId": "${access.rows.0.organizationId}"
+      },
+      "if": "${request.query.form} == '1'"
+    },
+    {
+      "name": "form",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/channel-form",
+        "params": {
+          "slack": "${slack}"
+        }
+      },
+      "if": "${request.query.form} == '1'"
+    }
+  ],
+  "result": {
+    "channels": "${found.rows.0.channels}",
+    "canWrite": true,
+    "limits": "${found.rows.0.limits}",
+    "form": "${form.rows.0.shown}"
+  }
+}

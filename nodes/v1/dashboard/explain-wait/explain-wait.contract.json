@@ -1,0 +1,54 @@
+{
+  "id": "dashboard/explain-wait@1",
+  "description": "Says why a run has not started, what starts it and what to do.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "facts": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "As run_wait_facts gives them; null once the run started."
+      },
+      "waiting": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "How full what it waits for is, as run_waiting gives it: there while the run is in a queue."
+      },
+      "metrics": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "What was measured of the queue in the last hour, as dashboard/measure-queues@1 gives it."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "view"
+    ],
+    "properties": {
+      "view": {
+        "type": [
+          "object",
+          "null"
+        ]
+      }
+    }
+  },
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "text/template@1"
+    ],
+    "why": "One of twenty causes, read in order from the state of the run, its queue, its environment and its versions."
+  }
+}

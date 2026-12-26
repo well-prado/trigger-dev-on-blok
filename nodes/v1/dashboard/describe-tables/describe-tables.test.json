@@ -1,0 +1,10 @@
+{
+  "node": "dashboard/describe-tables@1",
+  "cases": [
+    {
+      "name": "all of them",
+      "input": {},
+      "expect": {}
+    }
+  ]
+}

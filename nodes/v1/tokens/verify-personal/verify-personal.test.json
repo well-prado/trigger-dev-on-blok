@@ -1,0 +1,107 @@
+{
+  "node": "tokens/verify-personal@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'sealed')"
+    },
+    {
+      "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint, idle_timeout_seconds) VALUES ('t_1', 'u_1', 'cli', '1570174afbb8ef81bbab49c11a2575be6cd387caeb6e2666b05afba3553987fd', 'aaaa', 60)"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string",
+        "enum": [
+          "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a personal token names its user",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "output": {
+          "subject": "u_1",
+          "tenantId": null,
+          "roles": [
+            "personal"
+          ],
+          "scopes": [
+            "admin"
+          ]
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*) AS used FROM personal_tokens WHERE last_used_at IS NOT NULL",
+            "rows": [
+              {
+                "used": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a secret key is not a personal token",
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "an unknown credential is refused",
+      "input": {
+        "credential": "tr_pat_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a token left unused past its limit is refused",
+      "setup": [
+        {
+          "sql": "UPDATE personal_tokens SET last_used_at = now() - interval '61 seconds'"
+        }
+      ],
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a revoked token is refused",
+      "setup": [
+        {
+          "sql": "UPDATE personal_tokens SET last_used_at = now(), revoked_at = now()"
+        }
+      ],
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    }
+  ]
+}

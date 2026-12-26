@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/read-threshold-choices",
+  "description": "What the dialog that upgrades sessions offers: the versions, the threshold there is and what the agent's code says.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/:projectId/deployments/skew-protection-threshold",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-project-id"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "query": {
+        "type": "object",
+        "required": [
+          "environmentId"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/project-of-environment",
+        "params": {
+          "projectId": "${access.rows.0.id}",
+          "environmentId": "${request.query.environmentId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${place.rows.0} == null",
+      "message": "Environment not found"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/threshold-choices",
+        "params": {
+          "environmentId": "${place.rows.0.id}",
+          "task": "${request.query.task}",
+          "userId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "choices": "${found.rows.0.choices}"
+  }
+}

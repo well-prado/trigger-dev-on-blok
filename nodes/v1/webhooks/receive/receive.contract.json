@@ -1,0 +1,160 @@
+{
+  "id": "webhooks/receive@1",
+  "description": "Reads what came to an address: checks how its provider signed it, answers a provider that asks whose address it is, and says who gets the event.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "endpoint",
+      "secrets",
+      "headers",
+      "query",
+      "path",
+      "rawBody"
+    ],
+    "properties": {
+      "endpoint": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "required": [
+          "id",
+          "declaredId",
+          "source",
+          "metadata",
+          "targets",
+          "isActive",
+          "verifier",
+          "shapes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "declaredId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "targets": {
+            "type": "array"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "verifier": {
+            "type": "object"
+          },
+          "shapes": {
+            "type": "array"
+          }
+        }
+      },
+      "secrets": {
+        "type": "array",
+        "description": "What it may be signed with, the newest first.",
+        "items": {
+          "type": "object",
+          "required": [
+            "plaintext"
+          ],
+          "properties": {
+            "plaintext": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "headers": {
+        "type": "object"
+      },
+      "query": {
+        "type": "object"
+      },
+      "path": {
+        "type": "string",
+        "description": "The address that was called, without its query."
+      },
+      "rawBody": {
+        "type": "string",
+        "description": "The bytes that came, in base64."
+      },
+      "waiter": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The last part of an address that one waiting run gave out."
+      },
+      "isSimulated": {
+        "type": "boolean",
+        "description": "Takes it as signed: a person tries an address from the dashboard."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "came",
+      "captured",
+      "problem"
+    ],
+    "properties": {
+      "came": {
+        "type": "string",
+        "description": "JSON for take_webhook: an answer, or the event with who gets it."
+      },
+      "captured": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "The secret a provider sent unsigned to an address with none, or nothing."
+      },
+      "problem": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Why it was refused, for the person who tries the address: `no_secret`, or words."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [
+    "db.read"
+  ],
+  "uses": {
+    "modules": [
+      "webhooks/lib@1"
+    ],
+    "packages": {
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "webhook/verify@1",
+      "crypto/hmac-verify@1",
+      "data/filter@1"
+    ],
+    "why": "The project's code says how each provider signs (four schemes, seven places for a signature or time), how it asks for an answer and which events each listener wants: the original's own code reads all of it."
+  },
+  "properties": [
+    {
+      "name": "what is captured is one secret at most",
+      "holds": "len(output.captured) <= 1"
+    },
+    {
+      "name": "an address that has a secret takes no other",
+      "when": "len(input.secrets) > 0",
+      "holds": "len(output.captured) == 0"
+    }
+  ]
+}

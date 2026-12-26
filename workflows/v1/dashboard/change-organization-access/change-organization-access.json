@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-organization-access",
+  "description": "Changes what agents may do in an organization through the MCP server.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/settings/access",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_change": 400
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "properties": {
+          "intent": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "revisions": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "string"
+          },
+          "oauthClientId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "blockId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "tools",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/access-tools"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-access",
+        "params": {
+          "organizationId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "token": "${request.cookies.blok_session}",
+          "said": "${request.body}",
+          "tools": "${tools.rows.0.tools}",
+          "enabled": "${env.MCP_SERVER_ENABLED}",
+          "home": "/orgs/${request.params.organizationSlug}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_change",
+      "if": "${done.rows.0.invalid} == true",
+      "message": "Bad Request"
+    }
+  ],
+  "result": "${done.rows.0.answer}"
+}

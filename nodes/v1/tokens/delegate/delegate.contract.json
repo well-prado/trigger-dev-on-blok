@@ -1,0 +1,101 @@
+{
+  "id": "tokens/delegate@1",
+  "description": "Makes a short token from a personal one, for an agent or a tool to act as its person without holding it.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "authorization": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The header with the personal token that asks."
+      },
+      "tokenId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Or the id of the personal token, for a caller who proved in another way that it is theirs."
+      },
+      "scopes": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "description": "The most it opens, like read:runs; without any it only reads."
+      },
+      "client": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Who it is for, as the tokens made from it say."
+      },
+      "seconds": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1,
+        "description": "How long it lasts, no longer than the personal token; an hour when absent."
+      },
+      "audience": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The only place it is good for, like https://example.com/mcp; without it, the API."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "token",
+      "expiresInSeconds"
+    ],
+    "properties": {
+      "token": {
+        "type": "string"
+      },
+      "expiresInSeconds": {
+        "type": "integer"
+      }
+    }
+  },
+  "errors": [
+    "not_found"
+  ],
+  "errorMeanings": {
+    "not_found": "The personal token is not there."
+  },
+  "effects": [
+    "db.read"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "jwt/sign@1",
+      "tokens/sign@1"
+    ],
+    "why": "It is signed with the hash of the personal token, which only the database holds, so it ends with that one."
+  },
+  "properties": [
+    {
+      "name": "it lasts, and no longer than asked",
+      "holds": "output.expiresInSeconds >= 1 && output.expiresInSeconds <= input.seconds",
+      "when": "input.seconds >= 1"
+    }
+  ]
+}

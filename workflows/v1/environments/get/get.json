@@ -1,0 +1,105 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "environments/get",
+  "description": "Gives the CLI the secret key of one environment of a project. A key gets itself back.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/:environment",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-any@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "environment-read"
+      },
+      "errors": {
+        "invalid_params": 400,
+        "invalid_condition": 500,
+        "too_large": 500,
+        "not_found": 404,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "key_unknown": 500,
+        "decrypt_failed": 500,
+        "wrong_project": 400
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_params",
+      "if": "${request.params.environment} != 'dev' && ${request.params.environment} != 'staging' && ${request.params.environment} != 'preview' && ${request.params.environment} != 'prod'",
+      "message": "Invalid Params"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/shown-key",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${request.params.environment}",
+          "authorization": "${request.headers.authorization}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "wrong_project",
+      "if": "${found.rows.0} == null && ${auth.roles.0} != \"personal\"",
+      "message": "Invalid project ref for this API key. Make sure you are using an API key associated with that project."
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Project not found"
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.noBranch} == true",
+      "message": "Branch not found"
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "inputs": {
+        "ciphertext": "${found.rows.0.sealedKey}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "key",
+      "node": "data/filter@1",
+      "inputs": {
+        "items": [
+          {
+            "text": "${found.rows.0.presented}"
+          },
+          {
+            "text": "${opened.plaintext}"
+          }
+        ],
+        "where": {
+          "field": "text",
+          "op": "exists"
+        }
+      }
+    }
+  ],
+  "result": {
+    "apiKey": "${key.items.0.text}",
+    "name": "${found.rows.0.name}",
+    "apiUrl": "${env.BLOK_PUBLIC_APP_URL}",
+    "projectId": "${found.rows.0.projectId}",
+    "defaultRuntime": "${found.rows.0.defaultRuntime}"
+  }
+}

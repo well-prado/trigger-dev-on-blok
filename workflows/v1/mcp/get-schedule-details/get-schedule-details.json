@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-schedule-details",
+  "description": "One schedule, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_schedule_details",
+      "title": "Get Schedule Details",
+      "description": "Get one schedule in an environment, like the schedule page in the dashboard: its task, cron with a description, timezone, window, active state, the next 5 runs, external ID, deduplication key, the environments it runs in, and whether it is declarative (defined in code) or imperative. Use list_runs with the schedule ID to see the runs it triggered.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-tasks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.scheduleId}",
+        "prefix": "sched_"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "schedules/get",
+        "params": {
+          "environmentId": "${access.id}",
+          "wanted": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Schedule not found"
+    },
+    {
+      "name": "shown",
+      "node": "schedules/show@1",
+      "inputs": {
+        "schedules": "${found.rows.0.schedules}"
+      }
+    }
+  ],
+  "result": "${shown.schedules.0}"
+}

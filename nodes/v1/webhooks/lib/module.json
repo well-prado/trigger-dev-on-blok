@@ -1,0 +1,12 @@
+{
+  "id": "webhooks/lib@1",
+  "description": "How a webhook is checked, filtered and matched, and how its address is set up: the original's own code, 4.9.10 (engine/, core/, setup-prompt*.ts), what the code of a project declares (declared.ts), and who gets an event (events.ts).",
+  "uses": {
+    "packages": {
+      "zod": "4.6.7"
+    },
+    "modules": [
+      "runs/options@1"
+    ]
+  }
+}

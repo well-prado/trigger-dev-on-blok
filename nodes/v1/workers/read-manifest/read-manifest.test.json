@@ -1,0 +1,321 @@
+{
+  "node": "workers/read-manifest@1",
+  "generate": {
+    "type": "object",
+    "required": [
+      "metadata",
+      "stage",
+      "origin"
+    ],
+    "properties": {
+      "metadata": {
+        "enum": [
+          {
+            "tasks": []
+          },
+          {
+            "tasks": [
+              {
+                "id": "a",
+                "filePath": "a.ts"
+              }
+            ],
+            "queues": [
+              {
+                "name": "q"
+              }
+            ]
+          }
+        ]
+      },
+      "stage": {
+        "enum": [
+          "DEVELOPMENT",
+          "PRODUCTION"
+        ]
+      },
+      "origin": {
+        "type": "string"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a task has a queue of its own unless it names one",
+      "input": {
+        "metadata": {
+          "tasks": [
+            {
+              "id": "a",
+              "filePath": "a.ts",
+              "ttl": 90
+            },
+            {
+              "id": "b",
+              "filePath": "b.ts",
+              "queue": {
+                "name": "one",
+                "concurrencyLimit": 1
+              },
+              "triggerSource": "schedule"
+            }
+          ],
+          "queues": [
+            {
+              "name": "one"
+            }
+          ]
+        },
+        "stage": "PRODUCTION",
+        "origin": "http://x"
+      },
+      "expect": {
+        "output": {
+          "queues": "[{\"name\":\"one\",\"type\":\"NAMED\",\"concurrencyLimit\":1,\"totalLimit\":null,\"ofTask\":false},{\"name\":\"task/a\",\"type\":\"VIRTUAL\",\"concurrencyLimit\":null,\"totalLimit\":null,\"ofTask\":false},{\"name\":\"limit/task/a\",\"isGone\":true},{\"name\":\"limit/task/b\",\"isGone\":true}]"
+        }
+      }
+    },
+    {
+      "name": "a wrong cron in the code is refused",
+      "input": {
+        "metadata": {
+          "tasks": [
+            {
+              "id": "a",
+              "filePath": "a.ts",
+              "triggerSource": "schedule",
+              "schedule": {
+                "cron": "0 25 * * *",
+                "timezone": "UTC"
+              }
+            }
+          ]
+        },
+        "stage": "DEVELOPMENT",
+        "origin": "http://x"
+      },
+      "expect": {
+        "error": "invalid_schedule"
+      }
+    },
+    {
+      "name": "a limit written in a task is one of its queue, or of its own when it shares the queue",
+      "input": {
+        "metadata": {
+          "tasks": [
+            {
+              "filePath": "a.ts",
+              "id": "a",
+              "concurrency": {
+                "inline": {
+                  "perKey": 1,
+                  "total": 2
+                },
+                "limits": [
+                  "n"
+                ]
+              }
+            },
+            {
+              "filePath": "a.ts",
+              "id": "b",
+              "queue": {
+                "name": "q"
+              },
+              "concurrency": {
+                "inline": {
+                  "total": 3
+                }
+              }
+            }
+          ],
+          "concurrencyLimits": [
+            {
+              "name": "m",
+              "total": 9
+            }
+          ]
+        },
+        "stage": "PRODUCTION",
+        "origin": "http://x"
+      },
+      "expect": {
+        "output": {
+          "queues": "[{\"name\":\"task/a\",\"type\":\"VIRTUAL\",\"concurrencyLimit\":1,\"totalLimit\":2,\"ofTask\":true},{\"name\":\"q\",\"type\":\"NAMED\",\"concurrencyLimit\":null,\"totalLimit\":null,\"ofTask\":false},{\"name\":\"limit/task/b\",\"type\":\"NAMED\",\"concurrencyLimit\":null,\"totalLimit\":3,\"ofTask\":true},{\"name\":\"limit/m\",\"type\":\"NAMED\",\"concurrencyLimit\":null,\"totalLimit\":9,\"ofTask\":true},{\"name\":\"limit/n\",\"type\":\"NAMED\",\"concurrencyLimit\":null,\"totalLimit\":null,\"ofTask\":true},{\"name\":\"limit/task/a\",\"isGone\":true}]"
+        }
+      }
+    },
+    {
+      "name": "a queue with the name of a limit is refused",
+      "input": {
+        "metadata": {
+          "tasks": [
+            {
+              "filePath": "a.ts",
+              "id": "a",
+              "queue": {
+                "name": "limit/x"
+              }
+            }
+          ]
+        },
+        "stage": "PRODUCTION",
+        "origin": "http://x"
+      },
+      "expect": {
+        "error": "invalid_limits"
+      }
+    },
+    {
+      "name": "a prompt has a mark of its text, model and config",
+      "input": {
+        "metadata": {
+          "tasks": [],
+          "prompts": [
+            {
+              "id": "p",
+              "filePath": "p.ts",
+              "content": "Hi"
+            }
+          ]
+        },
+        "stage": "PRODUCTION",
+        "origin": "http://x"
+      },
+      "expect": {
+        "output": {
+          "prompts": "[{\"id\":\"p\",\"filePath\":\"p.ts\",\"content\":\"Hi\",\"model\":null,\"config\":null,\"variableSchema\":null,\"hash\":\"f164db50ea9b32f3\"}]"
+        }
+      }
+    },
+    {
+      "name": "an address keeps who listens to it",
+      "input": {
+        "metadata": {
+          "tasks": [
+            {
+              "id": "a",
+              "filePath": "a.ts"
+            }
+          ],
+          "webhookEndpoints": [
+            {
+              "id": "shop",
+              "source": "custom",
+              "verifierArtifact": {
+                "kind": "config",
+                "config": {
+                  "scheme": "shared-secret",
+                  "placement": "header",
+                  "fieldName": "x-token"
+                }
+              }
+            }
+          ],
+          "webhookSubscribers": [
+            {
+              "endpointId": "shop",
+              "target": {
+                "type": "task",
+                "id": "a",
+                "taskId": "a"
+              }
+            }
+          ]
+        },
+        "stage": "PRODUCTION",
+        "origin": "http://x"
+      },
+      "expect": {
+        "output": {
+          "webhooks": "[{\"id\":\"shop\",\"source\":\"custom\",\"targets\":[{\"type\":\"task\",\"id\":\"a\",\"taskId\":\"a\"}],\"verifier\":{\"kind\":\"config\",\"config\":{\"scheme\":\"shared-secret\",\"placement\":\"header\",\"fieldName\":\"x-token\"}},\"metadata\":{},\"secretProvisioning\":\"either\"}]"
+        }
+      }
+    },
+    {
+      "name": "no one listens to an address that is not there",
+      "input": {
+        "metadata": {
+          "tasks": [
+            {
+              "id": "a",
+              "filePath": "a.ts"
+            }
+          ],
+          "webhookEndpoints": [
+            {
+              "id": "shop",
+              "source": "custom",
+              "verifierArtifact": {
+                "kind": "config",
+                "config": {
+                  "scheme": "shared-secret",
+                  "placement": "header",
+                  "fieldName": "x-token"
+                }
+              }
+            }
+          ],
+          "webhookSubscribers": [
+            {
+              "endpointId": "other",
+              "target": {
+                "type": "task",
+                "id": "a",
+                "taskId": "a"
+              }
+            }
+          ]
+        },
+        "stage": "PRODUCTION",
+        "origin": "http://x"
+      },
+      "expect": {
+        "error": "invalid_webhooks"
+      }
+    },
+    {
+      "name": "one who listens has a filter that can be read",
+      "input": {
+        "metadata": {
+          "tasks": [
+            {
+              "id": "a",
+              "filePath": "a.ts"
+            }
+          ],
+          "webhookEndpoints": [
+            {
+              "id": "shop",
+              "source": "custom",
+              "verifierArtifact": {
+                "kind": "config",
+                "config": {
+                  "scheme": "shared-secret",
+                  "placement": "header",
+                  "fieldName": "x-token"
+                }
+              }
+            }
+          ],
+          "webhookSubscribers": [
+            {
+              "endpointId": "shop",
+              "target": {
+                "type": "task",
+                "id": "a",
+                "taskId": "a",
+                "filter": "event.n =="
+              }
+            }
+          ]
+        },
+        "stage": "PRODUCTION",
+        "origin": "http://x"
+      },
+      "expect": {
+        "error": "invalid_webhooks"
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "streams/upload",
+  "description": "A task writes to a stream in one long upload, a line to each part.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/realtime/v1/streams/:runId/:target/:name",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      },
+      "lines": {
+        "run": "workflows/streams/keep-lines@1",
+        "batch": 500,
+        "linger": "50ms",
+        "idle": "15m",
+        "contentTypes": [
+          "application/json"
+        ]
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_request": 400
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "data/map@1",
+      "inputs": {
+        "kept": true
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain;charset=UTF-8"
+      },
+      "rawText": ""
+    }
+  }
+}

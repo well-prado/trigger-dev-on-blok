@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-playground-conversations",
+  "description": "Lists what a person talked about with an agent, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_playground_conversations",
+      "title": "List Playground Conversations",
+      "description": "List your own recent playground conversations with an agent, most recently updated first: title, chat id and run. The chat id is the session's externalId, so you can pass it to get_session_details or read_session_transcript. At most 10.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.agentSlug}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "limit": "${request.body.limit}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/conversations",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "agent": "${wanted.id}",
+          "limit": "${asked.limit}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "conversations": "${found.rows.0.conversations}"
+  }
+}

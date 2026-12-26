@@ -1,0 +1,4 @@
+{
+  "id": "clickhouse/lib@1",
+  "description": "The one call the nodes make to ClickHouse's HTTP interface."
+}

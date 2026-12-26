@@ -1,0 +1,193 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/replay-run-to-environment",
+  "description": "Starts a run again in another environment, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "replay_run_to_environment",
+      "title": "Replay Run To Environment",
+      "description": "Replay a run into another environment of the same project, like the dashboard's replay dialog: create a new run of the same task in targetEnvironment (and targetBranch for a preview branch), reusing the original run's payload, metadata, tags, queue, concurrency key and machine. Takes the same overrides as replay_run. The run ID starts with run_",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.runId}",
+        "prefix": "run_"
+      }
+    },
+    {
+      "name": "there",
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "runs",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.targetEnvironment}",
+        "branch": "${request.body.targetBranch}"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/replay-elsewhere-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "runId": "${wanted.id}",
+          "to": "${there.id}",
+          "version": "${request.body.version}",
+          "queue": "${request.body.queue}",
+          "region": "${request.body.region}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "replay_run_to_environment",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "runId": "${request.body.runId}",
+          "targetEnvironment": "${request.body.targetEnvironment}",
+          "targetBranch": "${request.body.targetBranch}",
+          "version": "${request.body.version}",
+          "queue": "${request.body.queue}",
+          "payload": "${request.body.payload}",
+          "metadata": "${request.body.metadata}",
+          "tags": "${request.body.tags}",
+          "concurrencyKey": "${request.body.concurrencyKey}",
+          "machine": "${request.body.machine}",
+          "region": "${request.body.region}",
+          "delay": "${request.body.delay}",
+          "ttl": "${request.body.ttl}",
+          "idempotencyKey": "${request.body.idempotencyKey}",
+          "maxAttempts": "${request.body.maxAttempts}",
+          "maxDuration": "${request.body.maxDuration}",
+          "priority": "${request.body.priority}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "old",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/replayed",
+        "params": {
+          "id": "${wanted.id}",
+          "from": "${access.id}",
+          "to": "${there.id}",
+          "queue": "${approved.arguments.queue}",
+          "version": "${approved.arguments.version}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${old.rows.0} == null",
+      "message": "Run not found. Nothing was replayed."
+    },
+    {
+      "name": "read",
+      "node": "runs/read-replay@1",
+      "inputs": {
+        "old": "${old.rows.0.old}",
+        "changes": {
+          "payload": "${approved.arguments.payload}",
+          "metadata": "${approved.arguments.metadata}",
+          "tags": "${approved.arguments.tags}",
+          "concurrencyKey": "${approved.arguments.concurrencyKey}",
+          "machine": "${approved.arguments.machine}",
+          "region": "${approved.arguments.region}",
+          "delay": "${approved.arguments.delay}",
+          "ttl": "${approved.arguments.ttl}",
+          "idempotencyKey": "${approved.arguments.idempotencyKey}",
+          "maxAttempts": "${approved.arguments.maxAttempts}",
+          "maxDuration": "${approved.arguments.maxDuration}",
+          "priority": "${approved.arguments.priority}",
+          "queue": "${approved.arguments.queue}",
+          "version": "${plan.rows.0.version}"
+        }
+      }
+    },
+    {
+      "name": "copied",
+      "node": "dashboard/copy-payloads@1",
+      "if": "${old.rows.0.files} != null",
+      "inputs": {
+        "files": "${old.rows.0.files}"
+      },
+      "connect": {
+        "s3": "s3"
+      },
+      "retries": 0
+    },
+    {
+      "fail": "payload_not_copied",
+      "if": "${old.rows.0.files} != null && ${copied.runs.0} == null",
+      "message": "The run's payload couldn't be copied to that environment. Nothing was replayed."
+    },
+    {
+      "name": "started",
+      "node": "workflows/runs/start@1",
+      "inputs": {
+        "environmentId": "${there.id}",
+        "task": "${old.rows.0.task}",
+        "payload": "${read.payload}",
+        "options": "${read.options}",
+        "replayOf": "${wanted.id}",
+        "clientSource": "mcp"
+      }
+    },
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/run-place",
+        "params": {
+          "id": "${started.id}",
+          "environmentId": "${there.id}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${started.id}",
+    "replayOf": "${wanted.id}",
+    "url": "${place.rows.0.url}"
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "worker-groups/change-tokens",
+  "description": "Replaces the token of a group, with a time in which both open it, or adds and deletes child tokens.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/admin/api/v1/workers/:groupId/token",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-personal@1",
+        "access": "admin"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "const": "rotate"
+              },
+              "graceSeconds": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "required": [
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "const": "revoke-previous"
+              }
+            }
+          },
+          {
+            "required": [
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "const": "mint-child"
+              }
+            }
+          },
+          {
+            "required": [
+              "action",
+              "tokenId"
+            ],
+            "properties": {
+              "action": {
+                "const": "delete-child"
+              },
+              "tokenId": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "graceSeconds": {
+            "type": "integer",
+            "default": 172800
+          },
+          "tokenId": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "random_unavailable": 503,
+        "invalid_input": 500,
+        "too_large": 500
+      },
+      "errorBody": {
+        "codes": {
+          "forbidden": {
+            "body": {
+              "error": "You must be an admin to perform this action"
+            }
+          },
+          "unauthorized": {
+            "body": {
+              "error": "Invalid or Missing API key"
+            }
+          },
+          "invalid_request": {
+            "body": {
+              "error": "invalid request body"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "invalid request body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "token",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_wgt_"
+        ],
+        "length": 40
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "worker-groups/change-tokens",
+        "params": {
+          "groupId": "${request.params.groupId}",
+          "action": "${request.body.action}",
+          "graceSeconds": "${request.body.graceSeconds}",
+          "tokenId": "${request.body.tokenId}",
+          "tokenHash": "${token.tokens.0.hash}"
+        }
+      }
+    },
+    {
+      "name": "told",
+      "node": "data/omit@1",
+      "inputs": {
+        "fields": "${done.rows.0.absent}",
+        "value": {
+          "outcome": "${done.rows.0.answer.outcome}",
+          "error": "${done.rows.0.answer.error}",
+          "tokenId": "${done.rows.0.answer.tokenId}",
+          "token": "${token.tokens.0.token}",
+          "previousTokenValidUntil": "${done.rows.0.answer.previousTokenValidUntil}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${done.rows.0.status}",
+      "body": "${told.value}"
+    }
+  }
+}

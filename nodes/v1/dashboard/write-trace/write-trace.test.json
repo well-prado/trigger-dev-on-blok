@@ -1,0 +1,21 @@
+{
+  "node": "dashboard/write-trace@1",
+  "cases": [
+    {
+      "name": "a text to read, without the first marks of spans nor the runner's own attributes",
+      "input": {
+        "run": { "id": "run_1", "traceId": "t1", "task": "greet", "url": "http://localhost/r" }, "most": 10,
+        "spans": "[{\"spanId\":\"a\",\"parentId\":null,\"kind\":\"SERVER\",\"level\":\"TRACE\",\"message\":\"greet\",\"startedNs\":\"1798146154467000000\",\"durationNs\":63500000000,\"isPartial\":false,\"isError\":true},{\"spanId\":\"b\",\"parentId\":\"a\",\"kind\":\"INTERNAL\",\"level\":\"TRACE\",\"message\":\"run()\",\"startedNs\":\"1798146154467000000\",\"durationNs\":1,\"isPartial\":true,\"isError\":false},{\"spanId\":\"c\",\"parentId\":\"a\",\"kind\":\"LOG\",\"level\":\"INFO\",\"message\":\"hi\",\"startedNs\":\"1798146154468000000\",\"durationNs\":0,\"isPartial\":false,\"isError\":false,\"properties\":{\"$style.icon\":\"x\",\"n\":7}}]"
+      },
+      "expect": { "output": { "$http": { "status": 200, "rawText": "2026-12-24T21:02:34.467Z TRACE [a] greet [ERROR] (1 minute, 3.5 seconds)\n2026-12-24T21:02:34.468Z INFO  [c ← a] hi\n    props: {\"n\":7}\n" } } }
+    },
+    {
+      "name": "a cut file says so",
+      "input": {
+        "run": { "id": "run_1", "traceId": "t1", "task": "greet", "url": "http://localhost/r" }, "most": 1, "format": "jsonl",
+        "spans": "[{\"spanId\":\"a\",\"parentId\":null,\"kind\":\"SERVER\",\"level\":\"TRACE\",\"message\":\"greet\",\"startedNs\":\"1798146154467000000\",\"durationNs\":5,\"isPartial\":false,\"isError\":false},{\"spanId\":\"c\",\"parentId\":\"a\",\"kind\":\"LOG\",\"level\":\"INFO\",\"message\":\"hi\",\"startedNs\":\"1798146154468000000\",\"durationNs\":0,\"isPartial\":false,\"isError\":false}]"
+      },
+      "expect": { "output": { "$http": { "rawText": "{\"time\":\"2026-12-24T21:02:34.467Z\",\"level\":\"TRACE\",\"spanId\":\"a\",\"message\":\"greet\",\"durationNs\":5}\n{\"truncated\":true,\"message\":\"Truncated: this export stops at 1 events.\"}\n" } } }
+    }
+  ]
+}

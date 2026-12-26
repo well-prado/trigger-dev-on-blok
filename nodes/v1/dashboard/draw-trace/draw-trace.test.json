@@ -1,0 +1,114 @@
+{
+  "node": "dashboard/draw-trace@1",
+  "cases": [
+    {
+      "name": "each span before those under it",
+      "input": {
+        "run": {
+          "spanId": "a",
+          "friendlyId": "run_1",
+          "taskIdentifier": "t",
+          "status": "COMPLETED_SUCCESSFULLY",
+          "createdAt": "2025-12-21T06:53:19.000Z",
+          "startedAt": "2025-12-21T06:53:20.000Z"
+        },
+        "isAgentRun": false,
+        "spans": "[{\"spanId\":\"a\",\"parentId\":null,\"runId\":\"run_1\",\"task\":\"t\",\"kind\":\"SERVER\",\"level\":\"TRACE\",\"message\":\"a\",\"startedNs\":\"1766300000000000000\",\"durationNs\":30000000,\"isPartial\":false,\"isError\":false,\"isCancelled\":false,\"attempt\":null,\"properties\":{},\"style\":{\"icon\":\"task\",\"variant\":\"primary\"},\"events\":null,\"ending\":null},{\"spanId\":\"c\",\"parentId\":\"b\",\"runId\":\"run_1\",\"task\":\"t\",\"kind\":\"INTERNAL\",\"level\":\"TRACE\",\"message\":\"c\",\"startedNs\":\"1766300000005000000\",\"durationNs\":10000000,\"isPartial\":false,\"isError\":false,\"isCancelled\":false,\"attempt\":null,\"properties\":{},\"style\":{},\"events\":null,\"ending\":null},{\"spanId\":\"b\",\"parentId\":\"a\",\"runId\":\"run_1\",\"task\":\"t\",\"kind\":\"INTERNAL\",\"level\":\"TRACE\",\"message\":\"b\",\"startedNs\":\"1766300000001000000\",\"durationNs\":20000000,\"isPartial\":false,\"isError\":false,\"isCancelled\":false,\"attempt\":null,\"properties\":{},\"style\":{},\"events\":null,\"ending\":null}]"
+      },
+      "expect": {
+        "output": {
+          "trace": {
+            "rootSpanStatus": "completed",
+            "duration": 30000000,
+            "queuedDuration": 1000000000,
+            "missingAnchor": false,
+            "events": [
+              {
+                "id": "a",
+                "level": 0,
+                "children": [
+                  "b"
+                ],
+                "data": {
+                  "isRoot": true,
+                  "style": {
+                    "icon": "task"
+                  }
+                }
+              },
+              {
+                "id": "b",
+                "level": 1,
+                "parentId": "a",
+                "data": {
+                  "offset": 1000000
+                }
+              },
+              {
+                "id": "c",
+                "level": 2,
+                "data": {
+                  "offset": 5000000
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a run whose own span is not there yet",
+      "input": {
+        "run": {
+          "spanId": "a",
+          "friendlyId": "run_1",
+          "taskIdentifier": "t",
+          "status": "EXECUTING",
+          "createdAt": "2025-12-21T06:53:19.000Z",
+          "startedAt": "2025-12-21T06:53:20.000Z"
+        },
+        "isAgentRun": false,
+        "spans": null
+      },
+      "expect": {
+        "output": {
+          "trace": {
+            "rootSpanStatus": "executing",
+            "events": [
+              {
+                "id": "a",
+                "data": {
+                  "message": "t",
+                  "isPartial": true
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "spans without the run's own say so",
+      "input": {
+        "run": {
+          "spanId": "a",
+          "friendlyId": "run_1",
+          "taskIdentifier": "t",
+          "status": "COMPLETED_SUCCESSFULLY",
+          "createdAt": "2025-12-21T06:53:19.000Z",
+          "startedAt": "2025-12-21T06:53:20.000Z"
+        },
+        "isAgentRun": false,
+        "spans": "[{\"spanId\": \"b\", \"parentId\": \"a\", \"runId\": \"run_1\", \"task\": \"t\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"b\", \"startedNs\": \"1766300000001000000\", \"durationNs\": 20000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": {}, \"style\": {}, \"events\": null, \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "trace": {
+            "missingAnchor": true,
+            "isTruncated": true
+          }
+        }
+      }
+    }
+  ]
+}

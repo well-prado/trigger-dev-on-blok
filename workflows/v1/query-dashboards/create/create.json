@@ -1,0 +1,90 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "query-dashboards/create",
+  "description": "Makes a dashboard, with widgets or empty.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/query/dashboards",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "query-dashboards-write"
+      },
+      "errors": {
+        "forbidden_token": 403,
+        "invalid_widget": 400,
+        "invalid_input": 500
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "widgets": {
+            "type": "array",
+            "default": [],
+            "items": {
+              "$ref": "../../../../schemas/dashboard-widget.json"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "forbidden_token",
+      "if": "${auth.roles.0} == 'public' && ${auth.roles.1} == null",
+      "message": "Query dashboard APIs require an API key or a delegated organization member."
+    },
+    {
+      "name": "checked",
+      "node": "query-dashboards/check-widgets@1",
+      "inputs": {
+        "widgets": "${request.body.widgets}"
+      }
+    },
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "query-dashboards/create",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "title": "${request.body.title}",
+          "description": "${request.body.description}",
+          "widgets": "${checked.widgets}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 201,
+      "body": "${made.rows.0.dashboard}"
+    }
+  }
+}

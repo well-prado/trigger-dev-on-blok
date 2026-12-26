@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sandboxes/ask-freeze",
+  "description": "A run waits: its runner is saved until the wait ends, if that takes more than a moment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/workload-actions/runs/:runId/snapshots/:snapshotId/suspend",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-runner@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "header": "x-trigger-workload-deployment-id",
+        "access": "runner"
+      },
+      "status": 202,
+      "errors": {
+        "not_waiting": 400
+      }
+    }
+  },
+  "steps": [
+    {
+      "transaction": "ask",
+      "steps": [
+        {
+          "name": "wanted",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "sandboxes/ask-freeze",
+            "params": {
+              "runId": "${request.params.runId}",
+              "snapshotId": "${request.params.snapshotId}",
+              "caller": "${auth.subject}",
+              "runner": "${request.headers.x-trigger-workload-runner-id}",
+              "said": "${request.headers.x-trigger-worker-environment-id}"
+            }
+          }
+        },
+        {
+          "fail": "not_waiting",
+          "if": "${wanted.rows.0} == null",
+          "message": "The run does not wait"
+        },
+        {
+          "name": "queued",
+          "node": "queue/enqueue@1",
+          "inputs": {
+            "queue": "sandbox-freezes",
+            "payload": {
+              "name": "${wanted.rows.0.name}"
+            },
+            "delay": "5s"
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "ok": true
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "monitoring-alerts/list",
+  "description": "The alerts of one environment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/monitoring-alerts",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "alerts-read"
+      },
+      "errors": {
+        "not_enabled": 403
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_enabled",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Monitoring alerts are not enabled for this project"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "monitoring-alerts/list",
+        "params": {
+          "projectRef": "${request.params.projectRef}",
+          "userId": "${auth.subject}",
+          "stage": "${request.query.environment}",
+          "branch": "${request.query.branch}",
+          "lifecycle": "${request.query.lifecycle}",
+          "attention": "${request.query.attention}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${found.rows.0.status}",
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${found.rows.0.body}"
+    }
+  }
+}

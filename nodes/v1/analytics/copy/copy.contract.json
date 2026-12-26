@@ -1,0 +1,79 @@
+{
+  "id": "analytics/copy@1",
+  "description": "Sends what changed to ClickHouse: the runs, what happened in their queues and what they measured, up to some thousands at a time.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "most": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Changes sent at a time (2000).",
+        "maximum": 100000
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "copied",
+      "sent",
+      "cut"
+    ],
+    "properties": {
+      "copied": {
+        "type": "integer",
+        "description": "Runs."
+      },
+      "sent": {
+        "type": "integer",
+        "description": "Lines, those of the runs too."
+      },
+      "cut": {
+        "type": "integer",
+        "description": "Runs copied without their output and error, and other lines left out, which ClickHouse could not hold."
+      }
+    }
+  },
+  "errors": [
+    "upstream_unavailable",
+    "provider_rejected"
+  ],
+  "retryable": [
+    "upstream_unavailable"
+  ],
+  "errorMeanings": {
+    "upstream_unavailable": "ClickHouse did not answer, or not to this user.",
+    "provider_rejected": "ClickHouse read the statement and would not run it; the message is its own."
+  },
+  "effects": [
+    "db",
+    "network"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "clickhouse/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "clickhouse/insert@1 of the catalog",
+      "http/request@1",
+      "db/write@1"
+    ],
+    "why": "Taking the changes and sending the lines must end together, and the catalog's insert skips a step that starts again."
+  },
+  "properties": [
+    {
+      "name": "no more than what was sent",
+      "holds": "output.cut >= 0 && output.cut <= output.sent && output.copied <= output.sent"
+    }
+  ]
+}

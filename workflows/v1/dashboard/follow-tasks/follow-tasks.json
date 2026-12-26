@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/follow-tasks",
+  "description": "Tells the page of tasks that new ones arrived.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/tasks/stream",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "live": {
+        "on": [
+          "presence:${request.params.envParam}"
+        ],
+        "every": "2s"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "seen",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/new-tasks",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "since": "${request.live.cursor}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "events": "${seen.rows.0.events}"
+  }
+}

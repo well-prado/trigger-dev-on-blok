@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-webhook-endpoints",
+  "description": "The webhook endpoints of an environment, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_webhook_endpoints",
+      "title": "List Webhook Endpoints",
+      "description": "List the hosted webhook endpoints in the project environment: each endpoint's id (wh_...), declared id, provider source, status, webhook URL and whether its signing secret is set. Use get_webhook_endpoint_details for an endpoint's subscribers and setup prompt.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-webhooks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/list",
+        "params": {
+          "environmentId": "${access.id}",
+          "asked": "{}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.page}"
+}

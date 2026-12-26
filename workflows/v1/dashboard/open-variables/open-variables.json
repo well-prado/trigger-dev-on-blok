@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-variables",
+  "description": "Reads the variables of a project with their values open, for a person who may see them.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "stored",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/variables",
+        "params": {
+          "environmentId": "${request.body.environmentId}",
+          "userId": "${request.body.userId}",
+          "name": "${request.body.name}"
+        }
+      }
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "each": "${stored.rows.0.sealed}",
+      "inputs": {
+        "ciphertext": "${item.ciphertext}",
+        "aad": "${item.aad}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    }
+  ],
+  "result": {
+    "known": "${stored.rows.0.known}",
+    "opened": "${opened}"
+  }
+}

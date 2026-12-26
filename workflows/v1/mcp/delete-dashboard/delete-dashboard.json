@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/delete-dashboard",
+  "description": "Deletes a dashboard for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "delete_dashboard",
+      "title": "Delete Dashboard",
+      "description": "Delete a custom dashboard and all its widgets for everyone in the organization. It cannot be undone.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/dashboard-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "dashboardId": "${request.body.dashboardId}",
+          "action": "delete",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "title": null,
+          "description": null,
+          "widgets": null,
+          "widgetId": null,
+          "widget": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "delete_dashboard",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "dashboardId": "${request.body.dashboardId}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/delete-dashboard",
+        "params": {
+          "organizationId": "${plan.rows.0.organizationId}",
+          "dashboardId": "${plan.rows.0.id}",
+          "userId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${plan.rows.0.id}",
+    "title": "${done.rows.0.title}",
+    "deleted": true
+  }
+}

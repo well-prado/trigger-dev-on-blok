@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/explain-waiting",
+  "description": "Says why a run has not started, unless the page already shows it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/:runParam/waiting",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/run-waiting",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.runParam}",
+          "have": "${request.query.have}"
+        }
+      }
+    },
+    {
+      "if": "${run.rows.0.facts} != null",
+      "name": "measured",
+      "node": "workflows/dashboard/measure-wait@1",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "queue": "${run.rows.0.queue}"
+      }
+    },
+    {
+      "if": "${run.rows.0.facts} != null",
+      "name": "wait",
+      "node": "dashboard/explain-wait@1",
+      "inputs": {
+        "facts": "${run.rows.0.facts}",
+        "waiting": "${run.rows.0.waiting}",
+        "metrics": "${measured.metrics}"
+      }
+    }
+  ],
+  "result": {
+    "view": "${wait.view}",
+    "unchanged": "${run.rows.0.unchanged}",
+    "countsOnly": "${run.rows.0.countsOnly}"
+  }
+}

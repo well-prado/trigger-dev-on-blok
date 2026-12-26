@@ -1,0 +1,145 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "organizations/invite",
+  "description": "Invites people to an organization by e-mail.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/orgs/:organization/invites",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "members-write"
+      },
+      "errors": {
+        "not_found": 404,
+        "refused": 400,
+        "missing_permission": 403,
+        "too_many_invites": 429,
+        "invalid_input": 400,
+        "mail_not_configured": 503,
+        "missing_param": 500
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "emails"
+        ],
+        "properties": {
+          "emails": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "pattern": "^\\s*[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\s*$",
+              "maxLength": 254
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "mine",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "organizations/mine",
+        "params": {
+          "userId": "${auth.subject}",
+          "organization": "${request.params.organization}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${mine.rows.0} == null",
+      "message": "Organization not found"
+    },
+    {
+      "fail": "missing_permission",
+      "if": "${mine.rows.0.rights} == \"developer\"",
+      "message": "Your role doesn't allow this"
+    },
+    {
+      "name": "wanted",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "organizations/count-invites",
+        "params": {
+          "emails": "${request.body.emails}"
+        }
+      }
+    },
+    {
+      "name": "orgMinute",
+      "node": "counter/incr@1",
+      "inputs": {
+        "key": "invites:${mine.rows.0.id}",
+        "by": "${wanted.rows.0.n}",
+        "windowMs": 60000
+      }
+    },
+    {
+      "name": "orgDay",
+      "node": "counter/incr@1",
+      "inputs": {
+        "key": "invites-day:${mine.rows.0.id}",
+        "by": "${wanted.rows.0.n}",
+        "windowMs": 86400000
+      }
+    },
+    {
+      "name": "personMinute",
+      "node": "counter/incr@1",
+      "inputs": {
+        "key": "invites-by:${auth.subject}",
+        "by": "${wanted.rows.0.n}",
+        "windowMs": 60000
+      }
+    },
+    {
+      "fail": "too_many_invites",
+      "if": "${orgMinute.value} > 100 || ${orgDay.value} > 500 || ${personMinute.value} > 60",
+      "message": "Too many invites sent. Please try again later."
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "organizations/invite",
+        "params": {
+          "organizationId": "${mine.rows.0.id}",
+          "userId": "${auth.subject}",
+          "emails": "${request.body.emails}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "name": "letters",
+      "node": "workflows/dashboard/deliver-invite@1",
+      "each": "${done.rows.0.sent}",
+      "inputs": {
+        "to": "${item.email}",
+        "token": "${item.token}",
+        "organization": "${done.rows.0.organization}",
+        "inviter": "${done.rows.0.inviter}"
+      }
+    }
+  ],
+  "result": {
+    "invited": "${done.rows.0.invited}",
+    "alreadyInvited": "${done.rows.0.waiting}",
+    "alreadyMembers": "${done.rows.0.members}"
+  },
+  "response": {
+    "status": "${done.rows.0.status}"
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/create-branch",
+  "description": "Makes a branch for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "create_branch",
+      "title": "Create Branch",
+      "description": "Create a preview branch, or a branch of your own dev environment, like New branch on the Branches pages. Each branch is its own environment with its own runs.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-branches"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/branch-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "branchName": "${request.body.branchName}",
+          "action": "create"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "create_branch",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "branchName": "${request.body.branchName}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "made",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_preview_",
+          "tr_dev_"
+        ],
+        "length": 24
+      }
+    },
+    {
+      "name": "kind",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/branch-kind",
+        "params": {
+          "environment": "${plan.rows.0.kind}",
+          "development": "${made.tokens.1}",
+          "preview": "${made.tokens.0}"
+        }
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "inputs": {
+        "plaintext": "${kind.rows.0.made.token}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/create-branch",
+        "params": {
+          "projectId": "${plan.rows.0.projectId}",
+          "userId": "${auth.subject}",
+          "type": "${kind.rows.0.type}",
+          "name": "${approved.arguments.branchName}",
+          "hash": "${kind.rows.0.made.hash}",
+          "sealed": "${sealed.ciphertext}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}; nothing changed."
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.existed} == true",
+      "message": "This branch already exists; nothing changed."
+    }
+  ],
+  "result": {
+    "name": "${done.rows.0.name}",
+    "created": true
+  }
+}

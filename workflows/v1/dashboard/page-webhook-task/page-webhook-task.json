@@ -1,0 +1,99 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-webhook-task",
+  "description": "Shows a task that webhooks start: what came for it, its runs, its queue and its addresses.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/webhooks/:webhookParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "too_large": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/task",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "task": "${request.params.webhookParam}",
+          "userId": "${auth.subject}",
+          "asked": "${request.query}",
+          "kind": "WEBHOOK",
+          "store": "${env.ANALYTICS_STORE}"
+        }
+      }
+    },
+    {
+      "name": "more",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/task-webhooks",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "task": "${request.params.webhookParam}",
+          "asked": "${request.query}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    },
+    {
+      "name": "whole",
+      "node": "data/merge@1",
+      "inputs": {
+        "objects": [
+          "${shown.rows.0.page}",
+          "${more.rows.0.shown}"
+        ]
+      },
+      "if": "${shown.rows.0.page} != null"
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/webhooks/${request.params.webhookParam}",
+          "asked": "${request.query}",
+          "otherwise": "${shown.rows.0.goesTo}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "webhooksWebhookParam": "${whole.value}"
+  },
+  "response": {
+    "page": "Webhooks/Task",
+    "redirect": "${first.rows.0.path}"
+  }
+}

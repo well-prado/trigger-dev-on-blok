@@ -1,0 +1,76 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/list-executions",
+  "description": "The states a run went through since one its runner saw, held for some seconds while there is none.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/engine/v1/worker-actions/runs/:runId/snapshots/since/:snapshotId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-runner@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "header": "x-trigger-workload-deployment-id",
+        "access": "runner"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "aliases": [
+        {
+          "path": "/api/v1/workload-actions/runs/:runId/snapshots/since/:snapshotId"
+        }
+      ],
+      "live": {
+        "on": [
+          "runner:${request.params.runId}"
+        ],
+        "as": "answer",
+        "timeout": "8s"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "followed",
+      "node": "db/touch@1",
+      "if": "${request.live.look} == 1",
+      "inputs": {
+        "query": "realtime/follow",
+        "params": {
+          "channel": "runner:${request.params.runId}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/execution-since",
+        "params": {
+          "id": "${request.params.runId}",
+          "snapshotId": "${request.params.snapshotId}",
+          "caller": "${auth.subject}",
+          "said": "${request.headers.x-trigger-worker-environment-id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Snapshot not found"
+    }
+  ],
+  "result": {
+    "snapshots": "${found.rows.0.snapshots}"
+  },
+  "response": {
+    "wait": "${found.rows.0.hold} == true"
+  }
+}

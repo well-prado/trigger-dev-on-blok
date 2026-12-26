@@ -1,0 +1,1267 @@
+{
+  "node": "dashboard/plan-variables@1",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "known",
+      "listPath",
+      "referer",
+      "asked"
+    ],
+    "properties": {
+      "known": {
+        "enum": [
+          {
+            "environments": [
+              {
+                "id": "dev",
+                "type": "DEVELOPMENT",
+                "branchName": null,
+                "parentEnvironmentId": null
+              },
+              {
+                "id": "prod",
+                "type": "PRODUCTION",
+                "branchName": null,
+                "parentEnvironmentId": null
+              },
+              {
+                "id": "pre",
+                "type": "PREVIEW",
+                "branchName": null,
+                "parentEnvironmentId": null
+              },
+              {
+                "id": "b1",
+                "type": "PREVIEW",
+                "branchName": "fix-1",
+                "parentEnvironmentId": "pre"
+              }
+            ],
+            "current": {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            "hasStaging": false,
+            "variables": [
+              {
+                "name": "API_URL",
+                "environmentId": "dev",
+                "isSecret": false,
+                "inRuns": true,
+                "inBuilds": true,
+                "version": 1,
+                "updatedBy": null,
+                "updatedAt": "2026-01-01T00:00:00.000Z"
+              },
+              {
+                "name": "API_URL",
+                "environmentId": "prod",
+                "isSecret": false,
+                "inRuns": true,
+                "inBuilds": true,
+                "version": 1,
+                "updatedBy": null,
+                "updatedAt": "2026-02-01T00:00:00.000Z"
+              },
+              {
+                "name": "TOKEN",
+                "environmentId": "prod",
+                "isSecret": true,
+                "inRuns": true,
+                "inBuilds": true,
+                "version": 1,
+                "updatedBy": null,
+                "updatedAt": "2026-01-01T00:00:00.000Z"
+              },
+              {
+                "name": "EMPTY",
+                "environmentId": "dev",
+                "isSecret": false,
+                "inRuns": true,
+                "inBuilds": true,
+                "version": 1,
+                "updatedBy": null,
+                "updatedAt": "2026-01-01T00:00:00.000Z"
+              },
+              {
+                "name": "BRANCH",
+                "environmentId": "b1",
+                "isSecret": false,
+                "inRuns": true,
+                "inBuilds": true,
+                "version": 1,
+                "updatedBy": null,
+                "updatedAt": "2026-01-01T00:00:00.000Z"
+              }
+            ],
+            "ignores": []
+          }
+        ]
+      },
+      "listPath": {
+        "enum": [
+          "/orgs/a/projects/p/env/dev/environment-variables"
+        ]
+      },
+      "referer": {
+        "enum": [
+          null,
+          "http://x/orgs/a/projects/p/env/dev/environment-variables/new?sort=name"
+        ]
+      },
+      "asked": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "environmentIds",
+          "variables"
+        ],
+        "properties": {
+          "environmentIds": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "enum": [
+                "dev",
+                "prod",
+                "b1",
+                "other"
+              ]
+            }
+          },
+          "variables": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "value"
+              ],
+              "properties": {
+                "key": {
+                  "enum": [
+                    "A",
+                    "API_URL",
+                    "a-b",
+                    "",
+                    "TRIGGER_API_URL"
+                  ]
+                },
+                "value": {
+                  "enum": [
+                    "1",
+                    "",
+                    " "
+                  ]
+                }
+              }
+            }
+          },
+          "override": {
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "isSecret": {
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "secretTouched": {
+            "enum": [
+              "true",
+              "false"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a new one, sealed for its place",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": []
+        },
+        "listPath": "/orgs/a/projects/p/env/dev/environment-variables",
+        "referer": null,
+        "asked": {
+          "environmentIds": [
+            "dev"
+          ],
+          "variables": [
+            {
+              "key": "NEW",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "items": [
+            {
+              "plaintext": "1",
+              "aad": "dev/NEW"
+            }
+          ],
+          "places": [
+            {
+              "name": "NEW",
+              "environmentId": "dev"
+            }
+          ],
+          "answer": {
+            "toast": {
+              "message": "Added NEW to Development",
+              "type": "success"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "one that is already set",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": []
+        },
+        "listPath": "/orgs/a/projects/p/env/dev/environment-variables",
+        "referer": null,
+        "asked": {
+          "environmentIds": [
+            "dev"
+          ],
+          "variables": [
+            {
+              "key": "API_URL",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "items": [],
+          "answer": {
+            "problem": {
+              "message": "Variable already set in Development.",
+              "fields": {
+                "variables[0].key": "Variable already set in Development."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "the same, to write over it",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": []
+        },
+        "listPath": "/orgs/a/projects/p/env/dev/environment-variables",
+        "referer": null,
+        "asked": {
+          "environmentIds": [
+            "dev"
+          ],
+          "variables": [
+            {
+              "key": "API_URL",
+              "value": "1"
+            }
+          ],
+          "override": "true"
+        }
+      },
+      "expect": {
+        "output": {
+          "items": [
+            {
+              "plaintext": "1",
+              "aad": "dev/API_URL"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "of two values for a key the last wins",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": []
+        },
+        "listPath": "/orgs/a/projects/p/env/dev/environment-variables",
+        "referer": null,
+        "asked": {
+          "environmentIds": [
+            "dev"
+          ],
+          "variables": [
+            {
+              "key": "A",
+              "value": "1"
+            },
+            {
+              "key": "A",
+              "value": "2"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "items": [
+            {
+              "plaintext": "2",
+              "aad": "dev/A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a name that cannot be one",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": []
+        },
+        "listPath": "/orgs/a/projects/p/env/dev/environment-variables",
+        "referer": null,
+        "asked": {
+          "environmentIds": [
+            "dev"
+          ],
+          "variables": [
+            {
+              "key": "a-b",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "items": [],
+          "answer": {
+            "problem": {
+              "message": "Keys can only use alphanumeric characters and underscores",
+              "fields": {
+                "variables[0].key": "Keys can only use alphanumeric characters and underscores"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an empty value",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": []
+        },
+        "listPath": "/orgs/a/projects/p/env/dev/environment-variables",
+        "referer": null,
+        "asked": {
+          "environmentIds": [
+            "dev"
+          ],
+          "variables": [
+            {
+              "key": "A",
+              "value": " "
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "items": [],
+          "answer": {
+            "problem": {
+              "message": "Environment variable values can't be empty.",
+              "fields": {
+                "": "Environment variable values can't be empty."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "only names of the platform",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": []
+        },
+        "listPath": "/orgs/a/projects/p/env/dev/environment-variables",
+        "referer": null,
+        "asked": {
+          "environmentIds": [
+            "dev"
+          ],
+          "variables": [
+            {
+              "key": "TRIGGER_SECRET_KEY",
+              "value": "x"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "items": [],
+          "answer": {
+            "problem": {
+              "message": "You must set at least one valid variable. All the variables submitted are not allowed.",
+              "fields": {
+                "variables": "You must set at least one valid variable. All the variables submitted are not allowed."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an environment of somebody else",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": []
+        },
+        "listPath": "/orgs/a/projects/p/env/dev/environment-variables",
+        "referer": null,
+        "asked": {
+          "environmentIds": [
+            "other"
+          ],
+          "variables": [
+            {
+              "key": "A",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "items": [],
+          "answer": {
+            "problem": {
+              "message": "One or more of the selected environments is not writable by you.",
+              "fields": {
+                "environmentIds": "One or more of the selected environments is not writable by you."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "no environment",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": []
+        },
+        "listPath": "/orgs/a/projects/p/env/dev/environment-variables",
+        "referer": null,
+        "asked": {
+          "environmentIds": [],
+          "variables": [
+            {
+              "key": "A",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "items": [],
+          "answer": {
+            "problem": {
+              "message": "At least one environment is required",
+              "fields": {
+                "environmentIds": "At least one environment is required"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

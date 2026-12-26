@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-branches",
+  "description": "Lists the branches of an environment for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_branches",
+      "title": "List Branches",
+      "description": "List preview branches, or your own development branches, like the Branches pages in the dashboard: archived state, last deployment, when automatic archiving is due and whether the dev CLI is connected. 25 per page. Pass environment preview or dev.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-branches"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "search": "${request.body.search}",
+          "showArchived": "${request.body.showArchived}",
+          "page": "${request.body.page}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/branches",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "asked": {
+            "search": "${request.body.search}",
+            "showArchived": "${request.body.showArchived}",
+            "page": "${asked.page}"
+          }
+        }
+      }
+    }
+  ],
+  "result": {
+    "branches": "${found.rows.0.branches}",
+    "pagination": {
+      "currentPage": "${found.rows.0.currentPage}",
+      "totalPages": "${found.rows.0.totalPages}"
+    }
+  }
+}

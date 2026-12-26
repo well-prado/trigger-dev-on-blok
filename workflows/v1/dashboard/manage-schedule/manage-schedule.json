@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/manage-schedule",
+  "description": "Turns a schedule on or off, or deletes it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/schedules/:scheduleParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "delete",
+              "enable",
+              "disable"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/manage-schedule",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.scheduleParam}",
+          "action": "${request.body.action}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "ok": true,
+    "message": "${request.params.scheduleParam} ${request.body.action}d"
+  }
+}

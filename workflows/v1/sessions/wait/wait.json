@@ -1,0 +1,169 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/wait",
+  "description": "Makes a token a run waits for, which the next record of a channel of a session completes.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/runs/:runId/session-streams/wait",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "io": {
+            "type": "string",
+            "enum": [
+              "out",
+              "in"
+            ]
+          },
+          "lastSeqNum": {
+            "type": "integer"
+          },
+          "timeout": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "idempotencyKeyTTL": {
+            "type": "string"
+          },
+          "tags": {
+            "type": [
+              "array",
+              "string"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "outputFormat": {
+            "type": "string",
+            "enum": [
+              "record"
+            ]
+          }
+        },
+        "required": [
+          "session",
+          "io"
+        ]
+      },
+      "errors": {
+        "too_many_tags": 422,
+        "random_unavailable": 503,
+        "invalid_metadata": 422,
+        "not_found": 404,
+        "invalid_limit": 400,
+        "invalid_debounce": 422,
+        "delay_too_far": 400
+      },
+      "maxBodyBytes": 10240
+    }
+  },
+  "steps": [
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "waitpoint_",
+        "dashes": false
+      }
+    },
+    {
+      "name": "read",
+      "node": "runs/prepare@1",
+      "inputs": {
+        "task": "waitpoint",
+        "options": {
+          "delay": "${request.body.timeout}",
+          "tags": "${request.body.tags}",
+          "idempotencyKey": "${request.body.idempotencyKey}",
+          "idempotencyKeyTTL": "${request.body.idempotencyKeyTTL}"
+        }
+      }
+    },
+    {
+      "name": "tags",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${read.tags}"
+      }
+    },
+    {
+      "transaction": "make",
+      "steps": [
+        {
+          "name": "freed",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "waitpoints/free-key",
+            "params": {
+              "environmentId": "${auth.subject}",
+              "idempotencyKey": "${read.idempotencyKey}"
+            }
+          },
+          "if": "${read.idempotencyKey} != null"
+        },
+        {
+          "name": "made",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "waitpoints/create",
+            "params": {
+              "id": "${id.id}",
+              "environmentId": "${auth.subject}",
+              "type": "MANUAL",
+              "completesAt": "${read.delayedUntil}",
+              "idempotencyKey": "${read.idempotencyKey}",
+              "idempotencyExpiresAt": "${read.idempotencyExpiresAt}",
+              "tags": "${tags.text}"
+            }
+          }
+        },
+        {
+          "name": "waits",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "sessions/wait-for",
+            "params": {
+              "environmentId": "${auth.subject}",
+              "runId": "${request.params.runId}",
+              "session": "${request.body.session}",
+              "io": "${request.body.io}",
+              "id": "${made.rows.0.id}",
+              "lastSeen": "${request.body.lastSeqNum}",
+              "format": "${request.body.outputFormat}"
+            }
+          }
+        },
+        {
+          "fail": "not_found",
+          "if": "${waits.rows.0.problem} != null",
+          "message": "${waits.rows.0.problem}"
+        }
+      ]
+    }
+  ],
+  "result": {
+    "waitpointId": "${made.rows.0.id}",
+    "isCached": "${made.rows.0.isCached}"
+  }
+}

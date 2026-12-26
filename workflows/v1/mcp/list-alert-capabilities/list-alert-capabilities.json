@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-alert-capabilities",
+  "description": "Lists what an alert can watch, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_alert_capabilities",
+      "title": "List Alert Capabilities",
+      "description": "List what a monitoring alert can watch: queues, runs and health signals, with the parameters each takes and their defaults. Use this before create_alert to find a valid capabilityKey and the shape of its condition.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-alerts"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_enabled",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Monitoring alerts are not enabled for this project"
+    },
+    {
+      "name": "found",
+      "node": "monitoring-alerts/describe@1",
+      "inputs": {
+        "area": "${request.body.area}"
+      }
+    },
+    {
+      "name": "told",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.body}"
+      }
+    }
+  ],
+  "result": "${told.value}"
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-new-organization",
+  "description": "Shows the form of a new organization.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/new",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "me",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root",
+        "params": {
+          "userId": "${auth.subject}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "timezone": "${request.cookies.timezone}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/new-organization",
+        "params": {
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": null,
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/new",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${me.rows.0.root}",
+    "appOrgsNew": "${shown.rows.0.page}"
+  },
+  "response": {
+    "page": "Organizations/New",
+    "redirect": "${first.rows.0.path}"
+  }
+}

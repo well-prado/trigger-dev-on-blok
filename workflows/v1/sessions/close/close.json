@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/close",
+  "description": "Closes a session for good, and tells its run to stop.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/sessions/:session/close",
+      "maxBodyBytes": 1024,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "session-admin"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "callingRunId": {
+            "type": "string"
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "closed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sessions/close",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "session": "${request.params.session}",
+          "reason": "${request.body.reason}",
+          "callingRunId": "${request.body.callingRunId}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${closed.rows.0.status}",
+      "headers": {
+        "content-type": "${closed.rows.0.type}"
+      },
+      "rawText": "${closed.rows.0.body}"
+    }
+  }
+}

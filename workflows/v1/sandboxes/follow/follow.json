@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sandboxes/follow",
+  "description": "Takes in what happened to the sandboxes, as the cloud tells it.",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "* * * * * *"
+    }
+  },
+  "steps": [
+    {
+      "conditions": [
+        {
+          "if": "${env.SANDBOX_TEAM} != null && ${env.SANDBOX_TEAM} != ''",
+          "steps": [
+            {
+              "name": "seen",
+              "node": "db/query@1",
+              "inputs": {
+                "query": "sandboxes/cursor",
+                "params": {
+                  "team": "${env.SANDBOX_TEAM}"
+                }
+              }
+            },
+            {
+              "name": "told",
+              "node": "http/request@1",
+              "connect": {
+                "auth": "sandbox-cloud"
+              },
+              "inputs": {
+                "method": "GET",
+                "url": "${env.SANDBOX_CLOUD}/v1/sandboxes/events",
+                "timeoutMs": 30000,
+                "query": {
+                  "team_id": "${env.SANDBOX_TEAM}",
+                  "after": "${seen.rows.0.after}",
+                  "wait_secs": 20
+                }
+              }
+            },
+            {
+              "name": "events",
+              "node": "json/stringify@1",
+              "inputs": {
+                "value": "${told.body.events}"
+              }
+            },
+            {
+              "transaction": "take-in",
+              "steps": [
+                {
+                  "name": "next",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "sandboxes/see",
+                    "params": {
+                      "events": "${events.text}"
+                    }
+                  }
+                },
+                {
+                  "name": "queued",
+                  "node": "queue/enqueue@1",
+                  "each": "${next.rows}",
+                  "inputs": {
+                    "queue": "${item.queue}",
+                    "payload": {
+                      "name": "${item.name}"
+                    }
+                  }
+                },
+                {
+                  "name": "moved",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "sandboxes/move-cursor",
+                    "params": {
+                      "team": "${env.SANDBOX_TEAM}",
+                      "after": "${told.body.cursor}"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": {
+    "following": "${env.SANDBOX_TEAM}"
+  }
+}

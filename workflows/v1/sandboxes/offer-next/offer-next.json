@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sandboxes/offer-next",
+  "description": "Tells a runner that is done how long it may wait for another run.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/connect",
+      "auth": {
+        "mode": "public",
+        "access": "anyone"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "terms",
+      "node": "data/map@1",
+      "inputs": {
+        "connectionTimeoutMs": 30000,
+        "keepaliveMs": 30000
+      }
+    }
+  ],
+  "result": "${terms}"
+}

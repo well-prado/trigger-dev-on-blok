@@ -1,0 +1,1185 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`a dashboard is made, changed whole or a widget at a time, and removed: empty 1`] = `
+{
+  "createdAt": "time",
+  "description": "",
+  "id": "dashboard",
+  "revision": "revision",
+  "title": "Empty",
+  "updatedAt": "time",
+  "widgets": [],
+}
+`;
+
+exports[`a dashboard is made, changed whole or a widget at a time, and removed: made 1`] = `
+{
+  "createdAt": "time",
+  "description": "What I look at",
+  "id": "dashboard",
+  "revision": "revision",
+  "title": "Mine",
+  "updatedAt": "time",
+  "widgets": [
+    {
+      "display": {
+        "prettyFormatting": true,
+        "sorting": [],
+        "type": "table",
+      },
+      "id": "made",
+      "position": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 40,
+      },
+      "query": "SELECT run_id FROM runs",
+      "title": "Rows",
+    },
+    {
+      "display": {
+        "type": "title",
+      },
+      "id": "made",
+      "position": {
+        "h": 2,
+        "w": 12,
+        "x": 0,
+        "y": 45,
+      },
+      "query": "",
+      "title": "Top",
+    },
+    {
+      "display": {
+        "abbreviate": false,
+        "aggregation": "sum",
+        "column": "n",
+        "type": "bignumber",
+      },
+      "id": "total",
+      "position": {
+        "h": 15,
+        "w": 12,
+        "x": 0,
+        "y": 47,
+      },
+      "query": "SELECT count() AS n FROM runs",
+      "title": "Total",
+    },
+    {
+      "display": {
+        "prettyFormatting": true,
+        "sorting": [],
+        "type": "table",
+      },
+      "id": "made",
+      "position": {
+        "h": 15,
+        "w": 12,
+        "x": 0,
+        "y": 62,
+      },
+      "query": "SELECT run_id FROM runs",
+      "title": "Rows",
+    },
+  ],
+}
+`;
+
+exports[`a dashboard is made, changed whole or a widget at a time, and removed: late 1`] = `
+[
+  409,
+  {
+    "error": "Dashboard was modified by another request. Fetch it again and retry with the new revision.",
+  },
+]
+`;
+
+exports[`a dashboard is made, changed whole or a widget at a time, and removed: added 1`] = `
+[
+  "by-day",
+  {
+    "createdAt": "time",
+    "description": "What I look at",
+    "id": "dashboard",
+    "revision": "revision",
+    "title": "Yours",
+    "updatedAt": "time",
+    "widgets": [
+      {
+        "display": {
+          "prettyFormatting": true,
+          "sorting": [],
+          "type": "table",
+        },
+        "id": "made",
+        "position": {
+          "h": 5,
+          "w": 6,
+          "x": 6,
+          "y": 40,
+        },
+        "query": "SELECT run_id FROM runs",
+        "title": "Rows",
+      },
+      {
+        "display": {
+          "type": "title",
+        },
+        "id": "made",
+        "position": {
+          "h": 2,
+          "w": 12,
+          "x": 0,
+          "y": 45,
+        },
+        "query": "",
+        "title": "Top",
+      },
+      {
+        "display": {
+          "abbreviate": false,
+          "aggregation": "sum",
+          "column": "n",
+          "type": "bignumber",
+        },
+        "id": "total",
+        "position": {
+          "h": 15,
+          "w": 12,
+          "x": 0,
+          "y": 47,
+        },
+        "query": "SELECT count() AS n FROM runs",
+        "title": "Total",
+      },
+      {
+        "display": {
+          "prettyFormatting": true,
+          "sorting": [],
+          "type": "table",
+        },
+        "id": "made",
+        "position": {
+          "h": 15,
+          "w": 12,
+          "x": 0,
+          "y": 62,
+        },
+        "query": "SELECT run_id FROM runs",
+        "title": "Rows",
+      },
+      {
+        "display": {
+          "aggregation": "sum",
+          "chartType": "bar",
+          "groupByColumn": null,
+          "sortByColumn": null,
+          "sortDirection": "asc",
+          "stacked": false,
+          "type": "chart",
+          "xAxisColumn": "day",
+          "yAxisColumns": [
+            "n",
+          ],
+        },
+        "fillGaps": true,
+        "id": "by-day",
+        "position": {
+          "h": 15,
+          "w": 12,
+          "x": 0,
+          "y": 77,
+        },
+        "query": "SELECT toStartOfDay(triggered_at) AS day, count() AS n FROM runs GROUP BY day",
+        "title": "By day",
+      },
+    ],
+  },
+]
+`;
+
+exports[`a dashboard is made, changed whole or a widget at a time, and removed: changed 1`] = `
+{
+  "createdAt": "time",
+  "description": "What I look at",
+  "id": "dashboard",
+  "revision": "revision",
+  "title": "Yours",
+  "updatedAt": "time",
+  "widgets": [
+    {
+      "display": {
+        "aggregation": "sum",
+        "chartType": "bar",
+        "groupByColumn": null,
+        "sortByColumn": null,
+        "sortDirection": "asc",
+        "stacked": false,
+        "type": "chart",
+        "xAxisColumn": "day",
+        "yAxisColumns": [
+          "n",
+        ],
+      },
+      "fillGaps": true,
+      "id": "by-day",
+      "position": {
+        "h": 3,
+        "w": 3,
+        "x": 0,
+        "y": 0,
+      },
+      "query": "SELECT toStartOfDay(triggered_at) AS day, count() AS n FROM runs GROUP BY day",
+      "title": "Each day",
+    },
+    {
+      "display": {
+        "prettyFormatting": true,
+        "sorting": [],
+        "type": "table",
+      },
+      "id": "made",
+      "position": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 40,
+      },
+      "query": "SELECT run_id FROM runs",
+      "title": "Rows",
+    },
+    {
+      "display": {
+        "type": "title",
+      },
+      "id": "made",
+      "position": {
+        "h": 2,
+        "w": 12,
+        "x": 0,
+        "y": 45,
+      },
+      "query": "",
+      "title": "Top",
+    },
+    {
+      "display": {
+        "abbreviate": false,
+        "aggregation": "sum",
+        "column": "n",
+        "type": "bignumber",
+      },
+      "id": "total",
+      "position": {
+        "h": 15,
+        "w": 12,
+        "x": 0,
+        "y": 47,
+      },
+      "query": "SELECT count() AS n FROM runs",
+      "title": "Total",
+    },
+    {
+      "display": {
+        "prettyFormatting": true,
+        "sorting": [],
+        "type": "table",
+      },
+      "id": "made",
+      "position": {
+        "h": 15,
+        "w": 12,
+        "x": 0,
+        "y": 62,
+      },
+      "query": "SELECT run_id FROM runs",
+      "title": "Rows",
+    },
+  ],
+}
+`;
+
+exports[`a dashboard is made, changed whole or a widget at a time, and removed: replaced 1`] = `
+{
+  "createdAt": "time",
+  "description": "What I look at",
+  "id": "dashboard",
+  "revision": "revision",
+  "title": "Yours",
+  "updatedAt": "time",
+  "widgets": [
+    {
+      "display": {
+        "abbreviate": false,
+        "aggregation": "sum",
+        "column": "n",
+        "type": "bignumber",
+      },
+      "id": "total",
+      "position": {
+        "h": 15,
+        "w": 12,
+        "x": 0,
+        "y": 47,
+      },
+      "query": "SELECT count() AS n FROM runs",
+      "title": "All",
+    },
+    {
+      "display": {
+        "prettyFormatting": false,
+        "sorting": [],
+        "type": "table",
+      },
+      "id": "new",
+      "position": {
+        "h": 15,
+        "w": 12,
+        "x": 0,
+        "y": 62,
+      },
+      "query": "SELECT run_id FROM runs",
+      "title": "New",
+    },
+  ],
+}
+`;
+
+exports[`a dashboard is made, changed whole or a widget at a time, and removed: without 1`] = `
+{
+  "createdAt": "time",
+  "description": "What I look at",
+  "id": "dashboard",
+  "revision": "revision",
+  "title": "Yours",
+  "updatedAt": "time",
+  "widgets": [
+    {
+      "display": {
+        "abbreviate": false,
+        "aggregation": "sum",
+        "column": "n",
+        "type": "bignumber",
+      },
+      "id": "total",
+      "position": {
+        "h": 15,
+        "w": 12,
+        "x": 0,
+        "y": 47,
+      },
+      "query": "SELECT count() AS n FROM runs",
+      "title": "All",
+    },
+  ],
+}
+`;
+
+exports[`a dashboard is made, changed whole or a widget at a time, and removed: built in 1`] = `
+[
+  {
+    "key": "overview",
+    "title": "Run metrics",
+    "type": "builtIn",
+    "widgets": [
+      {
+        "id": "9lDDdebQ",
+        "query": 
+"SELECT
+  count() AS total_runs
+FROM
+  runs"
+,
+        "title": "Total runs",
+        "type": "bignumber",
+      },
+      {
+        "id": "VhAgNlB0",
+        "query": 
+"SELECT
+  round(countIf (status = 'Completed') * 100.0 / countIf (is_finished = 1), 2) AS success_percentage
+FROM
+  runs"
+,
+        "title": "Success %",
+        "type": "bignumber",
+      },
+      {
+        "id": "iI5EnhJW",
+        "query": 
+"SELECT
+  count() AS total_runs
+FROM
+  runs
+WHERE status IN ('Failed', 'System failure', 'Crashed')"
+,
+        "title": "Failed runs",
+        "type": "bignumber",
+      },
+      {
+        "id": "rRbzv-Aq",
+        "query": 
+"SELECT
+  timeBucket (),
+  status,
+  count() AS run_count
+FROM
+  runs
+GROUP BY
+  timeBucket,
+  status
+ORDER BY
+  timeBucket"
+,
+        "title": "Runs by status",
+        "type": "chart",
+      },
+      {
+        "id": "j3yFSxLM",
+        "query": 
+"SELECT
+  task_identifier AS task,
+  count() AS runs,
+  countIf (status IN ('Failed', 'Crashed', 'System failure')) AS failures,
+  concat(round((countIf (status IN ('Failed', 'Crashed', 'System failure')) / count()) * 100, 2), '%') AS failure_rate,
+  avg(attempt_count - 1) AS avg_retries
+FROM
+  runs
+GROUP BY
+  task_identifier
+ORDER BY
+  (countIf (status IN ('Failed', 'Crashed', 'System failure')) / count()) DESC;"
+,
+        "title": "Top failing tasks",
+        "type": "table",
+      },
+      {
+        "id": "IKB8cENo",
+        "query": 
+"SELECT
+  arrayJoin(tags) AS tag,
+  count() AS runs,
+  countIf (status IN ('Failed', 'Crashed', 'System failure')) AS failures,
+  concat(round((countIf (status IN ('Failed', 'Crashed', 'System failure')) / count()) * 100, 2), '%') AS failure_rate,
+  avg(attempt_count - 1) AS avg_retries
+FROM
+  runs
+GROUP BY
+  tag
+ORDER BY
+  (countIf (status IN ('Failed', 'Crashed', 'System failure')) / count()) DESC;"
+,
+        "title": "Top failing tags",
+        "type": "table",
+      },
+      {
+        "id": "hnKsN482",
+        "query": 
+"SELECT
+  timeBucket() as time_period,
+  task_identifier,
+  sum(total_cost) AS total_cost
+FROM
+  runs
+GROUP BY
+  time_period,
+  task_identifier
+ORDER BY
+  time_period"
+,
+        "title": "Cost by task",
+        "type": "chart",
+      },
+      {
+        "id": "if6dds8T",
+        "query": 
+"SELECT
+  timeBucket () as time_period,
+  task_identifier,
+  count() AS run_count
+FROM
+  runs
+WHERE status IN ('Failed', 'Crashed', 'System failure')
+GROUP BY
+  time_period,
+  task_identifier
+ORDER BY
+  time_period"
+,
+        "title": "Failed runs by task",
+        "type": "chart",
+      },
+      {
+        "id": "i3q1Awfz",
+        "query": 
+"SELECT
+  timeBucket (),
+  count() as total,
+  countIf (status = 'Completed') / total * 100 AS completed,
+  countIf (status IN ('Failed', 'Crashed', 'System failure')) / total * 100 AS failed,
+FROM
+  runs
+GROUP BY
+  timeBucket
+ORDER BY
+  timeBucket"
+,
+        "title": "Run success %",
+        "type": "chart",
+      },
+      {
+        "id": "Kh0w0fjy",
+        "query": 
+"SELECT
+  concat(error.name, '("', error.message, '")') AS error,
+  count() AS count
+FROM
+  runs
+WHERE
+  runs.error != NULL
+  AND runs.error.name != NULL
+GROUP BY
+  error
+ORDER BY
+  count DESC"
+,
+        "title": "Top errors",
+        "type": "table",
+      },
+      {
+        "id": "zybRTAdz",
+        "query": 
+"SELECT
+  timeBucket(),
+  concat(error.name, '("', error.message, '")') AS error,
+  count() AS count
+FROM
+  runs
+WHERE
+  runs.error != NULL
+  AND runs.error.name != NULL
+GROUP BY
+  timeBucket,
+  error
+ORDER BY
+  count DESC"
+,
+        "title": "Top errors over time",
+        "type": "chart",
+      },
+      {
+        "id": "ff2nVxxt",
+        "query": 
+"SELECT
+  timeBucket() as time_period,
+  machine,
+  sum(total_cost) AS total_cost
+FROM
+  runs
+WHERE machine != ''
+GROUP BY
+  time_period,
+  machine
+ORDER BY
+  time_period"
+,
+        "title": "Cost by machine",
+        "type": "chart",
+      },
+      {
+        "id": "YsWiQENd",
+        "query": 
+"SELECT
+  timeBucket (),
+  task_version,
+  count() as runs
+FROM
+  runs
+WHERE task_version != ''
+GROUP BY
+  timeBucket,
+  task_version
+ORDER BY
+  timeBucket"
+,
+        "title": "Runs by version",
+        "type": "chart",
+      },
+      {
+        "id": "lc-guCvo",
+        "query": 
+"SELECT
+  timeBucket (),
+  task_version,
+  count() as total,
+  countIf (status = 'Completed') / total * 100 AS success
+FROM
+  runs
+WHERE task_version != ''
+GROUP BY
+  timeBucket,
+  task_version
+ORDER BY
+  timeBucket"
+,
+        "title": "Version success %",
+        "type": "chart",
+      },
+      {
+        "id": "xyQl3FAd",
+        "query": 
+"SELECT
+  count() AS queued
+FROM
+  runs
+WHERE status IN ('Dequeued', 'Queued')"
+,
+        "title": "Queued",
+        "type": "bignumber",
+      },
+    ],
+  },
+  {
+    "key": "llm",
+    "title": "AI metrics",
+    "type": "builtIn",
+    "widgets": [
+      {
+        "id": "llm-cost",
+        "query": 
+"SELECT
+  SUM(total_cost) AS total_cost
+FROM
+  llm_metrics"
+,
+        "title": "Total LLM cost",
+        "type": "bignumber",
+      },
+      {
+        "id": "llm-calls",
+        "query": 
+"SELECT
+  count() AS total_calls
+FROM
+  llm_metrics"
+,
+        "title": "Total calls",
+        "type": "bignumber",
+      },
+      {
+        "id": "llm-ttfc",
+        "query": 
+"SELECT
+  round(avg(ms_to_first_chunk), 1) AS avg_ttfc
+FROM
+  llm_metrics
+WHERE ms_to_first_chunk > 0"
+,
+        "title": "Avg TTFC",
+        "type": "bignumber",
+      },
+      {
+        "id": "llm-tps",
+        "query": 
+"SELECT
+  round(avg(tokens_per_second), 1) AS avg_tps
+FROM
+  llm_metrics
+WHERE tokens_per_second > 0"
+,
+        "title": "Avg tokens/sec",
+        "type": "bignumber",
+      },
+      {
+        "id": "llm-cost-time",
+        "query": 
+"SELECT
+  timeBucket(),
+  SUM(total_cost) AS total_cost
+FROM
+  llm_metrics
+GROUP BY
+  timeBucket
+ORDER BY
+  timeBucket"
+,
+        "title": "Cost over time",
+        "type": "chart",
+      },
+      {
+        "id": "llm-cost-model",
+        "query": 
+"SELECT
+  timeBucket(),
+  response_model,
+  SUM(total_cost) AS total_cost
+FROM
+  llm_metrics
+GROUP BY
+  timeBucket,
+  response_model
+ORDER BY
+  timeBucket"
+,
+        "title": "Cost by model",
+        "type": "chart",
+      },
+      {
+        "id": "llm-tokens-time",
+        "query": 
+"SELECT
+  timeBucket(),
+  SUM(input_tokens) AS input_tokens,
+  SUM(output_tokens) AS output_tokens
+FROM
+  llm_metrics
+GROUP BY
+  timeBucket
+ORDER BY
+  timeBucket"
+,
+        "title": "Tokens over time",
+        "type": "chart",
+      },
+      {
+        "id": "llm-calls-model",
+        "query": 
+"SELECT
+  response_model,
+  count() AS calls,
+  SUM(total_tokens) AS tokens,
+  SUM(total_cost) AS cost
+FROM
+  llm_metrics
+GROUP BY
+  response_model
+ORDER BY
+  cost DESC"
+,
+        "title": "Calls by model",
+        "type": "table",
+      },
+      {
+        "id": "llm-ttfc-time",
+        "query": 
+"SELECT
+  timeBucket(),
+  round(avg(ms_to_first_chunk), 1) AS avg_ttfc
+FROM
+  llm_metrics
+WHERE ms_to_first_chunk > 0
+GROUP BY
+  timeBucket
+ORDER BY
+  timeBucket"
+,
+        "title": "TTFC over time",
+        "type": "chart",
+      },
+      {
+        "id": "llm-tps-model",
+        "query": 
+"SELECT
+  timeBucket(),
+  response_model,
+  round(avg(tokens_per_second), 1) AS avg_tps
+FROM
+  llm_metrics
+WHERE tokens_per_second > 0
+GROUP BY
+  timeBucket,
+  response_model
+ORDER BY
+  timeBucket"
+,
+        "title": "Tokens/sec by model",
+        "type": "chart",
+      },
+      {
+        "id": "llm-latency-pct",
+        "query": 
+"SELECT
+  response_model,
+  round(quantile(0.5)(ms_to_first_chunk), 1) AS p50,
+  round(quantile(0.9)(ms_to_first_chunk), 1) AS p90,
+  round(quantile(0.95)(ms_to_first_chunk), 1) AS p95,
+  round(quantile(0.99)(ms_to_first_chunk), 1) AS p99,
+  count() AS calls
+FROM
+  llm_metrics
+WHERE ms_to_first_chunk > 0
+GROUP BY
+  response_model
+ORDER BY
+  p50 DESC"
+,
+        "title": "Latency percentiles by model",
+        "type": "table",
+      },
+      {
+        "id": "llm-latency-time",
+        "query": 
+"SELECT
+  timeBucket(),
+  round(quantile(0.5)(ms_to_first_chunk), 1) AS p50,
+  round(quantile(0.95)(ms_to_first_chunk), 1) AS p95
+FROM
+  llm_metrics
+WHERE ms_to_first_chunk > 0
+GROUP BY
+  timeBucket
+ORDER BY
+  timeBucket"
+,
+        "title": "Latency percentiles over time",
+        "type": "chart",
+      },
+      {
+        "id": "llm-finish-reasons",
+        "query": 
+"SELECT
+  timeBucket(),
+  finish_reason,
+  count() AS calls
+FROM
+  llm_metrics
+WHERE finish_reason != ''
+GROUP BY
+  timeBucket,
+  finish_reason
+ORDER BY
+  timeBucket"
+,
+        "title": "Finish reasons over time",
+        "type": "chart",
+      },
+      {
+        "id": "llm-top-runs",
+        "query": 
+"SELECT
+  run_id,
+  task_identifier,
+  SUM(total_cost) AS llm_cost,
+  SUM(total_tokens) AS tokens
+FROM
+  llm_metrics
+GROUP BY
+  run_id,
+  task_identifier
+ORDER BY
+  llm_cost DESC
+LIMIT 50"
+,
+        "title": "Most expensive runs",
+        "type": "table",
+      },
+      {
+        "id": "llm-cost-task",
+        "query": 
+"SELECT
+  task_identifier,
+  SUM(total_cost) AS cost,
+  SUM(total_tokens) AS tokens,
+  count() AS calls
+FROM
+  llm_metrics
+GROUP BY
+  task_identifier
+ORDER BY
+  cost DESC"
+,
+        "title": "Cost by task",
+        "type": "table",
+      },
+      {
+        "id": "llm-cost-provider",
+        "query": 
+"SELECT
+  timeBucket(),
+  gen_ai_system,
+  SUM(total_cost) AS total_cost
+FROM
+  llm_metrics
+GROUP BY
+  timeBucket,
+  gen_ai_system
+ORDER BY
+  timeBucket"
+,
+        "title": "Cost by provider",
+        "type": "chart",
+      },
+      {
+        "id": "llm-cost-prompt",
+        "query": 
+"SELECT
+  prompt_slug,
+  SUM(total_cost) AS cost,
+  SUM(total_tokens) AS tokens,
+  count() AS calls
+FROM
+  llm_metrics
+WHERE prompt_slug != ''
+GROUP BY
+  prompt_slug
+ORDER BY
+  cost DESC"
+,
+        "title": "Cost by prompt",
+        "type": "table",
+      },
+      {
+        "id": "llm-cost-user",
+        "query": 
+"SELECT
+  metadata['userId'] AS user_id,
+  SUM(total_cost) AS cost,
+  SUM(total_tokens) AS tokens,
+  count() AS calls
+FROM
+  llm_metrics
+WHERE metadata['userId'] != ''
+GROUP BY
+  user_id
+ORDER BY
+  cost DESC
+LIMIT 20"
+,
+        "title": "Cost by user",
+        "type": "table",
+      },
+      {
+        "id": "llm-cost-operation",
+        "query": 
+"SELECT
+  timeBucket(),
+  operation_id,
+  SUM(total_cost) AS total_cost
+FROM
+  llm_metrics
+WHERE operation_id != ''
+GROUP BY
+  timeBucket,
+  operation_id
+ORDER BY
+  timeBucket"
+,
+        "title": "Cost by operation type",
+        "type": "chart",
+      },
+      {
+        "id": "llm-cache-hit",
+        "query": "SELECT timeBucket(), round(ifNull(sum(cached_read_tokens) * 100.0 / nullIf(sum(input_tokens), 0), 0), 1) AS cache_hit_pct FROM llm_metrics GROUP BY timeBucket ORDER BY timeBucket",
+        "title": "Cache hit rate over time",
+        "type": "chart",
+      },
+      {
+        "id": "llm-cache-tokens",
+        "query": "SELECT timeBucket(), sum(cached_read_tokens) AS cache_reads, sum(cache_creation_tokens) AS cache_writes FROM llm_metrics GROUP BY timeBucket ORDER BY timeBucket",
+        "title": "Cached tokens over time",
+        "type": "chart",
+      },
+      {
+        "id": "llm-cache-savings",
+        "query": "SELECT timeBucket(), round(ifNull(sum(cached_read_tokens) * (sum(input_cost) / nullIf(sum(input_tokens) - sum(cached_read_tokens) - sum(cache_creation_tokens), 0)) - sum(cached_read_cost), 0), 4) AS cache_savings FROM llm_metrics WHERE cached_read_tokens > 0 GROUP BY timeBucket ORDER BY timeBucket",
+        "title": "Cache savings over time",
+        "type": "chart",
+      },
+      {
+        "id": "llm-cache-by-model",
+        "query": "SELECT response_model, round(ifNull(sum(cached_read_tokens) * 100.0 / nullIf(sum(input_tokens), 0), 0), 1) AS cache_hit_pct, sum(cached_read_tokens) AS cached_tokens FROM llm_metrics GROUP BY response_model ORDER BY cached_tokens DESC LIMIT 20",
+        "title": "Cache hit rate by model",
+        "type": "table",
+      },
+    ],
+  },
+]
+`;
+
+exports[`a dashboard is made, changed whole or a widget at a time, and removed: custom 1`] = `
+[
+  {
+    "description": "What I look at",
+    "key": "dashboard",
+    "title": "Yours",
+    "type": "custom",
+    "widgets": [
+      {
+        "id": "total",
+        "query": "SELECT count() AS n FROM runs",
+        "title": "All",
+        "type": "bignumber",
+      },
+    ],
+  },
+  {
+    "description": "",
+    "key": "dashboard",
+    "title": "Empty",
+    "type": "custom",
+    "widgets": [],
+  },
+]
+`;
+
+exports[`a dashboard is made, changed whole or a widget at a time, and removed: gone 1`] = `
+[
+  404,
+  {
+    "error": "Dashboard not found",
+  },
+]
+`;
+
+exports[`a widget that cannot be drawn is refused, and so is a caller with no right to 1`] = `
+{
+  "badChange": [
+    400,
+    {
+      "error": "Widget "total" has an invalid query: Unknown column "nothing". Available columns: attempt_count, batch_id, bulk_action_group_ids, cli_version, completed_at, compute_cost, concurrency_key, delay_until, depth, dequeued_at, environment, environment_type, error, executed_at, execution_duration, expired_at, has_delay, idempotency_key, idempotency_key_scope, invocation_cost, is_child_run, is_finished, is_root_run, is_test, is_warm_start, machine, max_duration, output, parent_run_id, project, queue, queued_at, queued_duration, region, root_run_id, run_id, sdk_version, status, tags, task_identifier, task_version, total_cost, total_duration, triggered_at, ttl, usage_duration",
+    },
+  ],
+  "column": [
+    400,
+    {
+      "error": "Widget "Rows" has an invalid query: Unknown column "nothing". Available columns: attempt_count, batch_id, bulk_action_group_ids, cli_version, completed_at, compute_cost, concurrency_key, delay_until, depth, dequeued_at, environment, environment_type, error, executed_at, execution_duration, expired_at, has_delay, idempotency_key, idempotency_key_scope, invocation_cost, is_child_run, is_finished, is_root_run, is_test, is_warm_start, machine, max_duration, output, parent_run_id, project, queue, queued_at, queued_duration, region, root_run_id, run_id, sdk_version, status, tags, task_identifier, task_version, total_cost, total_duration, triggered_at, ttl, usage_duration",
+    },
+  ],
+  "emptied": [
+    400,
+    {
+      "error": "Query is required for chart widgets",
+    },
+  ],
+  "lateGone": [
+    409,
+    {
+      "error": "Dashboard was modified by another request. Fetch it again and retry with the new revision.",
+    },
+  ],
+  "noDashboard": [
+    404,
+    {
+      "error": "Dashboard not found",
+    },
+  ],
+  "none": [
+    400,
+    {
+      "error": "Query is required for chart widgets",
+    },
+  ],
+  "noneToRemove": [
+    404,
+    {
+      "error": "Dashboard not found",
+    },
+  ],
+  "table": [
+    400,
+    {
+      "error": "Widget "total" has an invalid query: Table "nowhere" is not accessible. Available tables: runs, metrics, llm_metrics, llm_models, concurrency_metrics, env_metrics, concurrency_metrics_by_key, errors, error_occurrences",
+    },
+  ],
+  "taken": [
+    409,
+    {
+      "error": "A widget with id "total" already exists",
+    },
+  ],
+  "twice": [
+    400,
+    {
+      "error": "Duplicate widget id "total"",
+    },
+  ],
+  "unknown": [
+    404,
+    {
+      "error": "Widget not found",
+    },
+  ],
+  "unknownGone": [
+    404,
+    {
+      "error": "Widget not found",
+    },
+  ],
+  "words": [
+    400,
+    {
+      "error": "Widget "Rows" has an invalid query: Syntax error at line 1:0: mismatched input 'hello' expecting {SELECT, WITH, '{', '(', '<'}",
+    },
+  ],
+}
+`;
+
+exports[`a widget that cannot be drawn is refused, and so is a caller with no right to: tokens 1`] = `
+{
+  "other": [
+    403,
+    {
+      "code": "unauthorized",
+      "error": "Unauthorized. Missing permission: read:query",
+      "param": "access_token",
+      "type": "authorization",
+    },
+  ],
+  "public": [
+    403,
+    {
+      "error": "Query dashboard APIs require an API key or a delegated organization member.",
+    },
+  ],
+  "write": [
+    403,
+    {
+      "code": "unauthorized",
+      "error": "Unauthorized. Missing permission: write:query",
+      "param": "access_token",
+      "type": "authorization",
+    },
+  ],
+}
+`;
+
+exports[`the numbers of one queue: a queue nobody used 1`] = `
+{
+  "bucketIntervalMs": 300000,
+  "depthTrend": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+  ],
+  "peakQueued": 0,
+  "period": "1h",
+  "queue": "task/nothing/here",
+  "startedCount": 0,
+  "startedPerMin": 0,
+  "throttledCount": 0,
+  "waitMs": {
+    "p50": null,
+    "p95": null,
+  },
+}
+`;
+
+exports[`the numbers of one queue: a week 1`] = `
+[
+  "task/slow",
+  50400000,
+  12,
+]
+`;

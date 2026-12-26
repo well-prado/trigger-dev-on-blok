@@ -1,0 +1,134 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "cli-logins/exchange",
+  "description": "Trades an approved CLI login for a personal access token, once; the token is null until someone approves it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/token",
+      "body": {
+        "type": "object",
+        "required": [
+          "authorizationCode"
+        ],
+        "properties": {
+          "authorizationCode": {
+            "type": "string"
+          },
+          "codeVerifier": {
+            "type": "string"
+          },
+          "approvalCode": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "random_unavailable": 503,
+        "invalid_code": 400,
+        "invalid_input": 400,
+        "invalid_json": 500,
+        "too_many_requests": 429
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "status": 422
+          }
+        }
+      },
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "hash",
+      "node": "crypto/hash@1",
+      "inputs": {
+        "value": "${request.body.authorizationCode}"
+      }
+    },
+    {
+      "name": "polls",
+      "node": "limit/check@1",
+      "inputs": {
+        "key": "cli-login:${hash.hash}",
+        "limit": 120,
+        "windowMs": 60000
+      }
+    },
+    {
+      "fail": "too_many_requests",
+      "if": "${polls.allowed} == false",
+      "message": "Too many requests, please try again later."
+    },
+    {
+      "name": "login",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "cli-logins/get",
+        "params": {
+          "codeHash": "${hash.hash}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_code",
+      "if": "${login.rows.0} == null",
+      "message": "Invalid authorization code, or code expired"
+    },
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7
+      }
+    },
+    {
+      "name": "pat",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_pat_"
+        ],
+        "length": 40,
+        "alphabet": "lower"
+      }
+    },
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "cli-logins/exchange",
+        "params": {
+          "codeHash": "${hash.hash}",
+          "approvalCode": "${request.body.approvalCode}",
+          "codeVerifier": "${request.body.codeVerifier}",
+          "id": "${id.id}",
+          "token": "${pat.tokens.0.token}",
+          "tokenHash": "${pat.tokens.0.hash}",
+          "tokenHint": "${pat.tokens.0.hint}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_code",
+      "if": "${login.rows.0.approved} == true && ${made.rows.0.token} == 'null'",
+      "message": "Invalid authorization code, or code expired"
+    },
+    {
+      "name": "token",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${made.rows.0.token}"
+      }
+    }
+  ],
+  "result": {
+    "token": "${token.value}"
+  }
+}

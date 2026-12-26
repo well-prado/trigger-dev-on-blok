@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "monitoring-alerts/evaluate",
+  "description": "Asks the question of one alert and keeps what came of it.",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "monitoring-alerts",
+      "concurrency": 10,
+      "deadLetter": true
+    }
+  },
+  "steps": [
+    {
+      "name": "held",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "monitoring-alerts/to-evaluate",
+        "params": {
+          "id": "${request.body.id}",
+          "lease": "${request.body.lease}"
+        }
+      }
+    },
+    {
+      "name": "asked",
+      "node": "monitoring-alerts/evaluate@1",
+      "inputs": {
+        "alert": "${held.rows.0.alert}",
+        "environment": "${held.rows.0.environment}",
+        "members": "${held.rows.0.members}",
+        "mostSeconds": "${env.ALERT_EVALUATION_CADENCE_CAP_SEC}"
+      },
+      "if": "${held.rows.0} != null",
+      "connect": {
+        "clickhouse": "clickhouse"
+      }
+    },
+    {
+      "name": "settled",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "monitoring-alerts/settle",
+        "params": {
+          "id": "${request.body.id}",
+          "lease": "${request.body.lease}",
+          "found": "${asked.outcome}"
+        }
+      },
+      "if": "${held.rows.0} != null"
+    }
+  ],
+  "result": {
+    "id": "${request.body.id}"
+  }
+}

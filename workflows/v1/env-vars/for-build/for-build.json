@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "env-vars/for-build",
+  "description": "Every variable a build for this environment may read, for its own key only.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/build-envvars",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "variables-read"
+      },
+      "errors": {
+        "no_builds": 400,
+        "not_found": 404,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "key_unknown": 500,
+        "decrypt_failed": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/get",
+        "params": {
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "no_builds",
+      "if": "${environment.rows.0.type} == 'DEVELOPMENT'",
+      "message": "Development environments have no builds. Read Development variables from /api/v1/projects/${request.params.projectRef}/envvars."
+    },
+    {
+      "name": "all",
+      "node": "workflows/env-vars/collect@1",
+      "inputs": {
+        "environmentId": "${auth.subject}",
+        "projectRef": "${request.params.projectRef}",
+        "authorization": "${request.headers.authorization}",
+        "forBuild": true
+      }
+    }
+  ],
+  "result": {
+    "allowEmptyEnvironmentVariableValues": false,
+    "variables": "${all.variables}"
+  }
+}

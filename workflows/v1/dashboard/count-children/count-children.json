@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/count-children",
+  "description": "Counts the runs that each run of a list started, by status.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/children-statuses",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/children-statuses",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "runIds": "${request.query.runIds}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "runs": "${found.rows.0.runs}"
+  }
+}

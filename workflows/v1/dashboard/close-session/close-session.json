@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/close-session",
+  "description": "Closes a session from its page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/sessions/:sessionParam/close",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-asked"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "environmentId",
+          "redirectUrl"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "redirectUrl": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/close-session",
+        "params": {
+          "environmentId": "${request.body.environmentId}",
+          "session": "${request.params.sessionParam}",
+          "reason": "${request.body.reason}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0} == null",
+      "message": "Session not found"
+    },
+    {
+      "name": "next",
+      "node": "dashboard/local-path@1",
+      "inputs": {
+        "path": "${request.body.redirectUrl}"
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${done.rows.0.said}",
+      "type": "success"
+    },
+    "redirectTo": "${next.path}"
+  }
+}

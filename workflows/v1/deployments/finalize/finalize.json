@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/finalize",
+  "description": "The image is in the registry: the deployment is done, and becomes the current one unless told not to. Answers as an event stream, as the CLI expects.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v3/deployments/:deploymentId/finalize",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "skipPromotion": {
+            "type": "boolean"
+          },
+          "imageDigest": {
+            "type": "string"
+          },
+          "skipPushToRegistry": {
+            "type": "boolean"
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "deployments/finalize",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.deploymentId}",
+          "digest": "${request.body.imageDigest}",
+          "skipPromotion": "${request.body.skipPromotion}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "headers": {
+        "content-type": "text/event-stream",
+        "cache-control": "no-cache"
+      },
+      "rawText": "${done.rows.0.event}"
+    }
+  }
+}

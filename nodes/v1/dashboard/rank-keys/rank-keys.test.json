@@ -1,0 +1,88 @@
+{
+  "node": "dashboard/rank-keys@1",
+  "now": "2026-01-08T00:00:30Z",
+  "connections": {
+    "clickhouse": {
+      "url": "{{http}}",
+      "user": "default",
+      "password": "x"
+    }
+  },
+  "http": [
+    {
+      "method": "POST",
+      "path": "/",
+      "body": {
+        "key": "acme",
+        "started": 3,
+        "peakBacklog": 2,
+        "peakRunning": 1,
+        "meanWaitMs": 40,
+        "total": 7
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/refused/",
+      "status": 400,
+      "body": "Code: 62. DB::Exception: Syntax error. (SYNTAX_ERROR)"
+    }
+  ],
+  "cases": [
+    {
+      "name": "a page of keys and how many there are",
+      "input": {
+        "environment": {
+          "id": "e",
+          "projectId": "p",
+          "organizationId": "o"
+        },
+        "queue": "q",
+        "from": 1767830215000,
+        "to": 1767830395000,
+        "page": 1
+      },
+      "expect": {
+        "output": {
+          "keys": [
+            {
+              "key": "acme",
+              "started": 3,
+              "peakBacklog": 2,
+              "peakRunning": 1,
+              "meanWaitMs": 40
+            }
+          ],
+          "total": 7
+        }
+      }
+    },
+    {
+      "name": "no answer",
+      "connections": {
+        "clickhouse": {
+          "url": "{{http}}/refused",
+          "user": "default",
+          "password": "x"
+        }
+      },
+      "input": {
+        "environment": {
+          "id": "e",
+          "projectId": "p",
+          "organizationId": "o"
+        },
+        "queue": "q",
+        "from": 1767830215000,
+        "to": 1767830395000,
+        "page": 1
+      },
+      "expect": {
+        "output": {
+          "keys": null,
+          "total": 0
+        }
+      }
+    }
+  ]
+}

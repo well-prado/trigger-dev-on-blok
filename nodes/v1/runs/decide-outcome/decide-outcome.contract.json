@@ -1,0 +1,217 @@
+{
+  "id": "runs/decide-outcome@1",
+  "description": "Decides what the end of an attempt means for its run: it ends, starts again in the same process, or goes back to its queue.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "completion",
+      "executionStatus",
+      "environmentType",
+      "retry",
+      "attempt",
+      "maxAttempts",
+      "machine"
+    ],
+    "properties": {
+      "completion": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "output": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outputType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "retry": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "timestamp",
+              "delay"
+            ],
+            "properties": {
+              "timestamp": {
+                "type": "number"
+              },
+              "delay": {
+                "type": "number"
+              }
+            }
+          },
+          "usage": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "durationMs": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "executionStatus": {
+        "type": "string"
+      },
+      "environmentType": {
+        "type": "string"
+      },
+      "retry": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The retry settings of the task, as JSON text."
+      },
+      "attempt": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "maxAttempts": {
+        "type": "integer"
+      },
+      "machine": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "next",
+      "attemptStatus",
+      "status",
+      "note",
+      "output",
+      "outputType",
+      "error",
+      "lostError",
+      "readyAt",
+      "machine",
+      "durationMs"
+    ],
+    "properties": {
+      "next": {
+        "type": "string",
+        "enum": [
+          "FINISHED",
+          "EXECUTING",
+          "QUEUED"
+        ]
+      },
+      "attemptStatus": {
+        "type": "string",
+        "enum": [
+          "RUN_FINISHED",
+          "RETRY_IMMEDIATELY",
+          "RETRY_QUEUED"
+        ]
+      },
+      "status": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "How the run ended; null while it goes on."
+      },
+      "note": {
+        "type": "string"
+      },
+      "output": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "outputType": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "error": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "lostError": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The error of an attempt tried again whose process died and left its spans open."
+      },
+      "readyAt": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "machine": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "durationMs": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "json/parse@1"
+    ],
+    "why": "The table of errors that are tried again and of what each means for the run is Trigger.dev's own."
+  },
+  "properties": [
+    {
+      "name": "a run ends exactly when it has a final status",
+      "holds": "(output.next == 'FINISHED') == (output.status != null)"
+    },
+    {
+      "name": "a run out of attempts is tried again only on a larger machine",
+      "when": "input.attempt >= input.maxAttempts",
+      "holds": "output.next == 'FINISHED' || output.machine != null"
+    },
+    {
+      "name": "a canceled run ends canceled whatever its worker says",
+      "when": "input.executionStatus == 'PENDING_CANCEL'",
+      "holds": "output.status == 'CANCELED'"
+    },
+    {
+      "name": "a run completes only when its attempt worked",
+      "holds": "output.status == 'COMPLETED' => input.completion.ok"
+    }
+  ]
+}

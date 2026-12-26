@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/follow-channel",
+  "description": "What is written to a channel of a session, as it is written.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/realtime/v1/sessions/:session/:io",
+      "live": {
+        "on": [
+          "stream:session:${auth.subject}:${request.params.io}::${request.params.session}"
+        ],
+        "timeout": "1h"
+      },
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "session-read-channel"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "followed",
+      "node": "db/touch@1",
+      "if": "${request.live.look} == 1",
+      "inputs": {
+        "query": "realtime/follow",
+        "params": {
+          "channel": "stream:session:${auth.subject}:${request.params.io}::${request.params.session}"
+        }
+      }
+    },
+    {
+      "name": "seen",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sessions/look",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "session": "${request.params.session}",
+          "io": "${request.params.io}",
+          "channel": "",
+          "lastSeen": "${request.live.cursor}",
+          "start": "${request.headers.x-trigger-stream-start}",
+          "wait": "${request.headers.timeout-seconds}",
+          "settled": "${request.headers.x-peek-settled}",
+          "role": "${auth.roles.0}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${seen.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": "${seen.rows.0.answer}"
+}

@@ -1,0 +1,95 @@
+{
+  "node": "dashboard/show-replay@1",
+  "cases": [
+    {
+      "name": "the form starts as the run did",
+      "input": {
+        "found": {
+          "environmentId": "dev",
+          "payload": "{\"json\":{\"a\":1},\"meta\":{}}",
+          "payloadType": "application/super+json",
+          "metadata": null,
+          "metadataType": null,
+          "queue": "q"
+        }
+      },
+      "expect": {
+        "output": {
+          "form": {
+            "payload": "{\n  \"a\": 1\n}",
+            "metadata": null,
+            "queue": "q"
+          }
+        }
+      }
+    },
+    {
+      "name": "a run with no payload",
+      "input": {
+        "found": {
+          "environmentId": "dev",
+          "payload": null,
+          "payloadType": "application/json",
+          "metadata": null,
+          "metadataType": null
+        }
+      },
+      "expect": {
+        "output": {
+          "form": {
+            "payload": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "the items of a window can be edited",
+      "input": {
+        "found": {
+          "environmentId": "dev",
+          "payloadType": "application/x-trigger-buffer+json",
+          "metadata": null,
+          "metadataType": null,
+          "payload": "{\"items\": [{\"data\": \"{\\\"n\\\":1}\", \"dataType\": \"application/json\"}, {\"data\": \"{\\\"json\\\":2,\\\"meta\\\":{}}\", \"dataType\": \"application/super+json\"}, {\"data\": \"a\", \"dataType\": \"text/plain\"}]}",
+          "buffer": {
+            "itemCount": 3
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "form": {
+            "payload": "[\n  {\n    \"n\": 1\n  },\n  2,\n  \"a\"\n]",
+            "bufferWindow": {
+              "itemCount": 3,
+              "editable": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an item stored on its own cannot, in a window that failed",
+      "input": {
+        "found": {
+          "environmentId": "dev",
+          "payloadType": "application/x-trigger-buffer+json",
+          "metadata": null,
+          "metadataType": null,
+          "payload": "{\"items\": [{\"data\": \"a/b\", \"dataType\": \"application/store\"}]}",
+          "buffer": null
+        }
+      },
+      "expect": {
+        "output": {
+          "form": {
+            "payload": "[\n  \"[stored item: a/b]\"\n]",
+            "bufferWindow": {
+              "editable": false
+            }
+          }
+        }
+      }
+    }
+  ]
+}

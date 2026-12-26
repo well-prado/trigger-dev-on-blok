@@ -1,0 +1,7 @@
+{{inviter}} has invited you to join {{organization}}.
+
+Accept the invite:
+
+{{{link}}}
+
+If you do not know them, ignore this message.

@@ -1,0 +1,231 @@
+{
+  "id": "dashboard/read-filters@1",
+  "description": "Reads the filters of the runs page out of a model's answer, without what the page would refuse.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "answer"
+    ],
+    "properties": {
+      "answer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error",
+          "statuses",
+          "period",
+          "from",
+          "to",
+          "tags",
+          "tasks",
+          "machines",
+          "queues",
+          "versions",
+          "rootOnly",
+          "runId",
+          "batchId",
+          "scheduleId"
+        ],
+        "properties": {
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "statuses": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "period": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "tasks": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "machines": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "queues": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "versions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "rootOnly": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "batchId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scheduleId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "filters"
+    ],
+    "properties": {
+      "filters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "period": {
+            "type": "string"
+          },
+          "from": {
+            "type": "number"
+          },
+          "to": {
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "machines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rootOnly": {
+            "type": "boolean"
+          },
+          "runId": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "batchId": {
+            "type": "string"
+          },
+          "scheduleId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "errors": [
+    "unclear"
+  ],
+  "errorMeanings": {
+    "unclear": "The model could not tell what is wanted, or said what the page cannot take."
+  },
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "data/omit@1",
+      "data/filter@1",
+      "validate/schema@1"
+    ],
+    "why": "Dates become milliseconds and values the page does not know are left out, by the page's own lists."
+  }
+}

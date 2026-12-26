@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "tokens/issue-for-key",
+  "description": "Makes a public token for the environment of a key, for a day at most.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/auth/jwt",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "public-token"
+      },
+      "errors": {
+        "invalid_expiration": 400,
+        "not_found": 500,
+        "unauthorized": 401
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "claims": {
+            "type": "object",
+            "properties": {
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              }
+            }
+          },
+          "expirationTime": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          },
+          "unauthorized": {
+            "body": {
+              "error": "Invalid or Missing API key"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "tokens/issue-jwt@1",
+      "inputs": {
+        "environmentId": "${auth.subject}",
+        "within": "${auth.scopes}",
+        "scopes": "${request.body.claims.scopes}",
+        "expirationTime": "${request.body.expirationTime}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${made.status}",
+      "body": "${made.body}"
+    }
+  }
+}

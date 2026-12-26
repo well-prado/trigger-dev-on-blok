@@ -1,0 +1,87 @@
+{
+  "id": "workers/connect@1",
+  "description": "Lets the CLI's `trigger dev` or a supervisor into the socket that tells of changes to the runs it holds.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "namespace",
+      "headers"
+    ],
+    "properties": {
+      "namespace": {
+        "enum": [
+          "/dev-worker",
+          "/worker"
+        ]
+      },
+      "headers": {
+        "type": "object"
+      },
+      "auth": {},
+      "ip": {
+        "type": "string",
+        "description": "Where it connects from, for a key limited to addresses."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "session"
+    ],
+    "properties": {
+      "session": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "environmentId"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The only environment whose runs it may follow; null for a supervisor, which holds runs of all."
+          }
+        }
+      },
+      "expiresAt": {
+        "type": "integer",
+        "description": "When a session of the CLI ends (unix ms); it connects again with the next one."
+      }
+    }
+  },
+  "errors": [
+    "unauthorized"
+  ],
+  "errorMeanings": {
+    "unauthorized": "The credential is of another kind, unknown, expired, or not of a development environment."
+  },
+  "effects": [
+    "db.read",
+    "db.touch"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "tokens/verify-environment@1",
+      "tokens/verify-supervisor@1",
+      "db/query@1"
+    ],
+    "why": "The host hands a socket's headers to one node and reads its session from the answer, not a caller."
+  },
+  "properties": [
+    {
+      "name": "the CLI is held to one environment",
+      "holds": "output.session.environmentId != null",
+      "when": "input.namespace == \"/dev-worker\""
+    }
+  ]
+}

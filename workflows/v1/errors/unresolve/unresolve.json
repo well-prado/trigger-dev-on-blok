@@ -1,0 +1,77 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "errors/unresolve",
+  "description": "Opens a group of errors again.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/errors/:errorId/unresolve",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "error-write"
+      },
+      "body": {
+        "type": "object"
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_json": 500
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "errors/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "errorId": "${request.params.errorId}",
+          "state": "unresolved",
+          "userId": null,
+          "said": "${said.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.error} == null",
+      "message": "Resource not found"
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${done.rows.0.error}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

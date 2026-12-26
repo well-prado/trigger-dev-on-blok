@@ -1,0 +1,98 @@
+{
+  "id": "dashboard/copy-payloads@1",
+  "description": "Copies the payloads kept as files that a replay needs in another environment, and says of which runs. One that is gone is left out.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "files": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "from": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 1024
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          },
+          "required": [
+            "id",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "files"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "runs": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "runs"
+    ],
+    "additionalProperties": false
+  },
+  "errors": [
+    "invalid_input",
+    "unauthorized",
+    "forbidden",
+    "conflict",
+    "rate_limited",
+    "upstream_unavailable"
+  ],
+  "retryable": [
+    "rate_limited",
+    "upstream_unavailable"
+  ],
+  "effects": [
+    "s3.write",
+    "db"
+  ],
+  "connections": {
+    "s3": {
+      "provider": "s3",
+      "optional": true
+    }
+  },
+  "uses": {
+    "modules": [
+      "files/lib@1",
+      "s3/lib@1"
+    ]
+  },
+  "properties": [
+    {
+      "name": "at_most_those_asked_for",
+      "holds": "len(output.runs) <= len(input.files)"
+    }
+  ],
+  "reuse": {
+    "checked": [
+      "s3/copy-object@1"
+    ],
+    "why": "s3/copy-object@1 copies one object and fails when it is gone, which ends the run; an action over many must go on and count that one as failed."
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-project-integrations",
+  "description": "Shows the integrations of a project and how it is built.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/settings/integrations",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/project-integrations",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/settings/integrations",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "settingsIntegrations": "${shown.rows.0.page}"
+  },
+  "response": {
+    "page": "Settings/Integrations",
+    "redirect": "${first.rows.0.path}"
+  }
+}

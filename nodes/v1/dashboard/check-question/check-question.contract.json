@@ -1,0 +1,97 @@
+{
+  "id": "dashboard/check-question@1",
+  "description": "Checks the last question a model wrote in TRQL, and says it as the query page reads it.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "answers"
+    ],
+    "properties": {
+      "answers": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "explanation",
+            "query",
+            "period",
+            "from",
+            "to"
+          ],
+          "properties": {
+            "explanation": {
+              "type": "string"
+            },
+            "query": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "period": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "to": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "description": "What the model wrote, one after another. Null for a time it was not asked."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "problem",
+      "events"
+    ],
+    "properties": {
+      "problem": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Why the question would be refused. Null for a good one, and when the model says it cannot write one."
+      },
+      "events": {
+        "type": "string",
+        "description": "The events of the page, as text/event-stream."
+      }
+    }
+  },
+  "errors": [],
+  "errorMeanings": {},
+  "effects": [],
+  "uses": {
+    "modules": [
+      "trql/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "trql/query@1",
+      "validate/schema@1"
+    ],
+    "why": "trql/query@1 checks a question only by asking it of ClickHouse, which costs a place and rows."
+  }
+}

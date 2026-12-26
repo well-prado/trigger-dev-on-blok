@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/cancel-deployment",
+  "description": "Stops a deployment that is being made.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/:projectId/deployments/:deploymentShortCode/cancel",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-project-id"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/project-deployment",
+        "params": {
+          "projectId": "${access.rows.0.id}",
+          "code": "${request.params.deploymentShortCode}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${place.rows.0} == null",
+      "message": "Deployment not found"
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/manage-deployment",
+        "params": {
+          "environmentId": "${place.rows.0.environmentId}",
+          "code": "${request.params.deploymentShortCode}",
+          "action": "cancel",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${done.rows.0.said}",
+      "type": "success"
+    }
+  }
+}

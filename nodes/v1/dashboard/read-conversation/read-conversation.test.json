@@ -1,0 +1,115 @@
+{
+  "node": "dashboard/read-conversation@1",
+  "cases": [
+    {
+      "name": "a chat starts with no message, as a preload",
+      "input": {
+        "form": {
+          "intent": "start",
+          "agentSlug": "a",
+          "chatId": "c1",
+          "clientData": "{\"user\":1}",
+          "tags": "x, y",
+          "maxDuration": "60",
+          "version": ""
+        }
+      },
+      "expect": {
+        "output": {
+          "chatId": "c1",
+          "title": "New conversation",
+          "clientData": "{\"user\":1}",
+          "triggerConfig": {
+            "basePayload": {
+              "messages": [],
+              "trigger": "preload",
+              "chatId": "c1",
+              "metadata": {
+                "user": 1
+              }
+            },
+            "tags": [
+              "chat:c1",
+              "playground:true",
+              "x",
+              "y"
+            ],
+            "maxDuration": 60
+          }
+        }
+      }
+    },
+    {
+      "name": "half-typed client data is left out",
+      "input": {
+        "form": {
+          "intent": "start",
+          "agentSlug": "a",
+          "chatId": "c1",
+          "clientData": "{\"us"
+        }
+      },
+      "expect": {
+        "output": {
+          "clientData": null
+        }
+      }
+    },
+    {
+      "name": "a chat is named after what the person said first",
+      "input": {
+        "form": {
+          "intent": "save",
+          "agentSlug": "a",
+          "chatId": "c1",
+          "messages": "[{\"role\":\"assistant\",\"parts\":[]},{\"role\":\"user\",\"parts\":[{\"type\":\"text\",\"text\":\"0123456789012345678901234567890123456789012345678901234567890\"}]}]"
+        }
+      },
+      "expect": {
+        "output": {
+          "title": "012345678901234567890123456789012345678901234567890123456789..."
+        }
+      }
+    },
+    {
+      "name": "messages that are not JSON",
+      "input": {
+        "form": {
+          "intent": "save",
+          "agentSlug": "a",
+          "chatId": "c1",
+          "messages": "["
+        }
+      },
+      "expect": {
+        "error": "invalid_request"
+      }
+    },
+    {
+      "name": "no chat",
+      "input": {
+        "form": {
+          "intent": "start",
+          "agentSlug": "a"
+        }
+      },
+      "expect": {
+        "error": "invalid_request"
+      }
+    },
+    {
+      "name": "no number",
+      "input": {
+        "form": {
+          "intent": "start",
+          "agentSlug": "a",
+          "chatId": "c",
+          "maxAttempts": "-1"
+        }
+      },
+      "expect": {
+        "error": "invalid_request"
+      }
+    }
+  ]
+}

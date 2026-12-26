@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-query-history",
+  "description": "Lists the last questions of an organization for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_query_history",
+      "title": "List Query History",
+      "description": "List the 20 most recent queries run in the organization, newest first, as the Query page's history shows them: title, who ran it and when, scope, time range and the TRQL text. Use the query tool to run one again.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/question-history",
+        "params": {
+          "environmentId": "${access.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "queries": "${found.rows.0.history}"
+  }
+}

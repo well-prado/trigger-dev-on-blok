@@ -1,0 +1,105 @@
+{
+  "id": "tokens/sign-public@1",
+  "description": "Makes a public token for an environment, which opens only its scopes, or says why not.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "environmentId",
+      "scopes",
+      "within"
+    ],
+    "properties": {
+      "environmentId": {
+        "type": "string"
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "expirationTime": {
+        "type": [
+          "string",
+          "number",
+          "null"
+        ],
+        "description": "A time from now (2h) or a unix time in seconds; 15 minutes when absent."
+      },
+      "oneTimeUse": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "realtime": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "skipColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "within": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "The scopes of who asks; a token never opens more."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "body"
+    ],
+    "properties": {
+      "status": {
+        "type": "integer"
+      },
+      "body": {
+        "type": "object",
+        "description": "The token, or the refused scopes."
+      }
+    }
+  },
+  "errors": [
+    "invalid_expiration",
+    "not_found"
+  ],
+  "errorMeanings": {
+    "invalid_expiration": "The token cannot end then: not a time, in the past or more than 30 days away.",
+    "not_found": "The environment is not there."
+  },
+  "effects": [
+    "db.read"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "tokens/sign@1",
+      "jwt/sign@1"
+    ],
+    "why": "It reads the times and scopes the way the original's API does, and names each scope it refuses."
+  },
+  "properties": [
+    {
+      "name": "only a good answer has a token",
+      "holds": "output.status == 200 || output.status == 403"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/draw-schedule",
+  "description": "Draws another month or day of a schedule's calendar.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/schedules/:scheduleParam/calendar",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/schedule",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.scheduleParam}",
+          "task": null,
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "if": "${shown.rows.0} != null",
+      "name": "drawn",
+      "node": "dashboard/show-schedule@1",
+      "inputs": {
+        "schedule": "${shown.rows.0.schedule}",
+        "query": "${request.query}"
+      }
+    }
+  ],
+  "result": {
+    "calendar": "${drawn.calendar}",
+    "calendarKey": "${drawn.calendarKey}",
+    "at": "${request.query.at}"
+  }
+}

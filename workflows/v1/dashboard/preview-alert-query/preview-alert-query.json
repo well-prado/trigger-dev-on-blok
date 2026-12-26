@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/preview-alert-query",
+  "description": "Shows what an alert on a query would see now.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/alerts/preview-query",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "body": {
+        "type": "object"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "too_many": 429,
+        "upstream_unavailable": 503
+      },
+      "errorBody": {
+        "body": {
+          "error": "${message}"
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Alerts ask their questions only in ClickHouse."
+    },
+    {
+      "name": "place",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "dashboard/take-question-slot",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "lane": "user",
+          "most": 3,
+          "scope": "environment"
+        }
+      }
+    },
+    {
+      "fail": "too_many",
+      "if": "${place.rows.0.slot} == null",
+      "message": "You've exceeded your query concurrency of 3 for this project. Please try again later."
+    },
+    {
+      "name": "seen",
+      "node": "dashboard/preview-alert-query@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "asked": "${request.body}",
+        "environment": "${place.rows.0.environment}"
+      },
+      "onError": [
+        {
+          "name": "dropped",
+          "node": "db/touch@1",
+          "inputs": {
+            "query": "query/give-slot",
+            "params": {
+              "slot": "${place.rows.0.slot}"
+            }
+          }
+        },
+        {
+          "fail": "upstream_unavailable",
+          "message": "${error.message}"
+        }
+      ]
+    },
+    {
+      "name": "given",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "query/give-slot",
+        "params": {
+          "slot": "${place.rows.0.slot}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${seen.status}",
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${seen.answer}"
+    }
+  }
+}

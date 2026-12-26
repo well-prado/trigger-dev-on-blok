@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/get-metadata",
+  "description": "Reads the metadata of a run, as its text.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/metadata",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "run-read"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/get-metadata",
+        "params": {
+          "id": "${request.params.runId}",
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${run.rows.0} == null",
+      "message": "Run not found"
+    }
+  ],
+  "result": "${run.rows.0}"
+}

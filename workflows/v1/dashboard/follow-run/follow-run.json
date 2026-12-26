@@ -1,0 +1,49 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/follow-run",
+  "description": "Tells the page of a run that the run or its trace changed.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/:runParam/stream",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "live": {
+        "on": [
+          "run:${request.params.runParam}"
+        ],
+        "every": "1s"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "now",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/run-changes",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.runParam}",
+          "seen": "${request.live.cursor}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${now.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": {
+    "events": "${now.rows.0.events}",
+    "done": "${now.rows.0.ended}"
+  }
+}

@@ -1,0 +1,261 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-webhook",
+  "description": "Turns an address on or off, sets, makes, hides or forgets its secret, or ends a wait for an event.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/webhooks/endpoints/:endpointParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 400,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "decrypt_failed": 500,
+        "key_unknown": 500,
+        "random_unavailable": 503,
+        "too_large": 413
+      },
+      "errorBody": {
+        "body": {
+          "success": false,
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400
+          }
+        }
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "cancel-waiter",
+              "disable-endpoint",
+              "enable-endpoint",
+              "generate-secret",
+              "clear-secret",
+              "hide-captured-secret",
+              "generate-verify-token",
+              "set-secret"
+            ]
+          },
+          "waiterId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "secret": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 5000
+          },
+          "previousSecretTtlSeconds": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{0,6}$"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/webhook-to-change",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.endpointParam}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Endpoint not found"
+    },
+    {
+      "name": "ended",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/cancel-webhook-waiter",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "endpointId": "${found.rows.0.id}",
+          "waiterId": "${request.body.waiterId}"
+        }
+      },
+      "if": "${request.body.intent} == 'cancel-waiter'"
+    },
+    {
+      "fail": "refused",
+      "if": "${request.body.intent} == 'cancel-waiter' && ${ended.rows.0.cancelled} == null",
+      "message": "Waiter not found"
+    },
+    {
+      "fail": "refused",
+      "if": "${request.body.intent} == 'cancel-waiter' && ${ended.rows.0.cancelled} == 'false'",
+      "message": "Too late: a delivery already resumed this waiter"
+    },
+    {
+      "name": "turned",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/turn-webhook",
+        "params": {
+          "id": "${found.rows.0.id}",
+          "intent": "${request.body.intent}"
+        }
+      },
+      "if": "${request.body.intent} == 'disable-endpoint' || ${request.body.intent} == 'enable-endpoint'"
+    },
+    {
+      "fail": "refused",
+      "if": "${request.body.intent} == 'generate-secret' && ${found.rows.0.scheme} == 'asymmetric'",
+      "message": "Cannot generate a secret for an asymmetric endpoint; set its public key instead."
+    },
+    {
+      "fail": "refused",
+      "if": "${request.body.intent} == 'generate-verify-token' && ${found.rows.0.provesItself} == false",
+      "message": "This endpoint's source does not verify its URL with a GET request."
+    },
+    {
+      "name": "trimmed",
+      "node": "text/normalize@1",
+      "inputs": {
+        "text": "${request.body.secret}"
+      },
+      "if": "${request.body.intent} == 'set-secret' && ${request.body.secret} != null"
+    },
+    {
+      "fail": "refused",
+      "if": "${request.body.intent} == 'set-secret' && (${trimmed.text} == null || ${trimmed.text} == '')",
+      "message": "A signing secret is required"
+    },
+    {
+      "name": "set",
+      "node": "workflows/dashboard/keep-webhook-secret@1",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "endpointId": "${found.rows.0.id}",
+        "secret": "${trimmed.text}",
+        "previousSeconds": "${request.body.previousSecretTtlSeconds}"
+      },
+      "if": "${request.body.intent} == 'set-secret' && ${trimmed.text} != null"
+    },
+    {
+      "name": "secret",
+      "node": "crypto/random@1",
+      "inputs": {
+        "bytes": 32,
+        "encoding": "hex"
+      },
+      "if": "${request.body.intent} == 'generate-secret'"
+    },
+    {
+      "name": "made",
+      "node": "workflows/dashboard/keep-webhook-secret@1",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "endpointId": "${found.rows.0.id}",
+        "secret": "whsec_${secret.value}",
+        "previousSeconds": "${request.body.previousSecretTtlSeconds}"
+      },
+      "if": "${request.body.intent} == 'generate-secret'"
+    },
+    {
+      "name": "token",
+      "node": "crypto/random@1",
+      "inputs": {
+        "bytes": 24,
+        "encoding": "hex"
+      },
+      "if": "${request.body.intent} == 'generate-verify-token'"
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "inputs": {
+        "plaintext": "whvt_${token.value}",
+        "aad": "webhook-token/${found.rows.0.id}"
+      },
+      "connect": {
+        "key": "token-key"
+      },
+      "if": "${request.body.intent} == 'generate-verify-token'"
+    },
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-webhook-secret",
+        "params": {
+          "id": "${found.rows.0.id}",
+          "intent": "${request.body.intent}",
+          "sealed": "${sealed.ciphertext}"
+        }
+      },
+      "if": "${request.body.intent} == 'generate-verify-token'"
+    },
+    {
+      "name": "forgotten",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-webhook-secret",
+        "params": {
+          "id": "${found.rows.0.id}",
+          "intent": "${request.body.intent}",
+          "sealed": null
+        }
+      },
+      "if": "${request.body.intent} == 'clear-secret' || ${request.body.intent} == 'hide-captured-secret'"
+    },
+    {
+      "name": "shown",
+      "node": "data/map@1",
+      "inputs": {
+        "value": {
+          "generatedSecret": "whsec_${secret.value}",
+          "previousSecretExpiresAt": "${made.previousSecretExpiresAt}"
+        }
+      },
+      "if": "${request.body.intent} == 'generate-secret'"
+    },
+    {
+      "name": "shownToken",
+      "node": "data/map@1",
+      "inputs": {
+        "value": {
+          "generatedVerifyToken": "whvt_${token.value}"
+        }
+      },
+      "if": "${request.body.intent} == 'generate-verify-token'"
+    }
+  ],
+  "result": {
+    "success": true,
+    "toast": "${turned.rows.0.toast}",
+    "generatedSecret": "${shown.value.generatedSecret}",
+    "previousSecretExpiresAt": "${shown.value.previousSecretExpiresAt}",
+    "generatedVerifyToken": "${shownToken.value.generatedVerifyToken}"
+  }
+}

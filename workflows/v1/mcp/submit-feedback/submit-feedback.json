@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/submit-feedback",
+  "description": "Keeps what an agent says of the MCP server.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "submit_feedback",
+      "title": "Submit Feedback",
+      "description": "Report a problem with this MCP server, SDK, or documentation. Use this when a tool returned a confusing error, the docs disagreed with the actual behaviour, a capability you needed was missing, or you had to work around something to finish the user's task. Describe what you were trying to do, what happened, and what you expected instead, in your own words. Never include secrets, credentials, environment variables, tokens or the user's own data - summarise and redact instead of pasting raw output. Tell the user what you reported. Do not call this more than once for the same problem.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-person-read-organizations"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_params",
+      "if": "${request.body.message} == null",
+      "message": "Pass message. Nothing was sent."
+    },
+    {
+      "name": "read",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "message": "${request.body.message}",
+          "type": "${request.body.type}",
+          "toolName": "${request.body.toolName}",
+          "projectRef": "${request.body.projectRef}"
+        },
+        "as": {
+          "message": "message",
+          "type": "type",
+          "toolName": "toolName",
+          "projectRef": "projectRef"
+        },
+        "known": {
+          "type": [
+            "missing_capability",
+            "confusing_error",
+            "docs_discrepancy",
+            "workaround",
+            "other"
+          ]
+        }
+      }
+    },
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/keep-feedback",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${read.query.projectRef}",
+          "type": "${read.query.type}",
+          "tool": "${read.query.toolName}",
+          "message": "${read.query.message}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_params",
+      "if": "${kept.rowsAffected} == 0",
+      "message": "message has at most 4000 characters. Nothing was sent."
+    }
+  ],
+  "result": {
+    "message": "Thanks, your feedback was kept for those who run this server. Tell the user you reported it, and carry on with the task."
+  }
+}

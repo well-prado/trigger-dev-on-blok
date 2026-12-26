@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/promote-deployment",
+  "description": "Makes a newer deployment current, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "promote_deployment",
+      "title": "Promote Deployment",
+      "description": "Make a newer deployed version the current deployment of an environment, like Promote on the Deployments page. New runs use it from then on. Identify it by its short code from list_deploys; for preview pass the branch.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-deployments"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/deployment-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "shortCode": "${request.body.shortCode}",
+          "action": "promote"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "promote_deployment",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "shortCode": "${request.body.shortCode}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/manage-deployment",
+        "params": {
+          "environmentId": "${access.id}",
+          "code": "${approved.arguments.shortCode}",
+          "action": "promote",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}; nothing changed."
+    }
+  ],
+  "result": {
+    "message": "${done.rows.0.said}"
+  }
+}

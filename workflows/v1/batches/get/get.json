@@ -1,0 +1,64 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "batches/get",
+  "description": "A batch and its runs.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v2/batches/:batchId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "batch-read"
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_json": 500
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "batches/get",
+        "params": {
+          "id": "${request.params.batchId}",
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "batch",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.batch}"
+      }
+    }
+  ],
+  "result": "${batch.value}"
+}

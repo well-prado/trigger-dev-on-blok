@@ -1,0 +1,86 @@
+{
+  "node": "env-vars/show@1",
+  "cases": [
+    {
+      "name": "a secret stays hidden and the others keep their values",
+      "input": {
+        "variables": [
+          {
+            "name": "A",
+            "sealed": "x",
+            "isSecret": false,
+            "inRuns": true,
+            "inBuilds": true
+          },
+          {
+            "name": "S",
+            "sealed": "x",
+            "isSecret": true,
+            "inRuns": true,
+            "inBuilds": true
+          },
+          {
+            "name": "B",
+            "sealed": "x",
+            "isSecret": false,
+            "inRuns": true,
+            "inBuilds": false
+          }
+        ],
+        "opened": [
+          {
+            "plaintext": "1"
+          },
+          {
+            "plaintext": "2"
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "variables": [
+            {
+              "name": "A",
+              "value": "1",
+              "isSecret": false,
+              "availability": {
+                "runs": true,
+                "builds": true
+              }
+            },
+            {
+              "name": "S",
+              "value": "<redacted>",
+              "isSecret": true,
+              "availability": {
+                "runs": true,
+                "builds": true
+              }
+            },
+            {
+              "name": "B",
+              "value": "2",
+              "isSecret": false,
+              "availability": {
+                "runs": true,
+                "builds": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no variables",
+      "input": {
+        "variables": [],
+        "opened": []
+      },
+      "expect": {
+        "output": {
+          "variables": []
+        }
+      }
+    }
+  ]
+}

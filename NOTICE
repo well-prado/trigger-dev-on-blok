@@ -1,0 +1,29 @@
+trigger-dev-on-blok
+
+The dashboard (client/src/dashboard) is adapted from the web app of Trigger.dev 4.9.10
+(https://github.com/triggerdotdev/trigger.dev, commit 4481d90), licensed under the Apache License,
+Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Every file taken from it says so in its
+first line, with the path it had there. What changed: client/convert/convert.ts keeps only the
+browser's part of each route and turns Remix into Inertia, and the files with no such line are ours.
+
+The nodes in nodes/v1/dashboard whose first lines say so follow server code of the same version: explain-wait,
+change-preferences, describe-tables, read-run-form, show-test, show-schedule/calendar.mjs, variables/original.mjs and write-trace.
+
+templates/prompts holds what the original tells a language model, changed where ours asks for an answer of a given shape and not
+for tools.
+
+nodes/v1/webhooks/lib holds the original's own code that checks how a provider signs, reads filters and session
+keys, and writes the setup guide, unchanged but for its imports; its first lines say where each file comes from.
+
+nodes/v1/webhook-samples/lib/samples.json holds the original's samples of what providers send. Most of them are the Hookdeck
+webhook-samples (https://github.com/hookdeck/webhook-samples), licensed under the MIT License.
+
+nodes/v1/llm/lib holds the original's own prices and catalog of language models, and its code that reads a call to one from
+a span.
+
+nodes/v1/monitoring-alerts/lib holds the original's own code that says what an alert may watch, checks one that is
+wanted and evaluates it, and nodes/v1/alerts/word/raised.mjs the words it is told in; their first lines say where
+each comes from and what changed.
+
+Trigger.dev is a trademark of its owners. This project is not made or endorsed by them, and does not
+use their logo or name as its own.

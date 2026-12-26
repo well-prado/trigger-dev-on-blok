@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "traces/get-span",
+  "description": "Reads one span of a run with the runs it started.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/spans/:spanId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "run-read"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "traces/span",
+        "params": {
+          "id": "${request.params.runId}",
+          "environmentId": "${auth.subject}",
+          "spanId": "${request.params.spanId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "shown",
+      "node": "traces/show-span@1",
+      "inputs": {
+        "runId": "${request.params.runId}",
+        "spanId": "${request.params.spanId}",
+        "scopes": "${auth.scopes}",
+        "spans": "${found.rows.0.spans}",
+        "started": "${found.rows.0.started}"
+      }
+    }
+  ],
+  "result": "${shown.span}"
+}

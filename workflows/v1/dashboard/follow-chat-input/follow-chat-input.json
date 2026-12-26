@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/follow-chat-input",
+  "description": "Shows what is sent to a chat's run, as it is sent.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/:runParam/realtime/v1/streams/:runId/input/:streamId",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "live": {
+        "on": [
+          "stream:${request.params.runParam}/$trigger.input:${request.params.streamId}"
+        ],
+        "timeout": "1h",
+        "cutUnlessDone": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "followed",
+      "node": "db/touch@1",
+      "if": "${request.live.look} == 1",
+      "inputs": {
+        "query": "realtime/follow",
+        "params": {
+          "channel": "stream:${request.params.runParam}/$trigger.input:${request.params.streamId}"
+        }
+      }
+    },
+    {
+      "name": "seen",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "streams/look",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "runId": "${request.params.runParam}",
+          "name": "$trigger.input:${request.params.streamId}",
+          "lastSeen": "${request.live.cursor}",
+          "wait": "${request.headers.timeout-seconds}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${seen.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": "${seen.rows.0.answer}"
+}

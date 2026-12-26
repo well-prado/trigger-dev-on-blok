@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/save-theme",
+  "description": "Keeps the theme and the contrast a person chose.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/preferences/theme",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_preference": 400
+      },
+      "body": {
+        "type": "object"
+      },
+      "aliases": [
+        {
+          "path": "/resources/preferences/chat-open-mode"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "kept",
+      "node": "dashboard/change-preferences@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "part": "settings",
+        "change": "${request.body}"
+      }
+    }
+  ],
+  "result": {
+    "success": "${kept.success}"
+  }
+}

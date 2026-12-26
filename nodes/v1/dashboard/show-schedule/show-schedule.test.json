@@ -1,0 +1,62 @@
+{
+  "node": "dashboard/show-schedule@1",
+  "now": "2026-06-01T00:00:00Z",
+  "cases": [
+    {
+      "name": "its next run and its month",
+      "input": {
+        "schedule": {
+          "id": "sched_1",
+          "cron": "0 9 * * *",
+          "timezone": "UTC",
+          "deduplicationKey": "k",
+          "windowSeconds": null,
+          "windowPercent": null,
+          "environmentId": "dev",
+          "changedAt": 0,
+          "active": true
+        },
+        "query": {
+          "view": "month",
+          "other": "x"
+        }
+      },
+      "expect": {
+        "output": {
+          "schedule": {
+            "nextRuns": [
+              {
+                "nominalAt": "2026-06-01T09:00:00.000Z"
+              }
+            ]
+          },
+          "calendarKey": "view=month"
+        }
+      }
+    },
+    {
+      "name": "one that is off runs at no time",
+      "input": {
+        "schedule": {
+          "id": "sched_1",
+          "cron": "0 9 * * *",
+          "timezone": "UTC",
+          "deduplicationKey": "k",
+          "windowSeconds": null,
+          "windowPercent": null,
+          "environmentId": "dev",
+          "changedAt": 0,
+          "active": false
+        }
+      },
+      "expect": {
+        "output": {
+          "schedule": {
+            "nextRuns": []
+          },
+          "calendarKey": ""
+        }
+      }
+    }
+  ]
+}

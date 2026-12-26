@@ -1,0 +1,163 @@
+{
+  "id": "runs/apply-metadata@1",
+  "description": "Applies the changes a run makes to its metadata, and to its parent's and root's: set, delete, append, remove, increment and update.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "runId",
+      "runs"
+    ],
+    "properties": {
+      "runId": {
+        "type": "string"
+      },
+      "runs": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "metadata",
+            "metadataType",
+            "parentId",
+            "rootId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "metadata": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "metadataType": {
+              "type": "string"
+            },
+            "parentId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "rootId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "changes": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "metadata": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "operations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object"
+            }
+          },
+          "parentOperations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object"
+            }
+          },
+          "rootOperations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "flushed": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The changes as the worker's text, when there is no `changes`."
+      },
+      "flushedType": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "How that text is written: `application/json`, or `application/super+json` as the SDK sends it."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "metadata",
+      "changed"
+    ],
+    "properties": {
+      "metadata": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "changed": {
+        "type": "string",
+        "description": "JSON: the id and the new metadata of every run that changed."
+      }
+    }
+  },
+  "errors": [
+    "not_found",
+    "metadata_too_large",
+    "invalid_operation"
+  ],
+  "errorMeanings": {
+    "not_found": "The environment has no such run.",
+    "metadata_too_large": "The metadata would be larger than 256 KB."
+  },
+  "uses": {
+    "packages": {
+      "@jsonhero/path": "^1.0.21"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "data/merge@1",
+      "data/map@1"
+    ],
+    "why": "The changes and their paths ($.a.b) are the official SDK's, read by the same library it uses."
+  },
+  "properties": [
+    {
+      "name": "the answer is the run's own metadata",
+      "when": "len(input.runs) == 1",
+      "holds": "len(output.changed) >= 2"
+    }
+  ],
+  "errorInputs": {
+    "invalid_operation": [
+      "changes"
+    ]
+  }
+}

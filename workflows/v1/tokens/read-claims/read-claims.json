@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "tokens/read-claims",
+  "description": "The claims the SDK signs a public token with, for the environment of the key.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/auth/jwt/claims",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "secret-key"
+      },
+      "errors": {
+        "forbidden": 401
+      },
+      "errorBody": {
+        "codes": {
+          "forbidden": {
+            "body": {
+              "error": "This endpoint does not support restricted API keys. Use an API key with full environment access."
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "claims",
+      "node": "data/map@1",
+      "inputs": {
+        "sub": "${auth.subject}",
+        "pub": true
+      }
+    }
+  ],
+  "result": "${claims}"
+}

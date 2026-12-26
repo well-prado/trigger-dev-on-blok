@@ -1,0 +1,70 @@
+{
+  "node": "trql/allow@1",
+  "cases": [
+    {
+      "name": "a secret key",
+      "input": {
+        "scopes": [
+          "admin"
+        ],
+        "query": "SELECT 1"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "every question",
+      "input": {
+        "scopes": [
+          "read:query"
+        ],
+        "query": "SELECT * FROM runs"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "the table it reads",
+      "input": {
+        "scopes": [
+          "read:query:runs"
+        ],
+        "query": "SELECT * FROM runs"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "another table inside",
+      "input": {
+        "scopes": [
+          "read:query:runs"
+        ],
+        "query": "SELECT * FROM runs WHERE task_identifier IN (SELECT task_identifier FROM errors)"
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "no question",
+      "input": {
+        "scopes": [
+          "read:query:runs"
+        ]
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+{
+  "node": "webhooks/sign@1",
+  "now": "2026-01-01T00:00:00Z",
+  "cases": [
+    {
+      "name": "a secret in a header",
+      "input": {
+        "verifier": {
+          "kind": "config",
+          "config": {
+            "scheme": "shared-secret",
+            "placement": "header",
+            "fieldName": "x-token"
+          }
+        },
+        "secret": "s",
+        "body": "{}",
+        "mode": "signed",
+        "url": "http://x/w"
+      },
+      "expect": {
+        "output": {
+          "headers": {
+            "x-token": "s",
+            "x-trigger-test": "1",
+            "content-type": "application/json"
+          },
+          "rawBody": "e30=",
+          "problem": null,
+          "isNotSignable": false
+        }
+      }
+    },
+    {
+      "name": "a secret in the query",
+      "input": {
+        "verifier": {
+          "kind": "config",
+          "config": {
+            "scheme": "url-secret",
+            "placement": "query",
+            "paramName": "key"
+          }
+        },
+        "secret": "s&1",
+        "body": "{}",
+        "mode": "signed",
+        "url": "http://x/w"
+      },
+      "expect": {
+        "output": {
+          "query": {
+            "key": "s&1"
+          }
+        }
+      }
+    },
+    {
+      "name": "a wrong secret",
+      "input": {
+        "verifier": {
+          "kind": "config",
+          "config": {
+            "scheme": "shared-secret",
+            "placement": "header",
+            "fieldName": "x-token"
+          }
+        },
+        "secret": "s",
+        "body": "{}",
+        "mode": "tampered",
+        "url": "http://x/w"
+      },
+      "expect": {
+        "output": {
+          "headers": {
+            "x-token": "tampered-1767225600000"
+          }
+        }
+      }
+    },
+    {
+      "name": "no signature",
+      "input": {
+        "verifier": {
+          "kind": "config",
+          "config": {
+            "scheme": "shared-secret",
+            "placement": "header",
+            "fieldName": "x-token"
+          }
+        },
+        "secret": "s",
+        "body": "{}",
+        "headers": {
+          "x-event": "a"
+        },
+        "mode": "unsigned",
+        "url": "http://x/w"
+      },
+      "expect": {
+        "output": {
+          "headers": {
+            "x-event": "a",
+            "x-trigger-test": "1",
+            "content-type": "application/json"
+          }
+        }
+      }
+    },
+    {
+      "name": "an address with no secret",
+      "input": {
+        "verifier": {
+          "kind": "config",
+          "config": {
+            "scheme": "shared-secret",
+            "placement": "header",
+            "fieldName": "x-token"
+          }
+        },
+        "secret": null,
+        "body": "{}",
+        "mode": "signed",
+        "url": "http://x/w"
+      },
+      "expect": {
+        "output": {
+          "headers": {
+            "content-type": "application/json",
+            "x-trigger-test": "1"
+          },
+          "problem": null
+        }
+      }
+    },
+    {
+      "name": "one only its provider can sign for",
+      "input": {
+        "verifier": {
+          "kind": "config",
+          "config": {
+            "scheme": "url-secret",
+            "placement": "path",
+            "paramName": "key"
+          }
+        },
+        "secret": "s",
+        "body": "{}",
+        "mode": "signed",
+        "url": "http://x/w"
+      },
+      "expect": {
+        "output": {
+          "isNotSignable": true
+        }
+      }
+    },
+    {
+      "name": "a verifier written as code",
+      "input": {
+        "verifier": {
+          "kind": "bundle"
+        },
+        "body": "{}",
+        "mode": "unsigned",
+        "url": "http://x/w"
+      },
+      "expect": {
+        "output": {
+          "problem": "Bundle verifiers cannot be sent from the console"
+        }
+      }
+    }
+  ]
+}

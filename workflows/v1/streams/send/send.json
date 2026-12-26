@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "streams/send",
+  "description": "Sends a part to a run, which its task hears or waits for.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/realtime/v1/streams/:runId/input/:name",
+      "maxBodyBytes": 1048576,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "stream-send"
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "sent",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "streams/send",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "runId": "${request.params.runId}",
+          "name": "${request.params.name}",
+          "body": "${request.rawBody}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${sent.rows.0.status}",
+      "headers": {
+        "content-type": "${sent.rows.0.type}",
+        "access-control-allow-origin": "*"
+      },
+      "rawText": "${sent.rows.0.body}"
+    }
+  }
+}

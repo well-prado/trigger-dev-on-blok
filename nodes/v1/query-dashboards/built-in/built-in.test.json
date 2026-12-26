@@ -1,0 +1,24 @@
+{
+  "node": "query-dashboards/built-in@1",
+  "cases": [
+    {
+      "name": "two of them",
+      "input": {
+        "custom": []
+      },
+      "expect": {
+        "output": {
+          "dashboards": [
+            {
+              "key": "overview",
+              "title": "Run metrics"
+            },
+            {
+              "key": "llm"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

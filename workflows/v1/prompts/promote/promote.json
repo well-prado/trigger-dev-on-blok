@@ -1,0 +1,97 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "prompts/promote",
+  "description": "Makes another version of the code the current one.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/prompts/:slug/promote",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-target@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-project-ref",
+            "x-trigger-environment",
+            "x-trigger-branch"
+          ]
+        },
+        "access": "prompt-write"
+      },
+      "errors": {
+        "not_found": 404,
+        "refused": 400
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "changed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "prompts/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "slug": "${request.params.slug}",
+          "what": "promote",
+          "options": "${asked.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${changed.rows.0.missing} != null",
+      "message": "${changed.rows.0.missing}"
+    },
+    {
+      "fail": "refused",
+      "if": "${changed.rows.0.problem} != null",
+      "message": "${changed.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "ok": true
+  }
+}

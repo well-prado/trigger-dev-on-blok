@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-error",
+  "description": "Marks an error as resolved, as ignored for a while, or as open again.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/errors/:fingerprint",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "resolve",
+              "ignore",
+              "unresolve"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-error",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "fingerprint": "${request.params.fingerprint}",
+          "userId": "${auth.subject}",
+          "said": "${request.body}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.found} == false",
+      "message": "Error not found"
+    }
+  ],
+  "result": {
+    "ok": true
+  }
+}

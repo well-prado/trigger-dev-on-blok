@@ -1,0 +1,82 @@
+{
+  "node": "s2/write-ack@1",
+  "cases": [
+    {
+      "name": "to a message of an open request",
+      "input": {
+        "ack": {
+          "start": {
+            "seq_num": 0,
+            "timestamp": 1790000000000
+          },
+          "end": {
+            "seq_num": 300,
+            "timestamp": 1790000000000
+          },
+          "tail": {
+            "seq_num": 300,
+            "timestamp": 1790000000000
+          }
+        },
+        "framed": true
+      },
+      "expect": {
+        "output": {
+          "bytes": "AAoHEIDYwaKMNBIKCKwCEIDYwaKMNBoKCKwCEIDYwaKMNA==",
+          "type": "s2s/proto"
+        }
+      }
+    },
+    {
+      "name": "in protobuf",
+      "input": {
+        "ack": {
+          "start": {
+            "seq_num": 0,
+            "timestamp": 1790000000000
+          },
+          "end": {
+            "seq_num": 300,
+            "timestamp": 1790000000000
+          },
+          "tail": {
+            "seq_num": 300,
+            "timestamp": 1790000000000
+          }
+        },
+        "contentType": "application/protobuf"
+      },
+      "expect": {
+        "output": {
+          "bytes": "CgcQgNjBoow0EgoIrAIQgNjBoow0GgoIrAIQgNjBoow0",
+          "type": "application/protobuf"
+        }
+      }
+    },
+    {
+      "name": "in JSON",
+      "input": {
+        "ack": {
+          "start": {
+            "seq_num": 0,
+            "timestamp": 1790000000000
+          },
+          "end": {
+            "seq_num": 300,
+            "timestamp": 1790000000000
+          },
+          "tail": {
+            "seq_num": 300,
+            "timestamp": 1790000000000
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "bytes": "eyJzdGFydCI6eyJzZXFfbnVtIjowLCJ0aW1lc3RhbXAiOjE3OTAwMDAwMDAwMDB9LCJlbmQiOnsic2VxX251bSI6MzAwLCJ0aW1lc3RhbXAiOjE3OTAwMDAwMDAwMDB9LCJ0YWlsIjp7InNlcV9udW0iOjMwMCwidGltZXN0YW1wIjoxNzkwMDAwMDAwMDAwfX0=",
+          "type": "application/json"
+        }
+      }
+    }
+  ]
+}

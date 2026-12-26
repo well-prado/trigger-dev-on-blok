@@ -1,0 +1,111 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-link",
+  "description": "Signs in with the link of a sign-in e-mail, making the account of a new address.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/magic",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_input": 400,
+        "invalid_pattern": 500
+      },
+      "query": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "rateLimit": {
+        "limit": 20,
+        "per": "1m",
+        "by": "ip"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "hash",
+      "node": "crypto/hash@1",
+      "inputs": {
+        "value": "${request.query.token}"
+      }
+    },
+    {
+      "name": "link",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/spend-link",
+        "params": {
+          "hash": "${hash.hash}"
+        }
+      }
+    },
+    {
+      "name": "person",
+      "node": "people/check-email@1",
+      "inputs": {
+        "email": "${link.rows.0.email}",
+        "allowed": "${env.WHITELISTED_EMAILS}",
+        "admins": "${env.ADMIN_EMAILS}"
+      }
+    },
+    {
+      "name": "opened",
+      "node": "dashboard/sign-in@1",
+      "inputs": {
+        "email": "${link.rows.0.email}",
+        "next": "${request.cookies.login_next}",
+        "admin": "${person.admin}",
+        "allowed": "${person.allowed}"
+      },
+      "connect": {
+        "jwt": "jwt",
+        "totp-key": "token-key"
+      }
+    }
+  ],
+  "result": {
+    "opened": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${opened.goesTo}",
+    "cookies": {
+      "blok_session": {
+        "value": "${opened.session}",
+        "maxAge": 31556952
+      },
+      "login_pending": {
+        "value": "${opened.pending}",
+        "maxAge": 300
+      },
+      "login_error": {
+        "value": "${opened.error}",
+        "maxAge": 60
+      },
+      "login_email": {
+        "value": "none",
+        "maxAge": 0
+      },
+      "last_auth_method": {
+        "value": "email",
+        "maxAge": 31556952
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-alerts",
+  "description": "Lists the alerts of an environment for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_alerts",
+      "title": "List Monitoring Alerts",
+      "description": "List the monitoring alerts of an environment, those that need attention first, optionally by lifecycle or attention.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-alerts"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_enabled",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Monitoring alerts are not enabled for this project"
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "lifecycle": "${request.body.lifecycle}",
+          "attention": "${request.body.attention}"
+        },
+        "as": {
+          "lifecycle": "lifecycle",
+          "attention": "attention"
+        },
+        "known": {
+          "lifecycle": [
+            "active",
+            "completed",
+            "expired",
+            "stopped"
+          ],
+          "attention": [
+            "clear",
+            "needs_attention"
+          ]
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/alerts",
+        "params": {
+          "environmentId": "${access.id}",
+          "lifecycle": "${request.body.lifecycle}",
+          "attention": "${request.body.attention}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "alerts": "${found.rows.0.alerts}"
+  }
+}

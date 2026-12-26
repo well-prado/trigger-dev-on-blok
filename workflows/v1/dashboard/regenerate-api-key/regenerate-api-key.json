@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/regenerate-api-key",
+  "description": "Gives an environment a new root key; the old one ends in a day, or now.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/environments/:environmentId/regenerate-api-key",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-id"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "too_large": 413,
+        "random_unavailable": 503
+      },
+      "body": {
+        "type": "object"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "root",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root-key",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "made",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "${root.rows.0.prefix}"
+        ],
+        "length": 24
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "inputs": {
+        "plaintext": "${made.tokens.0.token}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/replace-root-key",
+        "params": {
+          "environmentId": "${root.rows.0.id}",
+          "hash": "${made.tokens.0.hash}",
+          "sealed": "${sealed.ciphertext}",
+          "atOnce": "${request.body.previousKey}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "ok": true,
+    "toast": {
+      "message": "${done.rows.0.said}",
+      "type": "success"
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "id": "dashboard/show-transcript@1",
+  "description": "Gives each saved message of a chat its place in time, for the page of a session.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "transcript",
+      "start",
+      "total"
+    ],
+    "properties": {
+      "transcript": {
+        "type": "object",
+        "description": "What sessions/read-transcript gives."
+      },
+      "start": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "page"
+    ],
+    "properties": {
+      "page": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "messages"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
+          },
+          "lastOutEventId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "sessions/read-transcript@1"
+    ],
+    "why": "data/map@1 cannot number the items of a list."
+  },
+  "properties": [
+    {
+      "name": "no message is lost",
+      "holds": "len(output.page.messages) == len(input.transcript.messages)"
+    }
+  ]
+}

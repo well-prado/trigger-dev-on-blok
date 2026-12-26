@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "prompts/list-versions",
+  "description": "The last versions of a prompt, newest first.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/prompts/:slug/versions",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-target@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-project-ref",
+            "x-trigger-environment",
+            "x-trigger-branch"
+          ]
+        },
+        "access": "prompt-read"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "prompts/versions",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "slug": "${request.params.slug}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": {
+    "data": "${found.rows.0.versions}"
+  }
+}

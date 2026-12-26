@@ -1,0 +1,107 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/add-run-tags",
+  "description": "Adds tags to a run for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "add_run_tags",
+      "title": "Add Run Tags",
+      "description": "Add tags to a run. A run can have up to 10 tags of up to 128 characters.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-run-write-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.runId}",
+        "prefix": "run_"
+      }
+    },
+    {
+      "name": "known",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/exists",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${known.rows.0} == null",
+      "message": "Run not found. Nothing changed."
+    },
+    {
+      "name": "text",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body.tags}"
+      }
+    },
+    {
+      "fail": "invalid_params",
+      "if": "${text.text} == '[]'",
+      "message": "Pass at least one tag. Nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "add_run_tags",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "about": {
+          "runId": "${wanted.id}"
+        },
+        "arguments": {
+          "tags": "${request.body.tags}"
+        }
+      }
+    },
+    {
+      "name": "saved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/add-tags",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}",
+          "tags": "${text.text}"
+        }
+      }
+    },
+    {
+      "fail": "too_many_tags",
+      "if": "${saved.rows.0.total} > 10",
+      "message": "Runs can only have 10 tags, you're trying to set ${saved.rows.0.total}."
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "message": "${saved.rows.0.message}"
+  }
+}

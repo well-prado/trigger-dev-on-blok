@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/take-records",
+  "description": "Keeps one message of records that a task sends in a request it holds open, and confirms it.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "read",
+      "node": "s2/read-append@1",
+      "inputs": {
+        "frame": "${request.body.frame}"
+      }
+    },
+    {
+      "name": "written",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sessions/write-records",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "stream": "${request.params.stream}",
+          "format": "${read.format}",
+          "records": "${read.records}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${written.rows.0} == null",
+      "message": "stream not found"
+    },
+    {
+      "name": "told",
+      "node": "s2/write-ack@1",
+      "inputs": {
+        "ack": "${written.rows.0.ack}",
+        "framed": true
+      }
+    }
+  ],
+  "result": {
+    "frame": "${told.bytes}"
+  }
+}

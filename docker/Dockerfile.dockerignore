@@ -1,0 +1,10 @@
+.git
+**/node_modules
+.blok/*.secret.json
+.blok/*.sqlite*
+.blok/mail-outbox
+.env
+bench
+contract
+official
+verify

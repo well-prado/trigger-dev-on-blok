@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-bulk-action",
+  "description": "One bulk action, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_bulk_action",
+      "title": "Get Bulk Action",
+      "description": "Get a bulk action: its type, status, run counts, the filter or run IDs it selected, and when it was created and completed. The ID starts with bulk_",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.bulkActionId}",
+        "prefix": "bulk_"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "bulk-actions/get",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Bulk action not found"
+    }
+  ],
+  "result": "${found.rows.0.shown}"
+}

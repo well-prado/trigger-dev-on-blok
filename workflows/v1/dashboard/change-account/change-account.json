@@ -1,0 +1,103 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-account",
+  "description": "Changes the look of the dashboard, the name of a person, their address, which a link must confirm, or the news they get.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/account",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_preference": 400,
+        "random_unavailable": 503,
+        "invalid_input": 422,
+        "mail_not_configured": 503,
+        "missing_param": 500,
+        "invalid_pattern": 500
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "post",
+      "node": "mail/ready@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
+      "name": "link",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_ecc_"
+        ],
+        "length": 40
+      }
+    },
+    {
+      "if": "${request.body.action} == \"update-theme\" || ${request.body.action} == \"update-contrast\" || ${request.body.action} == \"update-icon-contrast\" || ${request.body.action} == \"update-underline-links\" || ${request.body.action} == \"update-system-theme\"",
+      "name": "look",
+      "node": "dashboard/change-preferences@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "part": "settings",
+        "change": "${request.body}"
+      }
+    },
+    {
+      "name": "person",
+      "node": "people/check-email@1",
+      "inputs": {
+        "email": "${request.body.email}",
+        "allowed": "${env.WHITELISTED_EMAILS}",
+        "admins": "${env.ADMIN_EMAILS}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-account",
+        "params": {
+          "userId": "${auth.subject}",
+          "said": "${request.body}",
+          "hash": "${link.tokens.0.hash}",
+          "permitted": "${person.allowed}",
+          "mail": "${post.ready}"
+        }
+      }
+    },
+    {
+      "if": "${done.rows.0.to} != null",
+      "name": "mail",
+      "node": "workflows/dashboard/deliver-email-change@1",
+      "inputs": {
+        "to": "${done.rows.0.to}",
+        "token": "${link.tokens.0.token}"
+      }
+    }
+  ],
+  "result": {
+    "success": "${done.rows.0.success}",
+    "error": "${done.rows.0.error}"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "tokens/read-public@1",
+  "description": "What a public token, already checked by the route, asks beyond its scopes: to be used once, and to hide columns of a run.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "authorization"
+    ],
+    "properties": {
+      "authorization": {
+        "type": "string"
+      },
+      "skipColumns": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The columns the caller asks to leave out."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "onceKey",
+      "skipColumns"
+    ],
+    "properties": {
+      "onceKey": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "A key of this token alone, when it is for one use."
+      },
+      "skipColumns": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The token's own columns to hide, else the caller's."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "jwt/verify@1"
+    ],
+    "why": "The route has checked the token; this only reads two of its claims, which `auth` does not carry."
+  }
+}

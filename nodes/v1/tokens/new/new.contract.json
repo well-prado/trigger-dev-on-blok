@@ -1,0 +1,89 @@
+{
+  "id": "tokens/new@1",
+  "description": "Makes secret random tokens, one for each prefix, in a given alphabet. Answers each with its SHA-256, to store, and a hint that is safe to show.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "prefixes",
+      "length"
+    ],
+    "properties": {
+      "prefixes": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 20,
+        "items": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "description": "One token for each; \"\" for none."
+      },
+      "length": {
+        "type": "integer",
+        "minimum": 4,
+        "maximum": 128,
+        "description": "Random characters after the prefix."
+      },
+      "alphabet": {
+        "type": "string",
+        "enum": [
+          "base62",
+          "lower",
+          "readable"
+        ],
+        "default": "base62",
+        "description": "lower leaves out 0 and l; readable is upper case without 0, 1, I and O."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tokens"
+    ],
+    "properties": {
+      "tokens": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "token",
+            "hash",
+            "hint"
+          ],
+          "properties": {
+            "token": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string",
+              "description": "SHA-256 in hex."
+            },
+            "hint": {
+              "type": "string",
+              "description": "The prefix and the first and last 4 characters."
+            }
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "crypto/random@1",
+      "otp/code@1",
+      "id/uuid@1"
+    ],
+    "why": "The SDK, the CLI and the official dashboard fix these alphabets and lengths (tr_dev_ + 24 base62, tr_pat_ + 40), and crypto/random@1 only writes hex and base64."
+  },
+  "properties": [
+    {
+      "name": "one token for each prefix",
+      "holds": "len(output.tokens) == len(input.prefixes)"
+    }
+  ]
+}

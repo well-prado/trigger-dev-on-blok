@@ -1,0 +1,81 @@
+{
+  "id": "slack/list-conversations@1",
+  "description": "Lists the channels of a workspace that have members, by name, or says why Slack does not show them.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "url"
+    ],
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "Slack's address."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "channels"
+    ],
+    "properties": {
+      "status": {
+        "enum": [
+          "READY",
+          "TOKEN_REVOKED",
+          "TOKEN_EXPIRED",
+          "FAILED_FETCHING_CHANNELS"
+        ]
+      },
+      "channels": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "name",
+            "is_private"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "is_private": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "effects": [
+    "http.read"
+  ],
+  "timeoutMs": 60000,
+  "reuse": {
+    "checked": [
+      "slack/list-channels@1",
+      "http/request@1"
+    ],
+    "why": "The catalog's node gives one page, and says of a token taken back only that Slack refused."
+  },
+  "properties": [
+    {
+      "name": "channels are told only when all went well",
+      "holds": "output.status != \"READY\" => len(output.channels) == 0"
+    }
+  ],
+  "connections": {
+    "slack": {
+      "provider": "slack"
+    }
+  }
+}

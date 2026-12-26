@@ -1,0 +1,152 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/save-schedule",
+  "description": "Makes a schedule, or changes one, from its form.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/schedules/new",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "unknown_environment": 422,
+        "invalid_schedule": 422,
+        "hidden": 404,
+        "unknown_task": 422,
+        "not_scheduled": 422,
+        "archived": 422,
+        "declarative": 422,
+        "elsewhere": 422
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "taskIdentifier",
+          "cron"
+        ],
+        "properties": {
+          "taskIdentifier": {
+            "type": "string"
+          },
+          "cron": {
+            "type": "string"
+          },
+          "environments": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "blank",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/schedule-asked",
+        "params": {
+          "window": "${request.body.window}",
+          "id": "${request.body.friendlyId}",
+          "key": "${request.body.deduplicationKey}"
+        }
+      }
+    },
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/schedule-place",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "wanted": "${request.body.environments}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "unknown_environment",
+      "if": "${place.rows.0} == null",
+      "message": "At least one environment is required"
+    },
+    {
+      "name": "read",
+      "node": "schedules/read-options@1",
+      "inputs": {
+        "task": "${request.body.taskIdentifier}",
+        "cron": "${request.body.cron}",
+        "timezone": "${request.body.timezone}",
+        "window": "${blank.rows.0.window}",
+        "externalId": "${request.body.externalId}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    },
+    {
+      "name": "saved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "schedules/save",
+        "params": {
+          "environmentId": "${place.rows.0.id}",
+          "wanted": "${blank.rows.0.id}",
+          "key": "${blank.rows.0.key}",
+          "createOnly": false,
+          "active": true,
+          "options": "${read.options}"
+        }
+      }
+    },
+    {
+      "fail": "hidden",
+      "if": "${saved.rows.0.problem} == 'hidden'",
+      "message": "Schedule not found"
+    },
+    {
+      "fail": "unknown_task",
+      "if": "${saved.rows.0.problem} == 'unknown_task'",
+      "message": "Task with identifier ${request.body.taskIdentifier} not found in project."
+    },
+    {
+      "fail": "not_scheduled",
+      "if": "${saved.rows.0.problem} == 'not_scheduled'",
+      "message": "Task with identifier ${request.body.taskIdentifier} is not a scheduled task."
+    },
+    {
+      "fail": "archived",
+      "if": "${saved.rows.0.problem} == 'archived'",
+      "message": "Can't add or edit a schedule for an archived branch"
+    },
+    {
+      "fail": "declarative",
+      "if": "${saved.rows.0.problem} == 'declarative'",
+      "message": "Cannot update a declarative schedule"
+    },
+    {
+      "fail": "elsewhere",
+      "if": "${saved.rows.0.problem} == 'elsewhere'",
+      "message": "A schedule with this deduplication key already exists in another environment of this project. Use a different deduplication key."
+    },
+    {
+      "name": "said",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/saved-schedule",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "changed": "${blank.rows.0.id}",
+          "asJson": "${request.body._format}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "ok": true,
+    "message": "${said.rows.0.message}",
+    "toast": "${said.rows.0.toast}",
+    "redirectTo": "${said.rows.0.path}"
+  }
+}

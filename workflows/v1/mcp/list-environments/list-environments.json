@@ -1,0 +1,73 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-environments",
+  "description": "The environments of a project, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_environments",
+      "title": "List Environments",
+      "description": "List a project's environments (prod, staging, preview and your dev environment) with whether each is paused, its current deployment, the preview branch auto-archive policy and whether your dev CLI is connected. Branches are listed by list_branches.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-person-read-environments"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.projectRef}",
+        "prefix": "proj_"
+      }
+    },
+    {
+      "name": "open",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/refusal",
+        "params": {
+          "userId": "${auth.subject}",
+          "caller": "${auth.scopes.0}",
+          "organization": null,
+          "projectRef": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${open.rows.0.refusal} != null",
+      "message": "${open.rows.0.refusal}"
+    },
+    {
+      "name": "envs",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/list",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${envs.rows.0} == null",
+      "message": "Project not found. Call list_projects for those you can use."
+    }
+  ],
+  "result": {
+    "environments": "${envs.rows}"
+  }
+}

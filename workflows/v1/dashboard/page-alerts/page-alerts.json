@@ -1,0 +1,121 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-alerts",
+  "description": "Lists the alerts of an environment, or, without ClickHouse, who is told of failed runs and deployments.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/alerts",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_json": 500,
+        "decrypt_failed": 500,
+        "key_invalid": 500,
+        "key_missing": 500,
+        "key_unknown": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/sealed-alert-channels",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "secrets",
+      "node": "crypto/decrypt@1",
+      "each": "${sealed.rows}",
+      "inputs": {
+        "ciphertext": "${item.secret}",
+        "aad": "alert-channel"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "channels",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/alert-channels",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "ids": "${sealed.rows}",
+          "plaintext": "${secrets}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/monitoring-alerts",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "asked": "${request.query}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/alerts",
+          "store": "${env.ANALYTICS_STORE}"
+        }
+      }
+    },
+    {
+      "name": "list",
+      "node": "dashboard/list-alerts@1",
+      "inputs": {
+        "listed": "${found.rows.0.listed}",
+        "asked": "${request.query}",
+        "since": "${found.rows.0.since}",
+        "otherwise": "${channels.rows.0.shown}"
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/alerts",
+          "asked": "${request.query}",
+          "otherwise": "${found.rows.0.leads}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "alerts": "${list.shown}"
+  },
+  "response": {
+    "page": "Alerts/Index",
+    "redirect": "${first.rows.0.path}"
+  }
+}

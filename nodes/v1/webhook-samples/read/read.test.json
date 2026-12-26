@@ -1,0 +1,39 @@
+{
+  "node": "webhook-samples/read@1",
+  "cases": [
+    {
+      "name": "all of them",
+      "input": {},
+      "expect": {
+        "output": {
+          "kind": "manifest"
+        }
+      }
+    },
+    {
+      "name": "one with headers",
+      "input": {
+        "provider": "github",
+        "eventType": "push"
+      },
+      "expect": {
+        "output": {
+          "kind": "body",
+          "extraHeaders": {
+            "x-github-event": "push"
+          }
+        }
+      }
+    },
+    {
+      "name": "one there is not",
+      "input": {
+        "provider": "github",
+        "eventType": "nope"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    }
+  ]
+}

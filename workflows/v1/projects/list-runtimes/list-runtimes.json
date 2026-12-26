@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects/list-runtimes",
+  "description": "What the production of each project of a person runs on.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/runtimes",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "person"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/list-runtimes",
+        "params": {
+          "userId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${found.rows.0.answer}"
+    }
+  }
+}

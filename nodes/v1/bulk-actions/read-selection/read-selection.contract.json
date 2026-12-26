@@ -1,0 +1,80 @@
+{
+  "id": "bulk-actions/read-selection@1",
+  "description": "Checks which runs an action is for and reads that into what is stored: a filter with fixed dates.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "action"
+    ],
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "cancel",
+          "replay"
+        ]
+      },
+      "runIds": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        }
+      },
+      "filter": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "targetRegion": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "filter"
+    ],
+    "properties": {
+      "filter": {
+        "type": "string",
+        "description": "JSON: runIds, or lists of statuses, tasks, versions, tags, queues, machines and regions, with bulkAction, batch, schedule, isTest, from and to."
+      }
+    }
+  },
+  "errors": [
+    "invalid_body"
+  ],
+  "errorMeanings": {
+    "invalid_body": "No runs are named, or a part of the filter is wrong; the message says which."
+  },
+  "uses": {
+    "modules": [
+      "runs/options@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/filter@1",
+      "validate/schema@1",
+      "runs/read-filters@1"
+    ],
+    "why": "Reads the filter of Trigger.dev's bulk actions, whose names and dates are not those of a list's query string, and fixes its period in time."
+  },
+  "properties": [
+    {
+      "name": "named runs or a filter, never both",
+      "holds": "(input.runIds == null) != (input.filter == null)",
+      "when": "input.runIds != null || input.filter != null"
+    }
+  ]
+}

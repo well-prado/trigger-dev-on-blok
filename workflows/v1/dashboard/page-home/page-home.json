@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-home",
+  "description": "Takes a person to their invites, to the environment they were in, or to making their first project.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/home",
+        "params": {
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${at.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": {
+    "found": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${at.rows.0.path}"
+  }
+}

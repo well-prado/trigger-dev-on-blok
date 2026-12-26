@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-skew-threshold",
+  "description": "Sets or clears the version from which sessions move to the current deployment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/:projectId/deployments/skew-protection-threshold",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-project-id"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "intent",
+          "environmentId"
+        ],
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "set",
+              "clear"
+            ]
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/project-of-environment",
+        "params": {
+          "projectId": "${access.rows.0.id}",
+          "environmentId": "${request.body.environmentId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${place.rows.0} == null",
+      "message": "Environment not found"
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-threshold",
+        "params": {
+          "environmentId": "${place.rows.0.id}",
+          "intent": "${request.body.intent}",
+          "version": "${request.body.version}",
+          "task": "${request.body.task}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${done.rows.0.said}",
+      "type": "success"
+    }
+  }
+}

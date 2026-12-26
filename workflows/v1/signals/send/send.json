@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "signals/send",
+  "description": "Sends a signal to the runs of an environment that listen for its name.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/signals",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "signals-write"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "payload": {}
+        }
+      },
+      "errors": {
+        "too_many_signals": 429,
+        "invalid_input": 400
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "sends",
+      "node": "limit/check@1",
+      "inputs": {
+        "key": "signals:${auth.subject}",
+        "limit": 120,
+        "windowMs": 60000
+      }
+    },
+    {
+      "fail": "too_many_signals",
+      "if": "${sends.allowed} == false",
+      "message": "Too many signal sends in this environment. Signals are for changes of state."
+    },
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "signals/send",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "asked": "${asked.text}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${done.rows.0.status}",
+      "headers": {
+        "content-type": "${done.rows.0.type}"
+      },
+      "rawText": "${done.rows.0.body}"
+    }
+  }
+}

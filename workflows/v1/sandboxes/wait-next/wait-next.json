@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sandboxes/wait-next",
+  "description": "Gives a runner that is done the next run of its deployment and machine, held for a while until there is one.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/warm-start",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-runner@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "header": "x-trigger-deployment-id",
+        "access": "runner"
+      },
+      "live": {
+        "on": [
+          "warm:${request.headers.x-trigger-workload-controller-id}"
+        ],
+        "as": "answer",
+        "timeout": "25s"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "sandboxes/wait-warm",
+        "params": {
+          "name": "${request.headers.x-trigger-workload-controller-id}",
+          "environmentId": "${auth.subject}",
+          "look": "${request.live.look}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.taken}",
+  "response": {
+    "wait": "${found.rows.0.taken} == null",
+    "status": "${found.rows.0.status}"
+  }
+}

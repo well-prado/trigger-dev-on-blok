@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "worker-groups/list",
+  "description": "The groups of supervisors, for whoever runs the server.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/admin/api/v1/workers",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-personal@1",
+        "access": "admin"
+      },
+      "errorBody": {
+        "codes": {
+          "forbidden": {
+            "body": {
+              "error": "You must be an admin to perform this action"
+            }
+          },
+          "unauthorized": {
+            "body": {
+              "error": "Invalid or Missing API key"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "worker-groups/list",
+        "params": {}
+      }
+    }
+  ],
+  "result": {
+    "workerGroups": "${found.rows.0.groups}"
+  }
+}

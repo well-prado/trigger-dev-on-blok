@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/get-snapshot",
+  "description": "Gives an address to get the memory of a chat from.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/sessions/:session/snapshot-url",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "secret-key"
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_input": 500,
+        "unauthorized": 500
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "file",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sessions/snapshot",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "session": "${request.params.session}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${file.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "signed",
+      "node": "files/sign@1",
+      "connect": {
+        "s3": "s3",
+        "key": "token-key"
+      },
+      "inputs": {
+        "key": "${file.rows.0.key}",
+        "method": "GET",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    }
+  ],
+  "result": {
+    "presignedUrl": "${signed.url}"
+  }
+}

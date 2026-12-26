@@ -1,0 +1,125 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/create-schedule",
+  "description": "Makes a schedule for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "create_schedule",
+      "title": "Create Schedule",
+      "description": "Create a schedule that triggers a scheduled task (one defined with schedules.task) on a cron, in this environment only. It is active at once and starts runs on its own until it is deactivated or deleted.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-tasks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/schedule-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "wanted": null,
+          "action": "create",
+          "asked": {
+            "taskId": "${request.body.taskId}",
+            "cron": "${request.body.cron}",
+            "timezone": "${request.body.timezone}",
+            "externalId": "${request.body.externalId}",
+            "window": "${request.body.window}",
+            "deduplicationKey": "${request.body.deduplicationKey}"
+          }
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "read",
+      "node": "schedules/read-options@1",
+      "inputs": {
+        "task": "${plan.rows.0.task}",
+        "cron": "${plan.rows.0.cron}",
+        "timezone": "${plan.rows.0.timezone}",
+        "window": "${plan.rows.0.window}",
+        "externalId": "${plan.rows.0.externalId}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    },
+    {
+      "name": "told",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${read.options}"
+      }
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "create_schedule",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "taskId": "${request.body.taskId}",
+          "cron": "${request.body.cron}",
+          "timezone": "${request.body.timezone}",
+          "externalId": "${request.body.externalId}",
+          "deduplicationKey": "${request.body.deduplicationKey}",
+          "window": "${request.body.window}"
+        },
+        "note": "${plan.rows.0.note}\nIn words: ${told.value.description}"
+      }
+    },
+    {
+      "name": "saved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "schedules/save",
+        "params": {
+          "environmentId": "${access.id}",
+          "wanted": null,
+          "key": "${approved.arguments.deduplicationKey}",
+          "createOnly": true,
+          "active": true,
+          "options": "${read.options}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${saved.rows.0.problem} != null",
+      "message": "The schedule changed meanwhile (${saved.rows.0.problem}); nothing changed. Call the tool again."
+    },
+    {
+      "name": "shown",
+      "node": "schedules/show@1",
+      "inputs": {
+        "schedules": "${saved.rows.0.schedules}"
+      }
+    }
+  ],
+  "result": "${shown.schedules.0}"
+}

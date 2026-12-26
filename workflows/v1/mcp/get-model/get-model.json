@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-model",
+  "description": "Shows an LLM model and its use to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_model",
+      "title": "Get Model",
+      "description": "Get one LLM model: its description, context window, pricing tiers and response-model pattern, plus this environment's usage of it over the last 7 days (calls, cost, tokens, latency and the tasks that called it). Use list_models to find the id.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.modelId}",
+        "prefix": "llm_model_"
+      }
+    },
+    {
+      "name": "known",
+      "node": "llm/get-model@1",
+      "inputs": {
+        "id": "${wanted.id}"
+      }
+    },
+    {
+      "name": "used",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/model-use",
+        "params": {
+          "environmentId": "${access.id}",
+          "model": "${known.model.modelName}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "model": "${known.model}",
+    "usage": "${used.rows.0.metrics}"
+  }
+}

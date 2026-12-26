@@ -1,0 +1,161 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/start-attempt",
+  "description": "Starts the next attempt of a run and gives its worker the payload, the variables and a token for the code.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/dev/runs/:runId/snapshots/:snapshotId/attempts/start",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-runner@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "header": "x-trigger-workload-deployment-id",
+        "access": "runner"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "isWarmStart": {
+            "type": "boolean"
+          }
+        }
+      },
+      "errors": {
+        "not_found": 401,
+        "already_finished": 400,
+        "snapshot_changed": 409,
+        "too_large": 500,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "key_unknown": 500,
+        "decrypt_failed": 500,
+        "invalid_input": 500
+      },
+      "aliases": [
+        {
+          "path": "/engine/v1/worker-actions/runs/:runId/snapshots/:snapshotId/attempts/start"
+        },
+        {
+          "path": "/api/v1/workload-actions/runs/:runId/snapshots/:snapshotId/attempts/start"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "current",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/current",
+        "params": {
+          "id": "${request.params.runId}",
+          "caller": "${auth.subject}",
+          "said": "${request.headers.x-trigger-worker-environment-id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${current.rows.0} == null",
+      "message": "You don't have permissions for this run"
+    },
+    {
+      "fail": "already_finished",
+      "if": "${current.rows.0.executionStatus} == 'FINISHED'",
+      "message": "Run is already finished"
+    },
+    {
+      "fail": "snapshot_changed",
+      "if": "${current.rows.0.snapshotId} != ${request.params.snapshotId}",
+      "message": "Snapshot changed inside startRunAttempt"
+    },
+    {
+      "name": "variables",
+      "node": "workflows/env-vars/collect@1",
+      "inputs": {
+        "environmentId": "${current.rows.0.environmentId}",
+        "projectRef": "${current.rows.0.projectRef}"
+      }
+    },
+    {
+      "name": "token",
+      "node": "tokens/sign@1",
+      "inputs": {
+        "environmentId": "${current.rows.0.environmentId}",
+        "type": "run+jwt",
+        "expiresInSeconds": 3600,
+        "claims": {
+          "token_use": "run",
+          "iss": "urn:trigger:dev-run",
+          "aud": "trigger:api",
+          "sub": "run:${request.params.runId}",
+          "scopes": [
+            "admin"
+          ],
+          "org_id": "${current.rows.0.organizationId}",
+          "project_id": "${current.rows.0.projectId}",
+          "environment_id": "${current.rows.0.environmentId}",
+          "environment_type": "${current.rows.0.environmentType}",
+          "run_id": "${request.params.runId}",
+          "attempt": "${current.rows.0.nextAttempt}",
+          "task_id": "${current.rows.0.task}"
+        }
+      }
+    },
+    {
+      "name": "all",
+      "node": "data/merge@1",
+      "inputs": {
+        "objects": [
+          "${variables.variables}",
+          {
+            "TRIGGER_RUN_TOKEN": "${token.token}",
+            "TRIGGER_JWT": "${token.token}",
+            "TRIGGER_RUN_ID": "${current.rows.0.bareId}",
+            "TRIGGER_MACHINE_PRESET": "${current.rows.0.machine}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "given",
+      "node": "data/omit@1",
+      "inputs": {
+        "value": "${all.value}",
+        "fields": "${current.rows.0.withheld}"
+      }
+    },
+    {
+      "name": "started",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/start-attempt",
+        "params": {
+          "id": "${request.params.runId}",
+          "snapshotId": "${request.params.snapshotId}",
+          "environmentId": "${current.rows.0.environmentId}",
+          "isWarmStart": "${request.body.isWarmStart}"
+        }
+      }
+    },
+    {
+      "fail": "snapshot_changed",
+      "if": "${started.rows.0} == null",
+      "message": "Snapshot changed inside startRunAttempt"
+    }
+  ],
+  "result": {
+    "run": "${started.rows.0.run}",
+    "snapshot": "${started.rows.0.snapshot}",
+    "execution": "${started.rows.0.execution}",
+    "envVars": "${given.value}",
+    "requiresRunToken": "${current.rows.0.development}"
+  }
+}

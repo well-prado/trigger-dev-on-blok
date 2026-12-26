@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/unresolve-error",
+  "description": "Marks a group of errors unresolved again, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "unresolve_error",
+      "title": "Unresolve Error",
+      "description": "Mark a resolved or ignored error group unresolved again, like Unresolve on the Errors page. This removes its resolution or ignore setting.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-errors"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.errorId}",
+        "prefix": "error_"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/error-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "errorId": "${wanted.id}",
+          "task": "${request.body.taskIdentifier}",
+          "action": "unresolved",
+          "asked": {}
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "unresolve_error",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "errorId": "${request.body.errorId}",
+          "taskIdentifier": "${request.body.taskIdentifier}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/change-error",
+        "params": {
+          "environmentId": "${access.id}",
+          "errorId": "${wanted.id}",
+          "task": "${approved.arguments.taskIdentifier}",
+          "state": "unresolved",
+          "userId": "${auth.subject}",
+          "said": {}
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "task": "${done.rows.0.task}",
+    "status": "unresolved"
+  }
+}

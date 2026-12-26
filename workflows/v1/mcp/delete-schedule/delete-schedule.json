@@ -1,0 +1,89 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/delete-schedule",
+  "description": "Deletes a schedule for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "delete_schedule",
+      "title": "Delete Schedule",
+      "description": "Delete an imperative schedule permanently so it triggers no more runs. Runs it already triggered are kept. Declarative schedules (defined in code) are removed by deleting them from code and deploying.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-tasks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.scheduleId}",
+        "prefix": "sched_"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/schedule-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "wanted": "${wanted.id}",
+          "action": "delete",
+          "asked": {}
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "delete_schedule",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "scheduleId": "${request.body.scheduleId}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "schedules/delete",
+        "params": {
+          "environmentId": "${access.id}",
+          "wanted": "${wanted.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${done.rows.0.id}",
+    "deleted": true
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "id": "dashboard/sign-in@1",
+  "description": "Opens the session of the dashboard for a person whose address a sign-in link has proved (`email`), who gives the second factor a sign-in waits for (`pending`, `code`), or who is signed in already and chose another duration (`renew`). It checks no link itself: put the step that does before it. Answers the cookies and where to go, also when it refuses.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "email": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "pending": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The value of the cookie this node gave when it asked for the second factor."
+      },
+      "code": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "An authenticator code or a recovery code."
+      },
+      "renew": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The id of the person signed in, never one a request names."
+      },
+      "next": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The page of this app to open."
+      },
+      "allowed": {
+        "type": [
+          "boolean",
+          "null"
+        ],
+        "description": "Whether the server lets this address in; without it, it does."
+      },
+      "admin": {
+        "type": [
+          "boolean",
+          "null"
+        ],
+        "description": "A new account is an admin of the server."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "goesTo",
+      "userId",
+      "session",
+      "pending",
+      "error"
+    ],
+    "properties": {
+      "goesTo": {
+        "type": "string"
+      },
+      "userId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "session": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "pending": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "error": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "effects": [
+    "db"
+  ],
+  "uses": {
+    "modules": [
+      "auth/lib@1"
+    ]
+  },
+  "connections": {
+    "jwt": {
+      "provider": "jwt",
+      "optional": true
+    },
+    "totp-key": {
+      "provider": "secret",
+      "optional": true
+    }
+  },
+  "reuse": {
+    "checked": [
+      "auth/issue-session@1",
+      "auth/mfa-pending@1",
+      "auth/mfa-verify@1",
+      "jwt/sign@1"
+    ],
+    "why": "The sessions of the auth block last 15 minutes and are renewed by the client; a page signed in by a cookie must last as long as the person chose, and be ended when they change it."
+  },
+  "properties": [
+    {
+      "name": "nobody is signed in without a session of their own",
+      "holds": "output.session == null || output.userId != null"
+    },
+    {
+      "name": "a sign-in either opens or waits, never both",
+      "holds": "output.session == null || output.pending == null"
+    }
+  ]
+}

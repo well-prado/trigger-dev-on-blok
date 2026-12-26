@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/get-run-status",
+  "description": "Says how far a run is.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/:runParam/status",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/run-status",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.runParam}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${run.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": {
+    "isFinished": "${run.rows.0.isFinished}",
+    "startedAt": "${run.rows.0.startedAt}",
+    "completedAt": "${run.rows.0.completedAt}"
+  }
+}

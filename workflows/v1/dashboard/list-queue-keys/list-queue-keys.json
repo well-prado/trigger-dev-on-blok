@@ -1,0 +1,152 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/list-queue-keys",
+  "description": "Lists the concurrency keys of a queue, those with the most waiting first.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/queues/concurrency-keys",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-asked"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "organizationId",
+          "projectId",
+          "environmentId",
+          "queueName"
+        ],
+        "properties": {
+          "organizationId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "queueName": {
+            "type": "string"
+          },
+          "period": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "search": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        }
+      },
+      "errors": {
+        "not_found": 404,
+        "upstream_unavailable": 400
+      },
+      "errorBody": {
+        "body": {
+          "success": false,
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "success": false,
+              "error": "Invalid input"
+            }
+          },
+          "forbidden": {
+            "status": 403,
+            "body": {
+              "success": false,
+              "error": "You don't have permission for this resource"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Not found"
+    },
+    {
+      "name": "window",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/queue-window",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "asked": "${request.body}"
+        }
+      }
+    },
+    {
+      "name": "measured",
+      "node": "dashboard/rank-keys@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "environment": "${window.rows.0.environment}",
+        "queue": "${request.body.queueName}",
+        "from": "${window.rows.0.from}",
+        "to": "${window.rows.0.to}",
+        "search": "${request.body.search}",
+        "page": "${window.rows.0.page}"
+      }
+    },
+    {
+      "fail": "upstream_unavailable",
+      "if": "${measured.keys} == null",
+      "message": "Query failed"
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/queue-keys",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "queue": "${request.body.queueName}",
+          "measured": "${measured.keys}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "success": true,
+    "rows": "${shown.rows.0.rows}",
+    "total": "${measured.total}",
+    "page": "${window.rows.0.page}",
+    "perPage": 25,
+    "loadedAt": "${shown.rows.0.loadedAt}"
+  }
+}

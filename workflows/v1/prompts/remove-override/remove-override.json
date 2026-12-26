@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "prompts/remove-override",
+  "description": "Lets the version of the code count again.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/v1/prompts/:slug/override",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-target@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-project-ref",
+            "x-trigger-environment",
+            "x-trigger-branch"
+          ]
+        },
+        "access": "prompt-write"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "changed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "prompts/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "slug": "${request.params.slug}",
+          "what": "remove",
+          "options": "{}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${changed.rows.0.missing} != null",
+      "message": "${changed.rows.0.missing}"
+    }
+  ],
+  "result": {
+    "ok": true
+  }
+}

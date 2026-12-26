@@ -1,0 +1,90 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/list-events-to-send",
+  "description": "Lists the last events that came to an address, or gives one of them, to be sent again.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/webhooks/endpoints/:endpointParam/replay-source",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "errorBody": {
+        "body": {
+          "kind": "error",
+          "error": "${message}"
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/webhook-to-change",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.endpointParam}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Endpoint not found"
+    },
+    {
+      "name": "one",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/delivery-to-send",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "endpointId": "${found.rows.0.id}",
+          "id": "${request.query.deliveryId}"
+        }
+      },
+      "if": "${request.query.deliveryId} != null"
+    },
+    {
+      "fail": "not_found",
+      "if": "${request.query.deliveryId} != null && ${one.rows.0} == null",
+      "message": "Delivery not found"
+    },
+    {
+      "name": "written",
+      "node": "webhooks/show-event@1",
+      "inputs": {
+        "event": "${one.rows.0.event}",
+        "headers": "${one.rows.0.headers}",
+        "verifier": "${one.rows.0.verifier}"
+      },
+      "if": "${request.query.deliveryId} != null"
+    },
+    {
+      "name": "last",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/deliveries-to-send",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "endpointId": "${found.rows.0.id}",
+          "one": "${request.query.deliveryId}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "kind": "${last.rows.0.kind}",
+    "deliveries": "${last.rows.0.deliveries}",
+    "body": "${written.json}",
+    "headers": "${written.headers}"
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/draft-question",
+  "description": "Has the model write a question in TRQL, and once more when what it wrote is refused.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "known",
+      "node": "dashboard/describe-tables@1",
+      "inputs": {}
+    },
+    {
+      "name": "now",
+      "node": "time/now@1",
+      "inputs": {}
+    },
+    {
+      "name": "brief",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "prompts/write-question.txt",
+        "data": {
+          "tables": "${known.tables}",
+          "current": "${request.body.current}",
+          "now": "${now.iso}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "workflows/dashboard/ask-model@1",
+      "inputs": {
+        "system": "${brief.text}",
+        "messages": [
+          {
+            "role": "user",
+            "content": "${request.body.prompt}"
+          }
+        ],
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "explanation",
+            "query",
+            "period",
+            "from",
+            "to"
+          ],
+          "properties": {
+            "explanation": {
+              "type": "string"
+            },
+            "query": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "period": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "to": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "checked",
+      "node": "dashboard/check-question@1",
+      "inputs": {
+        "answers": [
+          "${first.json}"
+        ]
+      }
+    },
+    {
+      "name": "second",
+      "if": "${checked.problem} != null",
+      "node": "workflows/dashboard/ask-model@1",
+      "inputs": {
+        "system": "${brief.text}",
+        "messages": [
+          {
+            "role": "user",
+            "content": "${request.body.prompt}"
+          },
+          "${first.message}",
+          {
+            "role": "user",
+            "content": "That query is refused: ${checked.problem}\nFix it."
+          }
+        ],
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "explanation",
+            "query",
+            "period",
+            "from",
+            "to"
+          ],
+          "properties": {
+            "explanation": {
+              "type": "string"
+            },
+            "query": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "period": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "to": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "result": {
+    "first": "${first.json}",
+    "second": "${second.json}"
+  }
+}

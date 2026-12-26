@@ -1,0 +1,80 @@
+{
+  "id": "dashboard/rank-queues@1",
+  "description": "Names the queues of an environment where something happened in the last 15 minutes, the busiest first.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "environment"
+    ],
+    "properties": {
+      "environment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "projectId",
+          "organizationId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        }
+      },
+      "sort": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "`queued`: only what waits counts, not what goes on."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "names"
+    ],
+    "properties": {
+      "names": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "description": "Null when there is no answer, or too many to order by."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [
+    "http.read"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "dashboard/measures@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "queues/measure@1",
+      "trql/query@1"
+    ],
+    "why": "Orders every queue of an environment; the others measure one, or need a person's question."
+  }
+}

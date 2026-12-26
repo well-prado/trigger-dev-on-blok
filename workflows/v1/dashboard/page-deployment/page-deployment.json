@@ -1,0 +1,77 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-deployment",
+  "description": "Shows a deployment: what it holds, what changed, its build and its runs.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/deployments/:deploymentParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/deployment",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "asked": "${request.query}",
+          "code": "${request.params.deploymentParam}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${shown.rows.0} == null",
+      "message": "Deployment not found"
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/deployments/${request.params.deploymentParam}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "deploymentsDeploymentParam": "${shown.rows.0.page}"
+  },
+  "response": {
+    "page": "Deployments/Show",
+    "redirect": "${first.rows.0.path}"
+  }
+}

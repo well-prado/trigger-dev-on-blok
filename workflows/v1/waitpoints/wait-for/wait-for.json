@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "waitpoints/wait-for",
+  "description": "A run waits for a token.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/runs/:runId/waitpoints/tokens/:waitpointId/wait",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      },
+      "body": {
+        "type": "object"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "waiting",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "waitpoints/wait-for",
+        "params": {
+          "runId": "${request.params.runId}",
+          "id": "${request.params.waitpointId}",
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${waiting.rows.0} == null",
+      "message": "Waitpoint not found, or the run is not executing"
+    }
+  ],
+  "result": {
+    "success": true
+  }
+}

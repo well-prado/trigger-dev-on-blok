@@ -1,0 +1,49 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects/create",
+  "description": "Creates a project with its development, staging, preview and production environments, each with a secret key.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/orgs/:organization/projects",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "person"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        }
+      },
+      "errors": {
+        "random_unavailable": 503,
+        "not_found": 404,
+        "project_limit": 400,
+        "key_missing": 500,
+        "key_invalid": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "workflows/projects/make@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organization}",
+        "name": "${request.body.name}"
+      }
+    }
+  ],
+  "result": "${made}"
+}

@@ -1,0 +1,123 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "realtime/follow-runs",
+  "description": "The runs that have all of some tags and then their changes, for a client that follows them live.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/realtime/v1/runs",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-follow"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "string"
+          },
+          "skipColumns": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      },
+      "live": {
+        "on": [
+          "runs:${auth.subject}"
+        ],
+        "as": "answer",
+        "timeout": "20s"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "followed",
+      "node": "db/touch@1",
+      "if": "${request.live.look} == 1",
+      "inputs": {
+        "query": "realtime/follow",
+        "params": {
+          "channel": "runs:${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "asked",
+      "node": "tokens/read-public@1",
+      "inputs": {
+        "authorization": "${request.headers.authorization}",
+        "skipColumns": "${request.query.skipColumns}"
+      }
+    },
+    {
+      "name": "feed",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "realtime/runs",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "live": "${request.query.live}",
+          "handle": "${request.query.handle}",
+          "cursor": "${request.query.cursor}",
+          "offset": "${request.query.offset}",
+          "skipColumns": "${asked.skipColumns}",
+          "tags": "${request.query.tags}",
+          "createdAt": "${request.query.createdAt}",
+          "version": "${request.headers.x-trigger-api-version}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "electric-offset": "${feed.rows.0.offset}",
+        "electric-handle": "${feed.rows.0.handle}",
+        "electric-cursor": "${feed.rows.0.cursor}",
+        "electric-schema": "${feed.rows.0.schema}"
+      },
+      "rawText": "${feed.rows.0.body}"
+    }
+  },
+  "response": {
+    "wait": "${request.query.live} == \"true\" && ${feed.rows.0.changes} == 0"
+  }
+}

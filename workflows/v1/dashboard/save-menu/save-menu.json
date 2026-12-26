@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/save-menu",
+  "description": "Keeps how a person arranged the side menu.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/preferences/sidemenu",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_preference": 400
+      },
+      "body": {
+        "type": "object"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "kept",
+      "node": "dashboard/change-preferences@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "part": "menu",
+        "change": "${request.body}"
+      }
+    }
+  ],
+  "result": {
+    "success": "${kept.success}"
+  }
+}

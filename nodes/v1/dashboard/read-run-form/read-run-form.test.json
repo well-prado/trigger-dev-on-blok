@@ -1,0 +1,281 @@
+{
+  "node": "dashboard/read-run-form@1",
+  "cases": [
+    {
+      "name": "a test",
+      "input": {
+        "form": {
+          "payload": "{\"a\":1}",
+          "tags": "x, y",
+          "ttlSeconds": "60",
+          "delaySeconds": "90",
+          "machine": "micro",
+          "version": "latest"
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": {
+            "a": 1
+          },
+          "options": {
+            "tags": [
+              "x",
+              "y"
+            ],
+            "ttl": 60,
+            "delay": "90s",
+            "machine": "micro",
+            "test": true
+          }
+        }
+      }
+    },
+    {
+      "name": "a replay keeps the types of the old payload, its tags and its queue",
+      "input": {
+        "form": {
+          "payload": "{\"a\":2}"
+        },
+        "old": {
+          "task": "t",
+          "payload": "{\"json\":{\"a\":1},\"meta\":{\"values\":{\"d\":[\"Date\"]}}}",
+          "payloadType": "application/super+json",
+          "tags": [
+            "x"
+          ],
+          "queue": "q",
+          "region": null,
+          "isTest": false
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": "{\"json\":{\"a\":2},\"meta\":{\"values\":{\"d\":[\"Date\"]}}}",
+          "options": {
+            "payloadType": "application/super+json",
+            "tags": [
+              "x"
+            ],
+            "queue": {
+              "name": "q"
+            },
+            "test": false
+          }
+        }
+      }
+    },
+    {
+      "name": "a test of a schedule",
+      "input": {
+        "form": {
+          "triggerSource": "SCHEDULED",
+          "timestamp": "2026-01-01T00:00:00Z"
+        }
+      },
+      "expect": {
+        "output": {
+          "options": {
+            "payloadType": "application/super+json"
+          }
+        }
+      }
+    },
+    {
+      "name": "a payload that is no JSON",
+      "input": {
+        "form": {
+          "payload": "{"
+        }
+      },
+      "expect": {
+        "error": "invalid_payload"
+      }
+    },
+    {
+      "name": "metadata that is no JSON",
+      "input": {
+        "form": {
+          "metadata": "{"
+        }
+      },
+      "expect": {
+        "error": "invalid_metadata"
+      }
+    },
+    {
+      "name": "too many tags",
+      "input": {
+        "form": {
+          "tags": "a,b,c,d,e,f,g,h,i,j,k"
+        }
+      },
+      "expect": {
+        "error": "invalid_tags"
+      }
+    },
+    {
+      "name": "a number that is none",
+      "input": {
+        "form": {
+          "ttlSeconds": "-1"
+        }
+      },
+      "expect": {
+        "error": "invalid_number"
+      }
+    },
+    {
+      "name": "a machine that is none",
+      "input": {
+        "form": {
+          "machine": "huge"
+        }
+      },
+      "expect": {
+        "error": "invalid_machine"
+      }
+    },
+    {
+      "name": "the items of a window",
+      "input": {
+        "form": {
+          "payload": "[1]"
+        },
+        "old": {
+          "payload": "{\"items\":[]}",
+          "payloadType": "application/x-trigger-buffer+json",
+          "tags": [],
+          "isTest": false
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": "{\"items\":[{\"data\":\"1\",\"dataType\":\"application/json\"}]}"
+        }
+      }
+    },
+    {
+      "name": "a window with no list",
+      "input": {
+        "form": {
+          "payload": "{}"
+        },
+        "old": {
+          "payload": "{\"items\":[]}",
+          "payloadType": "application/x-trigger-buffer+json",
+          "tags": [],
+          "isTest": false
+        }
+      },
+      "expect": {
+        "error": "not_a_list"
+      }
+    },
+    {
+      "name": "each element of a list is an item to buffer",
+      "input": {
+        "form": {
+          "formAction": "run-buffered",
+          "payload": "[1,{\"a\":2}]",
+          "asArray": "on",
+          "bufferKey": "k",
+          "idempotencyKey": "i",
+          "tags": "x, y",
+          "region": ""
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": null,
+          "batches": [
+            [
+              {
+                "payload": 1,
+                "options": {
+                  "test": true,
+                  "bufferKey": "k",
+                  "tags": [
+                    "x",
+                    "y"
+                  ],
+                  "idempotencyKey": "i-0"
+                }
+              },
+              {
+                "payload": {
+                  "a": 2
+                },
+                "options": {
+                  "idempotencyKey": "i-1"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "a list can be one item",
+      "input": {
+        "form": {
+          "formAction": "run-buffered",
+          "payload": "[1,2]",
+          "idempotencyKey": "i"
+        }
+      },
+      "expect": {
+        "output": {
+          "batches": [
+            [
+              {
+                "payload": [
+                  1,
+                  2
+                ],
+                "options": {
+                  "test": true,
+                  "idempotencyKey": "i"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "an empty list",
+      "input": {
+        "form": {
+          "formAction": "run-buffered",
+          "payload": "[]",
+          "asArray": "on",
+          "bufferKey": "k",
+          "idempotencyKey": "i",
+          "tags": "x, y",
+          "region": ""
+        }
+      },
+      "expect": {
+        "error": "invalid_payload"
+      }
+    },
+    {
+      "name": "items that are no JSON",
+      "input": {
+        "form": {
+          "formAction": "run-buffered",
+          "payload": "{",
+          "asArray": "on",
+          "bufferKey": "k",
+          "idempotencyKey": "i",
+          "tags": "x, y",
+          "region": ""
+        }
+      },
+      "expect": {
+        "error": "invalid_payload"
+      }
+    }
+  ]
+}

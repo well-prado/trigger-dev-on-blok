@@ -1,0 +1,77 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-span-details",
+  "description": "One span of a run, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_span_details",
+      "title": "Get Span Details",
+      "description": "Get detailed information about a specific span within a run trace. Use get_run_details first to see the trace and find span IDs (shown as [spanId] in the trace output). Returns timing, properties/attributes, error info, and for AI spans: model, tokens, cost, and response data.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-run-read-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "runId",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.runId}",
+        "prefix": "run_"
+      }
+    },
+    {
+      "name": "spanId",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.spanId}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "traces/span",
+        "params": {
+          "id": "${runId.id}",
+          "environmentId": "${access.id}",
+          "spanId": "${spanId.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Run not found"
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.spans} == null",
+      "message": "Span not found"
+    },
+    {
+      "name": "shown",
+      "node": "traces/show-span@1",
+      "inputs": {
+        "runId": "${runId.id}",
+        "spanId": "${spanId.id}",
+        "scopes": "${auth.scopes}",
+        "spans": "${found.rows.0.spans}",
+        "started": "${found.rows.0.started}"
+      }
+    }
+  ],
+  "result": "${shown.span}"
+}

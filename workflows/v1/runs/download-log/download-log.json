@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/download-log",
+  "description": "Gives the log of a run to who holds a link made for it, once.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/logs/download",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "rateLimit": {
+        "limit": 30,
+        "per": "1m"
+      },
+      "errors": {
+        "forbidden": 403,
+        "not_found": 404,
+        "key_missing": 500,
+        "invalid_input": 403
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "link",
+      "node": "url/verify@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "path": "/api/v1/runs/${request.params.runId}/logs/download",
+        "query": "${request.query}"
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${link.valid} != true",
+      "message": "This link is not valid, or no longer. Ask for another."
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/run-log",
+        "params": {
+          "id": "${request.params.runId}",
+          "userId": "${request.query.person}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "most": 10000
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${run.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "claimed",
+      "node": "once/claim@1",
+      "inputs": {
+        "key": "run-log:${request.query.once}",
+        "ttlMs": 3600000
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${claimed.first} != true",
+      "message": "This link was used already. Ask for another."
+    },
+    {
+      "name": "file",
+      "node": "dashboard/write-trace@1",
+      "inputs": {
+        "run": "${run.rows.0.run}",
+        "spans": "${run.rows.0.spans}",
+        "most": 10000,
+        "format": "${request.query.format}"
+      }
+    }
+  ],
+  "result": "${file}"
+}

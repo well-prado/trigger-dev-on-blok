@@ -1,0 +1,84 @@
+{
+  "id": "schedules/read-options@1",
+  "description": "Checks the options of a schedule and reads them into what is stored.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "task",
+      "cron",
+      "origin"
+    ],
+    "properties": {
+      "task": {
+        "type": "string"
+      },
+      "cron": {
+        "type": "string"
+      },
+      "timezone": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "window": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "externalId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "origin": {
+        "type": "string",
+        "description": "The dashboard's address, for the message about timezones."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "options"
+    ],
+    "properties": {
+      "options": {
+        "type": "string",
+        "description": "JSON: task, externalId, cron, timezone, description, windowSeconds, windowPercent."
+      }
+    }
+  },
+  "errors": [
+    "invalid_schedule"
+  ],
+  "errorMeanings": {
+    "invalid_schedule": "The cron, the timezone or the window is wrong; the message says which."
+  },
+  "uses": {
+    "modules": [
+      "schedules/times@1"
+    ],
+    "packages": {
+      "cron-parser": "4.9.0",
+      "cronstrue": "2.21.0"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "validate/schema@1",
+      "time/format@1"
+    ],
+    "why": "No built-in reads a cron, and the official server accepts and describes them with these two libraries."
+  },
+  "properties": [
+    {
+      "name": "options are given",
+      "holds": "len(output.options) > 2"
+    }
+  ]
+}

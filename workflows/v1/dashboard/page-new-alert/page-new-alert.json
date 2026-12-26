@@ -1,0 +1,140 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-new-alert",
+  "description": "Shows the form of a new alert.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/alerts/new",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_json": 500,
+        "decrypt_failed": 500,
+        "key_invalid": 500,
+        "key_missing": 500,
+        "key_unknown": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/sealed-alert-channels",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "secrets",
+      "node": "crypto/decrypt@1",
+      "each": "${sealed.rows}",
+      "inputs": {
+        "ciphertext": "${item.secret}",
+        "aad": "alert-channel"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "channels",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/alert-channels",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "ids": "${sealed.rows}",
+          "plaintext": "${secrets}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/listed-alerts",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "store": "${env.ANALYTICS_STORE}"
+        }
+      }
+    },
+    {
+      "name": "list",
+      "node": "dashboard/list-alerts@1",
+      "inputs": {
+        "listed": "${found.rows.0.listed}",
+        "asked": "${request.query}",
+        "since": "${found.rows.0.since}",
+        "otherwise": "${channels.rows.0.shown}"
+      }
+    },
+    {
+      "name": "slack",
+      "node": "workflows/slack/list-channels@1",
+      "inputs": {
+        "organizationId": "${access.rows.0.organizationId}"
+      }
+    },
+    {
+      "name": "form",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/new-alert-form",
+        "params": {
+          "listed": "${slack}",
+          "option": "${request.query.option}",
+          "store": "${env.ANALYTICS_STORE}",
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/alerts/new",
+          "asked": "${request.query}",
+          "otherwise": "${form.rows.0.goesTo}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "alerts": "${list.shown}",
+    "alertsNew": "${form.rows.0.shown}"
+  },
+  "response": {
+    "page": "Alerts/New",
+    "redirect": "${first.rows.0.path}"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "node": "dashboard/show-log@1",
+  "cases": [
+    {
+      "name": "nests the attributes and keeps to itself what is the runner's own and where a waitpoint is completed",
+      "input": {
+        "log": "{\"message\":\"Sent\"}",
+        "about": "{\"order.id\":7,\"order.items.[0]\":\"pen\",\"$entity.type\":\"attempt\",\"url\":\"http://x/api/v1/waitpoints/tokens/waitpoint_1/callback/secret\"}"
+      },
+      "expect": {
+        "output": {
+          "answer": "{\"message\":\"Sent\",\"attributes\":{\"order\":{\"id\":7,\"items\":[\"pen\"]}},\"rawAttributes\":\"{\\\"order\\\":{\\\"id\\\":7,\\\"items\\\":[\\\"pen\\\"]}}\"}"
+        }
+      }
+    },
+    {
+      "name": "the error of a run, in the order it was told",
+      "input": {
+        "log": "{\"message\":\"a\"}",
+        "about": "{\"error\":{\"name\":\"RangeError\",\"message\":\"boom\"}}"
+      },
+      "expect": {
+        "output": {
+          "answer": "{\"message\":\"a\",\"attributes\":{\"error\":{\"name\":\"RangeError\",\"message\":\"boom\"}},\"rawAttributes\":\"{\\\"error\\\":{\\\"name\\\":\\\"RangeError\\\",\\\"message\\\":\\\"boom\\\"}}\"}"
+        }
+      }
+    },
+    {
+      "name": "a line without attributes",
+      "input": {
+        "log": "{\"message\":\"a\"}",
+        "about": null
+      },
+      "expect": {
+        "output": {
+          "answer": "{\"message\":\"a\",\"attributes\":{},\"rawAttributes\":\"{}\"}"
+        }
+      }
+    }
+  ]
+}

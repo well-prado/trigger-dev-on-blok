@@ -1,0 +1,90 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/progress",
+  "description": "Moves a build started elsewhere from waiting to installing, and then to building.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/deployments/:deploymentId/progress",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "errors": {
+        "not_found": 404,
+        "too_late": 409
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "contentHash": {
+            "type": "string"
+          },
+          "runtime": {
+            "type": "string"
+          },
+          "gitMeta": {
+            "type": "object"
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "changes",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "contentHash": "${request.body.contentHash}",
+          "runtime": "${request.body.runtime}",
+          "gitMeta": "${request.body.gitMeta}"
+        }
+      }
+    },
+    {
+      "name": "moved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "deployments/progress",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.deploymentId}",
+          "changes": "${changes.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${moved.rows.0.found} == false",
+      "message": "Deployment not found"
+    },
+    {
+      "fail": "too_late",
+      "if": "${moved.rows.0.moved} == false",
+      "message": "Deployment is not in a progressable state (PENDING or INSTALLING)"
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 204
+    }
+  }
+}

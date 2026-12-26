@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/delete-playground-conversation",
+  "description": "Deletes a conversation of a person with an agent of theirs, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "delete_playground_conversation",
+      "title": "Delete Playground Conversation",
+      "description": "Delete one of your own playground conversations, like the delete button in the agent's Playground conversation list. It removes the conversation and its saved messages from the playground; the session behind it and its runs are kept. It cannot be undone.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/conversation-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "chatId": "${request.body.chatId}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "delete_playground_conversation",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "chatId": "${request.body.chatId}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-conversation",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "intent": "delete",
+          "agent": "${plan.rows.0.agent}",
+          "chatId": "${approved.arguments.chatId}",
+          "id": "${plan.rows.0.id}",
+          "messages": null,
+          "title": null,
+          "lastEventId": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "chatId": "${approved.arguments.chatId}",
+    "deleted": true
+  }
+}

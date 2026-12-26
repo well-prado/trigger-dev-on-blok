@@ -1,0 +1,119 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhook-waiters/create",
+  "description": "Makes a token that the first event of its kind at an address completes, for a run to wait for.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/webhooks/endpoints/:endpointId/waiters",
+      "maxBodyBytes": 16384,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "waitpoint-create"
+      },
+      "errors": {
+        "random_unavailable": 503
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "match": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "filter": {
+            "type": "string"
+          },
+          "timeout": {
+            "type": "string"
+          },
+          "tags": {
+            "type": [
+              "array",
+              "string"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "idempotencyKeyTTL": {
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "object",
+            "properties": {
+              "tenantId": {
+                "type": "string"
+              },
+              "externalRef": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "waitpoint_",
+        "dashes": false
+      }
+    },
+    {
+      "name": "read",
+      "node": "webhooks/prepare-waiter@1",
+      "inputs": {
+        "asked": "${request.body}"
+      }
+    },
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/add-waiter",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "named": "${request.params.endpointId}",
+          "id": "${id.id}",
+          "asked": "${read.asked}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${made.rows.0.status}",
+      "headers": {
+        "content-type": "${made.rows.0.type}"
+      },
+      "rawText": "${made.rows.0.body}"
+    }
+  }
+}

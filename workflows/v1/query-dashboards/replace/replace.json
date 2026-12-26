@@ -1,0 +1,104 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "query-dashboards/replace",
+  "description": "Gives a dashboard another set of widgets; those with an id it knows keep their place.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PUT",
+      "path": "/api/v1/query/dashboards/:dashboardId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "query-dashboards-write"
+      },
+      "errors": {
+        "forbidden_token": 403,
+        "not_found": 404,
+        "conflict": 409,
+        "invalid_widget": 400,
+        "invalid_input": 500
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "widgets"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "revision": {
+            "type": "string"
+          },
+          "widgets": {
+            "type": "array",
+            "items": {
+              "$ref": "../../../../schemas/dashboard-widget.json"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "forbidden_token",
+      "if": "${auth.roles.0} == 'public' && ${auth.roles.1} == null",
+      "message": "Query dashboard APIs require an API key or a delegated organization member."
+    },
+    {
+      "name": "checked",
+      "node": "query-dashboards/check-widgets@1",
+      "inputs": {
+        "widgets": "${request.body.widgets}"
+      }
+    },
+    {
+      "name": "changed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "query-dashboards/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "dashboardId": "${request.params.dashboardId}",
+          "revision": "${request.body.revision}",
+          "title": "${request.body.title}",
+          "description": "${request.body.description}",
+          "replaced": "${checked.widgets}",
+          "added": null,
+          "changed": null,
+          "removed": null
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${changed.rows.0.done.problem} == 'not_found'",
+      "message": "${changed.rows.0.done.message}"
+    },
+    {
+      "fail": "conflict",
+      "if": "${changed.rows.0.done.problem} == 'conflict'",
+      "message": "${changed.rows.0.done.message}"
+    }
+  ],
+  "result": "${changed.rows.0.done}"
+}

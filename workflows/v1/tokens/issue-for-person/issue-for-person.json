@@ -1,0 +1,107 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "tokens/issue-for-person",
+  "description": "Makes a public token for an environment of a project the person can open, in their name.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/:environment/jwt",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "keys-of-person"
+      },
+      "errors": {
+        "invalid_params": 400,
+        "not_found": 404,
+        "invalid_expiration": 400,
+        "unauthorized": 401
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "claims": {
+            "type": "object",
+            "properties": {
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              }
+            }
+          },
+          "expirationTime": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          },
+          "unauthorized": {
+            "body": {
+              "error": "Invalid or Missing Access Token"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_params",
+      "if": "${request.params.environment} != 'dev' && ${request.params.environment} != 'staging' && ${request.params.environment} != 'preview' && ${request.params.environment} != 'prod'",
+      "message": "Invalid Params"
+    },
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${request.params.environment}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "${environment.rows.0.missing}"
+    },
+    {
+      "name": "made",
+      "node": "tokens/issue-jwt@1",
+      "inputs": {
+        "environmentId": "${environment.rows.0.id}",
+        "within": "${auth.scopes}",
+        "scopes": "${request.body.claims.scopes}",
+        "expirationTime": "${request.body.expirationTime}",
+        "authorization": "${request.headers.authorization}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${made.status}",
+      "body": "${made.body}"
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects/rename",
+  "description": "Gives a project another name.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/v1/projects/:projectRef",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "project-manage"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "renamed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/rename",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "name": "${request.body.name}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${renamed.rows.0} == null",
+      "message": "Project not found"
+    }
+  ],
+  "result": "${renamed.rows.0}"
+}

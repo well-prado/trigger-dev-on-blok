@@ -1,0 +1,99 @@
+{
+  "node": "sessions/read-transcript@1",
+  "connections": {
+    "s3": {
+      "accessKeyId": "key",
+      "secretAccessKey": "secret",
+      "bucket": "b",
+      "endpoint": "http://127.0.0.1:1"
+    }
+  },
+  "cases": [
+    {
+      "name": "a store that does not answer is no empty chat",
+      "input": {
+        "key": "packets/a"
+      },
+      "expect": {
+        "error": "upstream_unavailable"
+      }
+    },
+    {
+      "name": "a store without its keys",
+      "connections": {
+        "s3": {
+          "bucket": "b"
+        }
+      },
+      "input": {
+        "key": "packets/a"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a store without its bucket",
+      "connections": {
+        "s3": {
+          "accessKeyId": "a",
+          "secretAccessKey": "b"
+        }
+      },
+      "input": {
+        "key": "packets/a"
+      },
+      "expect": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "without a store, from the database",
+      "connections": {
+        "s3": {}
+      },
+      "setup": [
+        {
+          "sql": "INSERT INTO files (key, content_type, body) VALUES ('packets/a', 'application/json', convert_to($1, 'UTF8'))",
+          "params": [
+            "{\"version\": 1, \"messages\": [{\"id\": \"m1\", \"text\": \"é\"}, {\"id\": \"m2\", \"text\": \"b\"}], \"lastOutEventId\": \"1\"}"
+          ]
+        }
+      ],
+      "input": {
+        "key": "packets/a",
+        "limit": 1
+      },
+      "expect": {
+        "output": {
+          "start": 1,
+          "total": 2,
+          "transcript": {
+            "messages": [
+              {
+                "id": "m2",
+                "text": "b"
+              }
+            ],
+            "nextCursor": "m2"
+          }
+        }
+      }
+    },
+    {
+      "name": "without a store, a chat that kept nothing yet",
+      "connections": {
+        "s3": {}
+      },
+      "input": {
+        "key": "packets/none"
+      },
+      "expect": {
+        "output": {
+          "start": 0,
+          "total": 0
+        }
+      }
+    }
+  ]
+}

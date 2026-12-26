@@ -1,0 +1,295 @@
+{
+  "node": "schedules/advance@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p', 'org', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('e', 'org', 'p', 'prod', 'PRODUCTION', 'h', 's')"
+    },
+    {
+      "sql": "INSERT INTO schedules (id, project_id, type, task, key, cron, description, timezone) VALUES ('sched_1', 'p', 'IMPERATIVE', 'a', 'k', '* * * * *', 'Every minute', 'UTC')"
+    }
+  ],
+  "cases": [
+    {
+      "name": "a new schedule gets its next time and starts nothing",
+      "setup": [
+        {
+          "sql": "DELETE FROM runs"
+        },
+        {
+          "sql": "DELETE FROM schedule_instances"
+        },
+        {
+          "sql": "UPDATE schedules SET active = true"
+        },
+        {
+          "sql": "UPDATE environments SET type = 'PRODUCTION'"
+        },
+        {
+          "sql": "UPDATE projects SET deleted_at = NULL"
+        },
+        {
+          "sql": "INSERT INTO schedule_instances (id, schedule_id, environment_id) VALUES ('i', 'sched_1', 'e')"
+        }
+      ],
+      "input": {
+        "most": 10
+      },
+      "expect": {
+        "output": {
+          "advanced": 1
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM runs WHERE schedule_id = 'sched_1'",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          },
+          {
+            "sql": "SELECT next_at > now() - interval '1 minute' AS ahead, last_at IS NULL AS first FROM schedule_instances",
+            "rows": [
+              {
+                "ahead": true,
+                "first": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "five minutes missed start one run",
+      "setup": [
+        {
+          "sql": "DELETE FROM runs"
+        },
+        {
+          "sql": "DELETE FROM schedule_instances"
+        },
+        {
+          "sql": "UPDATE schedules SET active = true"
+        },
+        {
+          "sql": "UPDATE environments SET type = 'PRODUCTION'"
+        },
+        {
+          "sql": "UPDATE projects SET deleted_at = NULL"
+        },
+        {
+          "sql": "INSERT INTO schedule_instances (id, schedule_id, environment_id, next_at, due_at) VALUES ('i', 'sched_1', 'e', date_trunc('minute', now()) - interval '5 minutes', now() - interval '4 minutes')"
+        }
+      ],
+      "input": {
+        "most": 10
+      },
+      "expect": {
+        "output": {
+          "advanced": 1
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM runs WHERE schedule_id = 'sched_1'",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          },
+          {
+            "sql": "SELECT last_at = date_trunc('minute', now()) - interval '5 minutes' OR last_at = date_trunc('minute', now()) - interval '6 minutes' AS kept, next_at > now() - interval '1 minute' AS ahead FROM schedule_instances",
+            "rows": [
+              {
+                "kept": true,
+                "ahead": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a paused schedule goes on without starting runs",
+      "setup": [
+        {
+          "sql": "DELETE FROM runs"
+        },
+        {
+          "sql": "DELETE FROM schedule_instances"
+        },
+        {
+          "sql": "UPDATE schedules SET active = true"
+        },
+        {
+          "sql": "UPDATE environments SET type = 'PRODUCTION'"
+        },
+        {
+          "sql": "UPDATE projects SET deleted_at = NULL"
+        },
+        {
+          "sql": "INSERT INTO schedule_instances (id, schedule_id, environment_id, next_at, due_at) VALUES ('i', 'sched_1', 'e', date_trunc('minute', now()) - interval '5 minutes', now() - interval '4 minutes')"
+        },
+        {
+          "sql": "UPDATE schedules SET active = false"
+        }
+      ],
+      "input": {
+        "most": 10
+      },
+      "expect": {
+        "output": {
+          "advanced": 1
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM runs WHERE schedule_id = 'sched_1'",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          },
+          {
+            "sql": "SELECT last_at IS NULL AS none FROM schedule_instances",
+            "rows": [
+              {
+                "none": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nobody connected in development starts nothing",
+      "setup": [
+        {
+          "sql": "DELETE FROM runs"
+        },
+        {
+          "sql": "DELETE FROM schedule_instances"
+        },
+        {
+          "sql": "UPDATE schedules SET active = true"
+        },
+        {
+          "sql": "UPDATE environments SET type = 'PRODUCTION'"
+        },
+        {
+          "sql": "UPDATE projects SET deleted_at = NULL"
+        },
+        {
+          "sql": "INSERT INTO schedule_instances (id, schedule_id, environment_id, next_at, due_at) VALUES ('i', 'sched_1', 'e', date_trunc('minute', now()) - interval '5 minutes', now() - interval '4 minutes')"
+        },
+        {
+          "sql": "UPDATE environments SET type = 'DEVELOPMENT'"
+        }
+      ],
+      "input": {
+        "most": 10
+      },
+      "expect": {
+        "output": {
+          "advanced": 1
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM runs WHERE schedule_id = 'sched_1'",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the schedules of a deleted project stop",
+      "setup": [
+        {
+          "sql": "DELETE FROM runs"
+        },
+        {
+          "sql": "DELETE FROM schedule_instances"
+        },
+        {
+          "sql": "UPDATE schedules SET active = true"
+        },
+        {
+          "sql": "UPDATE environments SET type = 'PRODUCTION'"
+        },
+        {
+          "sql": "UPDATE projects SET deleted_at = NULL"
+        },
+        {
+          "sql": "INSERT INTO schedule_instances (id, schedule_id, environment_id, next_at, due_at) VALUES ('i', 'sched_1', 'e', date_trunc('minute', now()) - interval '5 minutes', now() - interval '4 minutes')"
+        },
+        {
+          "sql": "UPDATE projects SET deleted_at = now()"
+        }
+      ],
+      "input": {
+        "most": 10
+      },
+      "expect": {
+        "output": {
+          "advanced": 1
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM runs WHERE schedule_id = 'sched_1'",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          },
+          {
+            "sql": "SELECT due_at = 'infinity' AS stopped FROM schedule_instances",
+            "rows": [
+              {
+                "stopped": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "with nothing due, nothing moves",
+      "input": {
+        "most": 10
+      },
+      "expect": {
+        "output": {
+          "advanced": 0
+        }
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM runs"
+        },
+        {
+          "sql": "DELETE FROM schedule_instances"
+        },
+        {
+          "sql": "UPDATE schedules SET active = true"
+        },
+        {
+          "sql": "UPDATE environments SET type = 'PRODUCTION'"
+        },
+        {
+          "sql": "UPDATE projects SET deleted_at = NULL"
+        }
+      ]
+    }
+  ]
+}

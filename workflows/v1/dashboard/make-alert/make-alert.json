@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/make-alert",
+  "description": "Makes an alert, or a group that speaks for some, from the panel beside the alerts.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/alerts/create",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-asked"
+      },
+      "aliases": [
+        {
+          "path": "/resources/alerts/group"
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "environmentId"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "not_enabled": 403
+      },
+      "errorBody": {
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid request"
+            }
+          },
+          "forbidden": {
+            "body": {
+              "error": "No access to this environment"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_enabled",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Alerts not enabled"
+    },
+    {
+      "name": "there",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/alert-to-draft",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "written",
+      "node": "dashboard/draft-alert@1",
+      "inputs": {
+        "asked": "${request.body}",
+        "place": "${there.rows.0.place}",
+        "channels": "${there.rows.0.channels}",
+        "person": "${auth.subject}"
+      }
+    },
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/make-alert",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "drafted": "${written.drafted}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${made.rows.0.status}",
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${made.rows.0.body}"
+    }
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "node": "traces/tree@1",
+  "cases": [
+    {
+      "name": "spans go under their parents, without the runner's attributes",
+      "input": {
+        "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "spanId": "root",
+        "spans": "[{\"spanId\": \"root\", \"parentId\": null, \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"root\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 2000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": null, \"style\": null, \"events\": null, \"ending\": null}, {\"spanId\": \"a\", \"parentId\": \"root\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"a\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 0, \"isPartial\": true, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": null, \"style\": null, \"events\": null, \"ending\": null}, {\"spanId\": \"a\", \"parentId\": \"root\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"a\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 2000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": {\"x.y\": 1, \"$entity.type\": \"attempt\"}, \"style\": null, \"events\": [{\"name\": \"trigger.dev/start\", \"time\": \"2025-12-21T06:53:20.123Z\", \"properties\": {}}], \"ending\": null}, {\"spanId\": \"other\", \"parentId\": \"gone\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"other\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 2000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": null, \"style\": null, \"events\": null, \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "trace": {
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "rootSpan": {
+              "id": "root",
+              "runId": "run_1",
+              "data": {
+                "message": "root",
+                "taskSlug": "echo",
+                "events": [],
+                "startTime": "2025-12-21T06:53:20.123Z",
+                "duration": 2,
+                "isError": false,
+                "isPartial": false,
+                "isCancelled": false,
+                "level": "TRACE"
+              },
+              "children": [
+                {
+                  "id": "a",
+                  "parentId": "root",
+                  "runId": "run_1",
+                  "data": {
+                    "message": "a",
+                    "taskSlug": "echo",
+                    "events": [],
+                    "startTime": "2025-12-21T06:53:20.123Z",
+                    "duration": 2,
+                    "isError": false,
+                    "isPartial": false,
+                    "isCancelled": false,
+                    "level": "TRACE",
+                    "properties": {
+                      "x.y": 1
+                    }
+                  },
+                  "children": []
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a cancellation ends the spans left open under it",
+      "input": {
+        "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "spanId": "root",
+        "spans": "[{\"spanId\": \"root\", \"parentId\": null, \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"root\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 2000000, \"isPartial\": false, \"isError\": true, \"isCancelled\": true, \"attempt\": null, \"properties\": null, \"style\": null, \"events\": null, \"ending\": {\"status\": \"CANCELED\", \"error\": {\"type\": \"STRING_ERROR\", \"raw\": \"Canceled by user\"}, \"time\": \"2025-12-21T06:53:21.123Z\"}}, {\"spanId\": \"a\", \"parentId\": \"root\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"a\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 0, \"isPartial\": true, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": null, \"style\": null, \"events\": null, \"ending\": null}, {\"spanId\": \"b\", \"parentId\": \"a\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"b\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 0, \"isPartial\": true, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": null, \"style\": null, \"events\": null, \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "trace": {
+            "rootSpan": {
+              "data": {
+                "isCancelled": true,
+                "isError": false,
+                "events": [
+                  {
+                    "name": "cancellation",
+                    "time": "2025-12-21T06:53:21.123Z",
+                    "properties": {
+                      "reason": "Canceled by user"
+                    }
+                  }
+                ]
+              },
+              "children": [
+                {
+                  "id": "a",
+                  "parentId": "root",
+                  "runId": "run_1",
+                  "data": {
+                    "message": "a",
+                    "taskSlug": "echo",
+                    "events": [],
+                    "startTime": "2025-12-21T06:53:20.123Z",
+                    "duration": 1000,
+                    "isError": false,
+                    "isPartial": false,
+                    "isCancelled": true,
+                    "level": "TRACE"
+                  },
+                  "children": [
+                    {
+                      "id": "b",
+                      "parentId": "a",
+                      "runId": "run_1",
+                      "data": {
+                        "message": "b",
+                        "taskSlug": "echo",
+                        "events": [],
+                        "startTime": "2025-12-21T06:53:20.123Z",
+                        "duration": 1000,
+                        "isError": false,
+                        "isPartial": false,
+                        "isCancelled": true,
+                        "level": "TRACE"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an attempt whose worker died ends its own spans with the error",
+      "input": {
+        "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "spanId": "root",
+        "spans": "[{\"spanId\": \"root\", \"parentId\": null, \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"root\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 2000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": null, \"style\": null, \"events\": null, \"ending\": null}, {\"spanId\": \"root\", \"parentId\": null, \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"UNSPECIFIED\", \"level\": \"TRACE\", \"message\": \"root\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 2000000, \"isPartial\": true, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": null, \"style\": null, \"events\": [{\"name\": \"attempt_failed\", \"time\": \"2025-12-21T06:53:21.123Z\", \"error\": {\"type\": \"BUILT_IN_ERROR\", \"name\": \"TypeError\", \"message\": \"no\", \"stackTrace\": \"TypeError: no\\n    at run (tasks.ts:1:1)\\n    at ZodIpc.x (a:1)\"}, \"attemptNumber\": 1, \"runId\": \"run_1\"}], \"ending\": null}, {\"spanId\": \"a\", \"parentId\": \"root\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"a\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 0, \"isPartial\": true, \"isError\": false, \"isCancelled\": false, \"attempt\": 1, \"properties\": null, \"style\": null, \"events\": null, \"ending\": null}, {\"spanId\": \"b\", \"parentId\": \"root\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"b\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 0, \"isPartial\": true, \"isError\": false, \"isCancelled\": false, \"attempt\": 2, \"properties\": null, \"style\": null, \"events\": null, \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "trace": {
+            "rootSpan": {
+              "children": [
+                {
+                  "id": "a",
+                  "parentId": "root",
+                  "runId": "run_1",
+                  "data": {
+                    "message": "a",
+                    "taskSlug": "echo",
+                    "events": [
+                      {
+                        "name": "exception",
+                        "time": "2025-12-21T06:53:21.123Z",
+                        "properties": {
+                          "exception": {
+                            "type": "TypeError",
+                            "message": "no",
+                            "stacktrace": "TypeError: no\n    at run (tasks.ts:1:1)\n    at ZodIpc.x (a:1)"
+                          }
+                        }
+                      }
+                    ],
+                    "startTime": "2025-12-21T06:53:20.123Z",
+                    "duration": 1000,
+                    "isError": true,
+                    "isPartial": false,
+                    "isCancelled": false,
+                    "level": "TRACE"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "b",
+                  "parentId": "root",
+                  "runId": "run_1",
+                  "data": {
+                    "message": "b",
+                    "taskSlug": "echo",
+                    "events": [],
+                    "startTime": "2025-12-21T06:53:20.123Z",
+                    "duration": 0,
+                    "isError": false,
+                    "isPartial": true,
+                    "isCancelled": false,
+                    "level": "TRACE"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "the span of the run is missing",
+      "input": {
+        "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "spanId": "root",
+        "spans": null
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "id": "mcp/read-records@1",
+  "description": "Reads the next records of a stream, short enough for an agent; it may wait for the first of them.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "stream",
+      "isAwaitable"
+    ],
+    "properties": {
+      "stream": {
+        "type": "string",
+        "description": "The id of the stream in the table streams."
+      },
+      "isAwaitable": {
+        "type": "boolean",
+        "description": "Whether more may come; without it nothing is waited for."
+      },
+      "after": {
+        "type": [
+          "integer",
+          "string"
+        ],
+        "description": "Cursor: only return records after this event id. Use the cursor from a prior read."
+      },
+      "maxRecords": {
+        "type": "integer",
+        "description": "Maximum records to return, from 1 to 500 (default 50)."
+      },
+      "timeoutInSeconds": {
+        "type": "integer",
+        "description": "Wait up to this many seconds (at most 50) for a record when none exist yet. Leave it out to read what is there."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "records",
+      "cursor",
+      "hasMore"
+    ],
+    "properties": {
+      "records": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "at",
+            "data"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "at": {
+              "type": "string",
+              "description": "When it was written."
+            },
+            "data": {
+              "type": "string",
+              "description": "Its content, cut at 4,000 characters."
+            },
+            "isCut": {
+              "type": "boolean",
+              "description": "Whether it is longer."
+            },
+            "control": {
+              "type": "string",
+              "description": "What a record of the stream itself says, like turn-complete."
+            }
+          }
+        }
+      },
+      "cursor": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "The last record read, or the one it was asked to read after."
+      },
+      "hasMore": {
+        "type": "boolean"
+      }
+    }
+  },
+  "errors": [
+    "invalid_params"
+  ],
+  "errorMeanings": {
+    "invalid_params": "A cursor, a number of records or a time that there is not."
+  },
+  "effects": [
+    "db.read"
+  ],
+  "timeoutMs": 60000,
+  "reuse": {
+    "checked": [
+      "db/query@1",
+      "mcp/read-reply@1",
+      "streams/look"
+    ],
+    "why": "A query cannot wait without holding a connection, and an agent takes only so many characters."
+  },
+  "properties": [
+    {
+      "name": "the cursor never goes back",
+      "holds": "output.cursor >= input.after",
+      "when": "input.after != null"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "node": "traces/list-events@1",
+  "cases": [
+    {
+      "name": "what is stored flat is shown as objects",
+      "input": {
+        "spans": "[{\"spanId\": \"a\", \"parentId\": \"root\", \"runId\": \"run_1\", \"task\": \"echo\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"a\", \"startedNs\": \"1766300000123000000\", \"durationNs\": 2000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": 1, \"properties\": null, \"style\": {\"icon\": \"trigger\", \"accessory.items.[0].text\": \"echo\"}, \"events\": [{\"name\": \"x\", \"time\": \"2025-12-21T06:53:20.123Z\", \"properties\": {\"exception.message\": \"no\"}}], \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "events": [
+            {
+              "spanId": "a",
+              "parentId": "root",
+              "runId": "run_1",
+              "idempotencyKey": null,
+              "message": "a",
+              "style": {
+                "icon": "trigger",
+                "accessory": {
+                  "items": [
+                    {
+                      "text": "echo"
+                    }
+                  ]
+                }
+              },
+              "startTime": "1766300000123000000",
+              "duration": 2000000,
+              "isError": false,
+              "isPartial": false,
+              "isCancelled": false,
+              "kind": "INTERNAL",
+              "level": "TRACE",
+              "events": [
+                {
+                  "name": "x",
+                  "time": "2025-12-21T06:53:20.123Z",
+                  "properties": {
+                    "exception": {
+                      "message": "no"
+                    }
+                  }
+                }
+              ],
+              "environmentType": "DEVELOPMENT",
+              "taskSlug": "echo",
+              "attemptNumber": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "nothing yet",
+      "input": {
+        "spans": "[]"
+      },
+      "expect": {
+        "output": {
+          "events": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`an organization says which tools run without asking 1`] = `
+[
+  [
+    "alerts",
+    "Alerts",
+    [
+      "activate_alert: Activate Monitoring Alert",
+      "create_alert: Create Monitoring Alert",
+      "create_alert_group: Create Monitoring Alert Group",
+      "resolve_alert: Resolve Monitoring Alert",
+      "stop_alert: Stop Monitoring Alert",
+      "update_alert: Update Monitoring Alert",
+    ],
+  ],
+  [
+    "query",
+    "Dashboards",
+    [
+      "create_dashboard: Create Dashboard",
+      "set_dashboard_widgets: Set Dashboard Widgets",
+      "update_dashboard: Update Dashboard",
+      "update_dashboard_widget: Update Dashboard Widget",
+    ],
+  ],
+  [
+    "deployments",
+    "Deployments",
+    [
+      "cancel_deployment: Cancel Deployment",
+      "promote_deployment: Promote Deployment",
+      "rollback_deployment: Rollback Deployment",
+    ],
+  ],
+  [
+    "errors",
+    "Errors",
+    [
+      "ignore_error: Ignore Error",
+      "resolve_error: Resolve Error",
+      "unresolve_error: Unresolve Error",
+    ],
+  ],
+  [
+    "branches",
+    "Preview branches",
+    [
+      "create_branch: Create Branch",
+    ],
+  ],
+  [
+    "project",
+    "Project settings",
+    [
+      "set_default_region: Set Default Region",
+    ],
+  ],
+  [
+    "prompts",
+    "Prompts",
+    [
+      "create_prompt_override: Create Prompt Override",
+      "promote_prompt_version: Promote Prompt Version",
+      "reactivate_prompt_override: Reactivate Prompt Override",
+      "remove_prompt_override: Remove Prompt Override",
+      "update_prompt_override: Update Prompt Override",
+    ],
+  ],
+  [
+    "runs",
+    "Runs",
+    [
+      "abort_bulk_action: Abort Bulk Action",
+      "add_run_tags: Add Run Tags",
+      "cancel_run: Cancel Run",
+      "replay_run: Replay Run",
+      "reschedule_run: Reschedule Run",
+      "reset_run_idempotency_key: Reset Run Idempotency Key",
+      "update_run_metadata: Update Run Metadata",
+    ],
+  ],
+  [
+    "sessions",
+    "Sessions",
+    [
+      "close_session: Close Session",
+      "start_agent_chat: Start Agent Chat",
+      "update_session: Update Session",
+      "write_session_channel: Write Session Channel",
+    ],
+  ],
+  [
+    "tasks",
+    "Tasks and schedules",
+    [
+      "activate_schedule: Activate Schedule",
+      "create_schedule: Create Schedule",
+      "deactivate_schedule: Deactivate Schedule",
+      "override_queue_concurrency: Override Queue Concurrency",
+      "pause_queue: Pause Queue",
+      "reset_queue_concurrency: Reset Queue Concurrency",
+      "resume_environment: Resume Environment",
+      "resume_queue: Resume Queue",
+      "trigger_task: Trigger Task",
+      "update_schedule: Update Schedule",
+    ],
+  ],
+  [
+    "waitpoints",
+    "Waitpoints",
+    [
+      "cancel_webhook_waiter: Cancel Webhook Waiter",
+    ],
+  ],
+  [
+    "webhooks",
+    "Webhooks",
+    [
+      "pause_webhook_endpoint: Pause Webhook Endpoint",
+      "resume_webhook_endpoint: Resume Webhook Endpoint",
+    ],
+  ],
+]
+`;

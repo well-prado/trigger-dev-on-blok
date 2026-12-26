@@ -1,0 +1,4 @@
+{
+  "id": "traces/lib@1",
+  "description": "Puts the stored rows of a trace together: one span for each id, ended by what ended the ones above it."
+}

@@ -1,0 +1,146 @@
+{
+  "id": "sessions/prepare@1",
+  "description": "Checks what a new session is made of and turns the options of its runs into the values they are stored with.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "triggerConfig"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "The id it gets if it is new."
+      },
+      "externalId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "metadata": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "tags": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        }
+      },
+      "triggerConfig": {
+        "type": "object",
+        "required": [
+          "basePayload"
+        ],
+        "properties": {
+          "basePayload": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "externalId",
+      "key",
+      "triggerConfig",
+      "metadata",
+      "tags",
+      "runOptions",
+      "region",
+      "limits"
+    ],
+    "properties": {
+      "externalId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "key": {
+        "type": "string",
+        "description": "The name its channels and its token go by."
+      },
+      "triggerConfig": {
+        "type": "string",
+        "description": "As JSON."
+      },
+      "metadata": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "As JSON."
+      },
+      "tags": {
+        "type": "string",
+        "description": "As JSON."
+      },
+      "runOptions": {
+        "type": "string",
+        "description": "The options of every run of it, as JSON."
+      },
+      "region": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "limits": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "What is asked of the limits its runs hold, as JSON."
+      }
+    }
+  },
+  "errors": [
+    "reserved_name",
+    "unsafe_name",
+    "reserved_metadata",
+    "unstorable_text",
+    "too_many_tags",
+    "invalid_metadata",
+    "invalid_limit"
+  ],
+  "errorMeanings": {
+    "unsafe_name": "Its name reads like that of a channel.",
+    "reserved_metadata": "The metadata holds a member that only this server sets.",
+    "unstorable_text": "A text has a zero character.",
+    "too_many_tags": "More than 10 tags for its runs.",
+    "invalid_metadata": "Never here: the module it shares says so for a run.",
+    "invalid_limit": "A concurrency limit has a name it cannot have."
+  },
+  "effects": [],
+  "uses": {
+    "modules": [
+      "runs/options@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "runs/prepare@1",
+      "json/stringify@1",
+      "data/omit@1"
+    ],
+    "why": "The options come in another shape than those of a trigger call, two members of the payload depend on their value, and a name is refused by what it looks like."
+  },
+  "properties": [
+    {
+      "name": "a session goes by its name, or by its id when it has none",
+      "when": "input.externalId == null",
+      "holds": "output.key == input.id"
+    }
+  ]
+}

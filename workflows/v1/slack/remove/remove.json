@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "slack/remove",
+  "description": "Disconnects an organization's Slack workspace and turns its alert channels off (called with {organizationId}).",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "removed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "slack/remove",
+        "params": {
+          "organizationId": "${request.body.organizationId}"
+        }
+      }
+    },
+    {
+      "fail": "unknown_integration",
+      "if": "${removed.rows.0} == null",
+      "message": "Slack integration not found"
+    }
+  ],
+  "result": {
+    "removed": true
+  }
+}

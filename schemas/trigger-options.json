@@ -1,0 +1,211 @@
+{
+  "type": "object",
+  "properties": {
+    "tags": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "items": {
+        "type": "string",
+        "maxLength": 128
+      },
+      "maxLength": 128
+    },
+    "queue": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "concurrencyLimit": {
+          "type": "integer"
+        }
+      }
+    },
+    "concurrencyKey": {
+      "type": [
+        "string",
+        "number",
+        "object"
+      ],
+      "required": [
+        "default"
+      ],
+      "properties": {
+        "default": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "minLength": 1
+        }
+      },
+      "propertyNames": {
+        "pattern": "^[a-zA-Z0-9_-]{1,122}$"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number"
+        ],
+        "minLength": 1,
+        "maxLength": 128
+      }
+    },
+    "concurrency": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_-]{1,122}$"
+      }
+    },
+    "gates": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "queue"
+        ],
+        "properties": {
+          "queue": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "concurrencyKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "delay": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ]
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "maxLength": 2048
+    },
+    "idempotencyKeyOptions": {
+      "type": "object",
+      "required": [
+        "key",
+        "scope"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "run",
+            "attempt",
+            "global"
+          ]
+        }
+      }
+    },
+    "idempotencyKeyTTL": {
+      "type": "string"
+    },
+    "machine": {
+      "type": "string",
+      "enum": [
+        "micro",
+        "small-1x",
+        "small-2x",
+        "medium-1x",
+        "medium-2x",
+        "large-1x",
+        "large-2x"
+      ]
+    },
+    "maxAttempts": {
+      "type": "integer"
+    },
+    "maxDuration": {
+      "type": "number"
+    },
+    "metadata": {},
+    "metadataType": {
+      "type": "string"
+    },
+    "payloadType": {
+      "type": "string"
+    },
+    "test": {
+      "type": "boolean"
+    },
+    "ttl": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "minimum": 0
+    },
+    "priority": {
+      "type": "number"
+    },
+    "parentRunId": {
+      "type": "string"
+    },
+    "resumeParentOnCompletion": {
+      "type": "boolean"
+    },
+    "lockToVersion": {
+      "type": "string"
+    },
+    "externalDeploymentId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "region": {
+      "type": "string"
+    },
+    "payloadSize": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "debounce": {
+      "type": "object",
+      "required": [
+        "key",
+        "delay"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "delay": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "leading",
+            "trailing"
+          ]
+        },
+        "maxDelay": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/confirm-email",
+  "description": "Changes the address of a person to the one whose link they opened, and ends their other sign-ins.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/account/email/confirm",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_input": 422,
+        "mail_not_configured": 503,
+        "missing_param": 500
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "rateLimit": {
+        "limit": 10,
+        "per": "1m",
+        "by": "ip"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/confirm-email-change",
+        "params": {
+          "userId": "${auth.subject}",
+          "token": "${request.body.token}"
+        }
+      }
+    },
+    {
+      "if": "${done.rows.0.changedUserId} != null",
+      "name": "ended",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/ended-sessions",
+        "params": {
+          "userId": "${done.rows.0.changedUserId}",
+          "token": "${request.cookies.blok_session}",
+          "only": false
+        }
+      }
+    },
+    {
+      "if": "${done.rows.0.changedUserId} != null",
+      "name": "revoked",
+      "node": "jwt/revoke@1",
+      "each": "${ended.rows}",
+      "inputs": {
+        "jwtId": "${item.id}",
+        "expiresAt": "${item.expiresAt}"
+      }
+    },
+    {
+      "if": "${done.rows.0.old} != null",
+      "name": "mailText",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "auth/email-changed.txt",
+        "data": {
+          "email": "${done.rows.0.new}"
+        }
+      }
+    },
+    {
+      "name": "post",
+      "node": "mail/ready@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
+      "name": "mail",
+      "node": "mail/send-template@1",
+      "if": "${done.rows.0.old} != null && ${post.ready} == true",
+      "inputs": {
+        "to": "${done.rows.0.old}",
+        "template": "email-changed",
+        "subject": "Your email address was changed",
+        "text": "${mailText.text}"
+      },
+      "connect": {
+        "mail": "mail"
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${done.rows.0.message}",
+      "type": "${done.rows.0.type}"
+    },
+    "redirectTo": "${done.rows.0.goesTo}"
+  }
+}

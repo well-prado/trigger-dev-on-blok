@@ -1,0 +1,113 @@
+{
+  "id": "dashboard/list-alerts@1",
+  "description": "Lists the alerts of an environment as its page shows them: filtered, sorted, a page of them, each with its state over two days.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "listed",
+      "asked",
+      "since"
+    ],
+    "properties": {
+      "listed": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "required": [
+          "alerts",
+          "channels",
+          "environmentType",
+          "hasLegacyAlerts",
+          "hasMigratableLegacyAlerts"
+        ],
+        "properties": {
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "alert",
+                "times",
+                "events"
+              ]
+            }
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "enabled",
+                "connected",
+                "environmentTypes"
+              ]
+            }
+          },
+          "environmentType": {
+            "type": "string"
+          },
+          "hasLegacyAlerts": {
+            "type": "boolean"
+          },
+          "hasMigratableLegacyAlerts": {
+            "type": "boolean"
+          }
+        },
+        "description": "Null where alerts can't ask."
+      },
+      "asked": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "The query of the page."
+      },
+      "since": {
+        "type": "integer",
+        "description": "When the two days start, in milliseconds."
+      },
+      "otherwise": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "What the page shows when nothing is listed: the channels."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "shown"
+    ],
+    "properties": {
+      "shown": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "What the page gets."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "dashboard/alert-lib@1",
+      "monitoring-alerts/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "monitoring-alerts/describe@1",
+      "data/filter@1"
+    ],
+    "why": "What an alert watches and its state are told in the original's own words, which only its code knows; the rest of the page follows from them."
+  }
+}

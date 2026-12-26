@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/generate-webhook-verify-token",
+  "description": "Makes a new verification token for a webhook endpoint, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "generate_webhook_verify_token",
+      "title": "Generate Webhook Verify Token",
+      "description": "Generate a new verification token for a hosted webhook endpoint whose source verifies its URL with a GET request (such as Meta's hub.verify_token), and return it once. It replaces the current token. Give it to the provider and never print, log or commit it.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-webhooks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/webhook-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "endpoint": "${request.body.endpointId}",
+          "action": "generate-verify-token",
+          "keptSeconds": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "generate_webhook_verify_token",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "endpointId": "${request.body.endpointId}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "random",
+      "node": "crypto/random@1",
+      "inputs": {
+        "bytes": 24,
+        "encoding": "hex"
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "inputs": {
+        "plaintext": "whvt_${random.value}",
+        "aad": "webhook-token/${plan.rows.0.id}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-webhook-secret",
+        "params": {
+          "id": "${plan.rows.0.id}",
+          "intent": "generate-verify-token",
+          "sealed": "${sealed.ciphertext}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${plan.rows.0.id}",
+    "token": "whvt_${random.value}"
+  }
+}

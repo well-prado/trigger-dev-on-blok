@@ -1,0 +1,139 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "traces/get",
+  "description": "Reads the spans and logs of a run and of the runs under it: as a tree, or in pages when one is asked.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/trace",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "run-read"
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_page": 400
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "traces/read-page@1",
+      "inputs": {
+        "query": "${request.query}"
+      }
+    },
+    {
+      "conditions": [
+        {
+          "if": "${asked.isPaged} == false",
+          "steps": [
+            {
+              "name": "found",
+              "node": "db/query@1",
+              "inputs": {
+                "query": "traces/get",
+                "params": {
+                  "id": "${request.params.runId}",
+                  "environmentId": "${auth.subject}"
+                }
+              }
+            },
+            {
+              "fail": "not_found",
+              "if": "${found.rows.0} == null",
+              "message": "Not found"
+            },
+            {
+              "name": "tree",
+              "node": "traces/tree@1",
+              "inputs": {
+                "traceId": "${found.rows.0.traceId}",
+                "spanId": "${found.rows.0.spanId}",
+                "spans": "${found.rows.0.spans}"
+              }
+            },
+            {
+              "name": "answer",
+              "node": "data/map@1",
+              "inputs": {
+                "value": {
+                  "trace": "${tree.trace}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "else": [
+            {
+              "name": "read",
+              "node": "db/query@1",
+              "inputs": {
+                "query": "traces/page",
+                "params": {
+                  "id": "${request.params.runId}",
+                  "environmentId": "${auth.subject}",
+                  "size": "${asked.size}",
+                  "startedNs": "${asked.startedNs}",
+                  "spanId": "${asked.spanId}"
+                }
+              }
+            },
+            {
+              "fail": "not_found",
+              "if": "${read.rows.0} == null",
+              "message": "Not found"
+            },
+            {
+              "fail": "invalid_page",
+              "if": "${asked.wrong} != null",
+              "message": "${asked.wrong}"
+            },
+            {
+              "fail": "invalid_page",
+              "if": "${read.rows.0.isChild} == true",
+              "message": "Paging is only supported for runs at the root of their trace. Request this run's trace without page parameters."
+            },
+            {
+              "name": "page",
+              "node": "traces/page@1",
+              "inputs": {
+                "spans": "${read.rows.0.spans}",
+                "next": "${read.rows.0.next}"
+              }
+            },
+            {
+              "name": "answer",
+              "node": "data/map@1",
+              "inputs": {
+                "value": "${page.page}"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": "${answer.value}"
+}

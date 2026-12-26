@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/check-suspend",
+  "description": "Says whether a supervisor may suspend a run, before it saves its runner.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/worker-actions/runs/:runId/snapshots/:snapshotId/suspend/preflight",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-supervisor@1",
+        "access": "supervisor"
+      },
+      "body": {
+        "type": "object"
+      },
+      "errors": {
+        "not_found": 403
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "current",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/current",
+        "params": {
+          "id": "${request.params.runId}",
+          "caller": "${auth.subject}",
+          "said": "${request.headers.x-trigger-worker-environment-id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${current.rows.0} == null",
+      "message": "Run does not belong to this worker"
+    }
+  ],
+  "result": {
+    "ok": true,
+    "environmentId": "${current.rows.0.environmentId}"
+  }
+}

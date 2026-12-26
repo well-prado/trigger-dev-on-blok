@@ -1,0 +1,58 @@
+{
+  "id": "traces/tree@1",
+  "description": "Builds the tree of spans under a run.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "traceId",
+      "spanId"
+    ],
+    "properties": {
+      "traceId": {
+        "type": "string"
+      },
+      "spanId": {
+        "type": "string",
+        "description": "The span of the run."
+      },
+      "spans": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The rows of span_message as JSON text; null when there is none."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "trace"
+    ],
+    "properties": {
+      "trace": {
+        "type": "object"
+      }
+    }
+  },
+  "errors": [
+    "not_found"
+  ],
+  "errorMeanings": {
+    "not_found": "The span of the run is past the 10,000 read."
+  },
+  "uses": {
+    "modules": [
+      "traces/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/group@1",
+      "json/parse@1"
+    ],
+    "why": "What ends a span left open (a cancellation or a lost attempt above it) and the shape of the tree are Trigger.dev's own."
+  }
+}

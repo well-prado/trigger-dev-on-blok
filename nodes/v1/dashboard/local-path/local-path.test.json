@@ -1,0 +1,60 @@
+{
+  "node": "dashboard/local-path@1",
+  "cases": [
+    {
+      "name": "a page of this app",
+      "input": {
+        "path": "/orgs/a?x=1"
+      },
+      "expect": {
+        "output": {
+          "path": "/orgs/a?x=1"
+        }
+      }
+    },
+    {
+      "name": "another site",
+      "input": {
+        "path": "https://evil.example"
+      },
+      "expect": {
+        "output": {
+          "path": "/"
+        }
+      }
+    },
+    {
+      "name": "another site without its scheme",
+      "input": {
+        "path": "//evil.example"
+      },
+      "expect": {
+        "output": {
+          "path": "/"
+        }
+      }
+    },
+    {
+      "name": "the same with a backslash",
+      "input": {
+        "path": "/\\evil.example"
+      },
+      "expect": {
+        "output": {
+          "path": "/"
+        }
+      }
+    },
+    {
+      "name": "none",
+      "input": {
+        "path": null
+      },
+      "expect": {
+        "output": {
+          "path": "/"
+        }
+      }
+    }
+  ]
+}

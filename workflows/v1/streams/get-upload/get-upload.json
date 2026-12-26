@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "streams/get-upload",
+  "description": "How far a writer whose connection broke came with its upload, so it goes on from there.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/realtime/v1/streams/:runId/:target/:name",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "streams/ask-upload",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "runId": "${request.params.runId}",
+          "target": "${request.params.target}",
+          "name": "${request.params.name}",
+          "writer": "${request.headers.x-client-id}",
+          "method": "${request.method}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${asked.rows.0.status}",
+      "headers": {
+        "content-type": "${asked.rows.0.type}",
+        "x-last-chunk-index": "${asked.rows.0.last}"
+      },
+      "rawText": "${asked.rows.0.body}"
+    }
+  }
+}

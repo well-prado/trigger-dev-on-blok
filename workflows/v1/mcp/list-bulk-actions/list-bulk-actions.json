@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-bulk-actions",
+  "description": "The bulk actions of an environment, newest first, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_bulk_actions",
+      "title": "List Bulk Actions",
+      "description": "List the bulk actions (cancel or replay many runs at once) of an environment, newest first. Pass the returned cursor to list older ones.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "limit": "${request.body.limit}",
+          "cursor": "${request.body.cursor}"
+        },
+        "as": {
+          "limit": "page[size]",
+          "cursor": "page[after]"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "bulk-actions/list",
+        "params": {
+          "environmentId": "${access.id}",
+          "asked": "${asked.text}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.page}"
+}

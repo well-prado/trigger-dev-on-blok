@@ -1,0 +1,105 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-dashboard",
+  "description": "Renames a dashboard or deletes it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/dashboards/custom/:dashboardId",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "delete",
+              "rename"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "title_needed": 400,
+        "invalid_request": 400
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "title_needed",
+      "if": "${request.body.action} == 'rename' && (${request.body.title} == null || ${request.body.title} == '')",
+      "message": "Title is required"
+    },
+    {
+      "name": "named",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/rename-dashboard",
+        "params": {
+          "organizationId": "${access.rows.0.organizationId}",
+          "dashboardId": "${request.params.dashboardId}",
+          "title": "${request.body.title}"
+        }
+      },
+      "if": "${request.body.action} == 'rename'"
+    },
+    {
+      "fail": "not_found",
+      "if": "${request.body.action} == 'rename' && ${named.rows.0.dashboard.problem} != null",
+      "message": "Dashboard not found"
+    },
+    {
+      "name": "gone",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/delete-dashboard",
+        "params": {
+          "organizationId": "${access.rows.0.organizationId}",
+          "dashboardId": "${request.params.dashboardId}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "if": "${request.body.action} == 'delete'"
+    },
+    {
+      "fail": "not_found",
+      "if": "${request.body.action} == 'delete' && ${gone.rows.0.title} == null",
+      "message": "Dashboard not found"
+    },
+    {
+      "name": "told",
+      "node": "data/map@1",
+      "inputs": {
+        "value": {
+          "toast": {
+            "type": "success",
+            "message": "Deleted \"${gone.rows.0.title}\" dashboard"
+          },
+          "redirectTo": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/dashboards/overview"
+        }
+      },
+      "if": "${request.body.action} == 'delete'"
+    }
+  ],
+  "result": {
+    "success": true,
+    "toast": "${told.value.toast}",
+    "redirectTo": "${told.value.redirectTo}"
+  }
+}

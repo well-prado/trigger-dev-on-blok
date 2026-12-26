@@ -1,0 +1,24 @@
+{
+  "node": "s3/presign@1",
+  "connections": {
+    "s3": { "accessKeyId": "fake-access-key", "secretAccessKey": "fake-secret-access-key", "bucket": "blok-fake", "region": "us-east-1", "endpoint": "http://127.0.0.1:9" }
+  },
+  "cases": [
+    {
+      "name": "a GET URL by default, signed locally (nothing listens on the endpoint)",
+      "input": { "key": "notes/a.txt" },
+      "expect": { "output": { "method": "GET" } }
+    },
+    {
+      "name": "a PUT URL for an upload with its content type",
+      "input": { "key": "uploads/photo.png", "method": "PUT", "expiresIn": 600, "contentType": "image/png" },
+      "expect": { "output": { "method": "PUT" } }
+    },
+    {
+      "name": "a connection without its secret: unauthorized",
+      "input": { "key": "notes/a.txt" },
+      "connections": { "s3": { "accessKeyId": "fake-access-key", "bucket": "blok-fake", "endpoint": "http://127.0.0.1:9" } },
+      "expect": { "error": "unauthorized" }
+    }
+  ]
+}

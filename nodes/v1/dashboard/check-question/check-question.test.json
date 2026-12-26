@@ -1,0 +1,124 @@
+{
+  "node": "dashboard/check-question@1",
+  "cases": [
+    {
+      "name": "a good question, with its time for the page's filter",
+      "input": {
+        "answers": [
+          {
+            "explanation": "Counts runs.",
+            "query": "SELECT status, count() AS runs FROM runs GROUP BY status LIMIT 100",
+            "period": "7d",
+            "from": null,
+            "to": null
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "problem": null,
+          "events": "data: {\"type\":\"thinking\",\"content\":\"Counts runs.\\n\\n```sql\\nSELECT status, count() AS runs FROM runs GROUP BY status LIMIT 100\\n```\"}\n\ndata: {\"type\":\"time_filter\",\"filter\":{\"period\":\"7d\"}}\n\ndata: {\"type\":\"result\",\"success\":true,\"query\":\"SELECT status, count() AS runs FROM runs GROUP BY status LIMIT 100\",\"timeFilter\":{\"period\":\"7d\"}}\n\n"
+        }
+      }
+    },
+    {
+      "name": "the second one, when the first was refused",
+      "input": {
+        "answers": [
+          {
+            "explanation": "Counts runs.",
+            "query": "SELECT nope FROM runs",
+            "period": "7d",
+            "from": null,
+            "to": null
+          },
+          {
+            "explanation": "Counts runs.",
+            "query": "SELECT run_id FROM runs LIMIT 1;",
+            "period": null,
+            "from": null,
+            "to": null
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "problem": null,
+          "events": "data: {\"type\":\"thinking\",\"content\":\"Counts runs.\\n\\n```sql\\nSELECT run_id FROM runs LIMIT 1\\n```\"}\n\ndata: {\"type\":\"result\",\"success\":true,\"query\":\"SELECT run_id FROM runs LIMIT 1\"}\n\n"
+        }
+      }
+    },
+    {
+      "name": "dates, and a time nobody can read is left out",
+      "input": {
+        "answers": [
+          {
+            "explanation": "Counts runs.",
+            "query": "SELECT run_id FROM runs LIMIT 1",
+            "period": "last week",
+            "from": "2026-01-01T00:00:00Z",
+            "to": "soon"
+          },
+          null
+        ]
+      },
+      "expect": {
+        "output": {
+          "problem": null,
+          "events": "data: {\"type\":\"thinking\",\"content\":\"Counts runs.\\n\\n```sql\\nSELECT run_id FROM runs LIMIT 1\\n```\"}\n\ndata: {\"type\":\"time_filter\",\"filter\":{\"from\":\"2026-01-01T00:00:00.000Z\"}}\n\ndata: {\"type\":\"result\",\"success\":true,\"query\":\"SELECT run_id FROM runs LIMIT 1\",\"timeFilter\":{\"from\":\"2026-01-01T00:00:00.000Z\"}}\n\n"
+        }
+      }
+    },
+    {
+      "name": "a table nobody has",
+      "input": {
+        "answers": [
+          {
+            "explanation": "Counts runs.",
+            "query": "SELECT id FROM users",
+            "period": "7d",
+            "from": null,
+            "to": null
+          }
+        ]
+      },
+      "expect": {
+        "output": {}
+      }
+    },
+    {
+      "name": "no question at all",
+      "input": {
+        "answers": [
+          {
+            "explanation": "I cannot tell the weather.",
+            "query": null,
+            "period": "7d",
+            "from": null,
+            "to": null
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "problem": null,
+          "events": "data: {\"type\":\"thinking\",\"content\":\"I cannot tell the weather.\"}\n\ndata: {\"type\":\"result\",\"success\":false,\"error\":\"I cannot tell the weather.\"}\n\n"
+        }
+      }
+    },
+    {
+      "name": "nothing was said",
+      "input": {
+        "answers": [
+          null
+        ]
+      },
+      "expect": {
+        "output": {
+          "problem": null,
+          "events": "data: {\"type\":\"result\",\"success\":false,\"error\":\"Could not generate a valid query\"}\n\n"
+        }
+      }
+    }
+  ]
+}

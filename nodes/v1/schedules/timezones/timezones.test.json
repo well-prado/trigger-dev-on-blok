@@ -1,0 +1,14 @@
+{
+  "node": "schedules/timezones@1",
+  "cases": [
+    {
+      "name": "UTC comes first",
+      "input": {
+        "excludeUtc": false
+      },
+      "expect": {
+        "output": {}
+      }
+    }
+  ]
+}

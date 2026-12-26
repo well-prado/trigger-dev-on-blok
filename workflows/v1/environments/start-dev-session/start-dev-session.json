@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "environments/start-dev-session",
+  "description": "Gives `trigger dev` a key of its own to work with, so the environment's secret key stays out of the tasks.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/dev-worker-session",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "dev-session"
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_branch": 400,
+        "not_allowed": 403
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_allowed",
+      "if": "${auth.scopes.0} != \"admin\"",
+      "message": "Dev sessions require a personal access token"
+    },
+    {
+      "name": "branch",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "branches/named",
+        "params": {
+          "said": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_branch",
+      "if": "${branch.rows.0.invalid} == true",
+      "message": "Invalid development branch"
+    },
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "dev",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "Development environment or branch not found"
+    },
+    {
+      "name": "key",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_dev_sk_"
+        ],
+        "length": 24
+      }
+    },
+    {
+      "name": "session",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "environments/open-session",
+        "params": {
+          "minutes": 15,
+          "environmentId": "${environment.rows.0.id}",
+          "keyHash": "${key.tokens.0.hash}",
+          "scopes": "write:devWorkers read:envvars"
+        }
+      }
+    }
+  ],
+  "result": {
+    "apiKey": "${key.tokens.0.token}",
+    "expiresAt": "${session.rows.0.expiresAt}",
+    "apiUrl": "${env.BLOK_PUBLIC_APP_URL}",
+    "name": "${session.rows.0.name}"
+  },
+  "response": {
+    "headers": {
+      "cache-control": "no-store"
+    }
+  }
+}

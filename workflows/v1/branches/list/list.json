@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "branches/list",
+  "description": "The branches of a project: the preview ones, or a person's own development ones.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/branches",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-personal@1",
+        "access": "person"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "env": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "development"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "branches/list",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "env": "${request.query.env}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Project not found"
+    }
+  ],
+  "result": "${found.rows.0.answer}"
+}

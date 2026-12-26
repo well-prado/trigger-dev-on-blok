@@ -1,0 +1,149 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/approve-cli-login",
+  "description": "Approves a CLI login and gives the code that finishes it, once; or answers an agent that asks to come in.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/account/authorization-code/:code",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "random_unavailable": 503,
+        "mfa_needed": 403,
+        "wrong_token": 403,
+        "invalid_decision": 400
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string"
+          },
+          "csrfToken": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": "accessTokens",
+          "organizationId": null,
+          "token": "${request.cookies.blok_session}",
+          "path": "/account/authorization-code/${request.params.code}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    },
+    {
+      "fail": "mfa_needed",
+      "if": "${first.rows.0.path} != null",
+      "message": "${first.rows.0.path}"
+    },
+    {
+      "name": "hash",
+      "node": "crypto/hash@1",
+      "inputs": {
+        "value": "${request.params.code}"
+      }
+    },
+    {
+      "name": "csrf",
+      "node": "crypto/hash@1",
+      "inputs": {
+        "value": "csrf:${request.cookies.blok_session}"
+      }
+    },
+    {
+      "name": "agent",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "oauth/is-asked",
+        "params": {
+          "codeHash": "${hash.hash}"
+        }
+      }
+    },
+    {
+      "fail": "wrong_token",
+      "if": "${agent.rows.0.isAgent} == true && ${request.body.csrfToken} != ${csrf.hash}",
+      "message": "Invalid CSRF token"
+    },
+    {
+      "fail": "invalid_decision",
+      "if": "${agent.rows.0.isAgent} == true && ${request.body.decision} != 'approve' && ${request.body.decision} != 'deny'",
+      "message": "Invalid decision"
+    },
+    {
+      "name": "answered",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "oauth/answer",
+        "params": {
+          "code": "${request.params.code}",
+          "userId": "${auth.subject}",
+          "decision": "${request.body.decision}",
+          "state": "${request.query.state}",
+          "issuer": "${env.BLOK_PUBLIC_APP_URL}",
+          "session": "${request.cookies.blok_session}"
+        }
+      }
+    },
+    {
+      "name": "approval",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          ""
+        ],
+        "length": 12,
+        "alphabet": "readable"
+      }
+    },
+    {
+      "name": "login",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "cli-logins/approve",
+        "params": {
+          "codeHash": "${hash.hash}",
+          "userId": "${auth.subject}",
+          "approvalHash": "${approval.tokens.0.hash}"
+        }
+      }
+    },
+    {
+      "name": "said",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/cli-approved",
+        "params": {
+          "approved": "${login.rows}",
+          "code": "${approval.tokens.0.token}",
+          "asked": "${request.query}",
+          "isAgent": "${agent.rows.0.isAgent}",
+          "path": "${answered.rows.0.path}",
+          "accept": "${request.headers.accept}"
+        }
+      }
+    }
+  ],
+  "result": "${said.rows.0.answer}",
+  "response": {
+    "location": "${said.rows.0.location}"
+  }
+}

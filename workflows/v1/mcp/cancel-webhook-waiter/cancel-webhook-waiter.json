@@ -1,0 +1,94 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/cancel-webhook-waiter",
+  "description": "Cancels a wait for a webhook event, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "cancel_webhook_waiter",
+      "title": "Cancel Webhook Waiter",
+      "description": "Cancel a waiter on a webhook endpoint (a waitpoint id). Its waitpoint is completed with a WebhookWaiterCancelledError, so the runs waiting on it resume with that error; no event is delivered and it cannot be undone.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-waitpoints"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.waiterId}",
+        "prefix": "waitpoint_"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/waiter-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "endpoint": "${request.body.endpointId}",
+          "waiterId": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "cancel_webhook_waiter",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "endpointId": "${request.body.endpointId}",
+          "waiterId": "${request.body.waiterId}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/cancel-waiter",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.status} != 200",
+      "message": "The waiter ended meanwhile; nothing was cancelled."
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "cancelled": true
+  }
+}

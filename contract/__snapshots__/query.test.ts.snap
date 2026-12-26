@@ -1,0 +1,596 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`answers as the original: everything 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "run_id": "ok",
+   "status": "Completed",
+   "task_identifier": "email",
+   "triggered_at": "<time>"
+  },
+  {
+   "run_id": "plain",
+   "status": "Completed",
+   "task_identifier": "email",
+   "triggered_at": "<time>"
+  },
+  {
+   "run_id": "failed",
+   "status": "Failed",
+   "task_identifier": "report",
+   "triggered_at": "<time>"
+  },
+  {
+   "run_id": "canceled",
+   "status": "Canceled",
+   "task_identifier": "report",
+   "triggered_at": "<time>"
+  },
+  {
+   "run_id": "queued",
+   "status": "Queued",
+   "task_identifier": "report",
+   "triggered_at": "<time>"
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: groups 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "task": "email",
+   "total": 2
+  },
+  {
+   "task": "report",
+   "total": 3
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: equal 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "run_id": "failed",
+   "task_identifier": "report"
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: any of them 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "n": 1
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: like 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "n": 2
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: like in any case 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "n": 3
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: null 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "n": 2
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: tags 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "a": 1,
+   "b": 2,
+   "c": 2,
+   "d": 1
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: aggregates 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "task_identifier": "email",
+   "total_runs": 2,
+   "avg_duration_ms": 5,
+   "median_duration_ms": 5,
+   "p95_duration_ms": 5
+  },
+  {
+   "task_identifier": "report",
+   "total_runs": 3,
+   "avg_duration_ms": 1.6666666666666667,
+   "median_duration_ms": 0,
+   "p95_duration_ms": 4.5
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: words 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "status_lower": "completed_successfully",
+   "status_upper": "COMPLETED_SUCCESSFULLY",
+   "combined": "email-COMPLETED_SUCCESSFULLY",
+   "short_id": "run_",
+   "name_length": 5
+  },
+  {
+   "status_lower": "completed_successfully",
+   "status_upper": "COMPLETED_SUCCESSFULLY",
+   "combined": "email-COMPLETED_SUCCESSFULLY",
+   "short_id": "run_",
+   "name_length": 5
+  },
+  {
+   "status_lower": "completed_with_errors",
+   "status_upper": "COMPLETED_WITH_ERRORS",
+   "combined": "report-COMPLETED_WITH_ERRORS",
+   "short_id": "run_",
+   "name_length": 6
+  },
+  {
+   "status_lower": "canceled",
+   "status_upper": "CANCELED",
+   "combined": "report-CANCELED",
+   "short_id": "run_",
+   "name_length": 6
+  },
+  {
+   "status_lower": "pending",
+   "status_upper": "PENDING",
+   "combined": "report-PENDING",
+   "short_id": "run_",
+   "name_length": 6
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: conditions 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "is_failed": 0,
+   "status_category": "ok"
+  },
+  {
+   "is_failed": 0,
+   "status_category": "ok"
+  },
+  {
+   "is_failed": 1,
+   "status_category": "bad"
+  },
+  {
+   "is_failed": 0,
+   "status_category": "other"
+  },
+  {
+   "is_failed": 0,
+   "status_category": "other"
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: numbers 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "cost_rounded": 0,
+   "up": 1,
+   "down": 0
+  },
+  {
+   "cost_rounded": 0,
+   "up": 1,
+   "down": 0
+  },
+  {
+   "cost_rounded": 0,
+   "up": 1,
+   "down": 0
+  },
+  {
+   "cost_rounded": 0,
+   "up": 0,
+   "down": 0
+  },
+  {
+   "cost_rounded": 0,
+   "up": 0,
+   "down": 0
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: one row for each tag 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "tags": [
+    "user_12345",
+    "gold"
+   ],
+   "tag_count": 2,
+   "individual_tag": "gold"
+  },
+  {
+   "tags": [
+    "user_12345",
+    "gold"
+   ],
+   "tag_count": 2,
+   "individual_tag": "user_12345"
+  },
+  {
+   "tags": [
+    "user_67890"
+   ],
+   "tag_count": 1,
+   "individual_tag": "user_67890"
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: inside the output 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "output_message": "sent",
+   "count": 3,
+   "external_id": "something"
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: failed runs 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "task_identifier": "report",
+   "run_id": "failed",
+   "error": "{\\"message\\":\\"no such page\\",\\"name\\":\\"TypeError\\",\\"stackTrace\\":\\"TypeError: no such page\\\\n    at run\\",\\"type\\":\\"BUILT_IN_ERROR\\"}",
+   "error_message": "no such page"
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: success rate 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "task_identifier": "email",
+   "completed": 2,
+   "failed": 0,
+   "success_rate_pct": 100
+  },
+  {
+   "task_identifier": "report",
+   "completed": 0,
+   "failed": 1,
+   "success_rate_pct": 0
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: compute over time 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "task_identifier": "email",
+   "n": 2
+  },
+  {
+   "task_identifier": "report",
+   "n": 3
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: a query inside 1`] = `
+"400 {
+ "error": "Table \\"bad\\" is not accessible. Available tables: runs, metrics, llm_metrics, llm_models, concurrency_metrics, env_metrics, concurrency_metrics_by_key, errors, error_occurrences"
+}"
+`;
+
+exports[`answers as the original: errors 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "task_identifier": "report",
+   "error_fingerprint": "dc8644e43f3187dd",
+   "error_type": "TypeError",
+   "error_message": "no such page",
+   "first_seen": "<time>",
+   "last_seen": "<time>"
+  }
+ ]
+}"
+`;
+
+exports[`answers as the original: errors a minute 1`] = `
+"200 {
+ "format": "json",
+ "results": [
+  {
+   "task_identifier": "report",
+   "error_type": "TypeError",
+   "error_message": "no such page",
+   "n": 1
+  }
+ ]
+}"
+`;
+
+exports[`says what is wrong with a question 1`] = `
+[
+  [
+    "SELEC run_id FROM runs",
+    400,
+    "Syntax error at line 1:0: mismatched input 'SELEC' expecting {SELECT, WITH, '{', '(', '<'}",
+  ],
+  [
+    "SELECT nothing FROM runs",
+    400,
+    "Unknown column "nothing". Available columns: attempt_count, batch_id, bulk_action_group_ids, cli_version, completed_at, compute_cost, concurrency_key, delay_until, depth, dequeued_at, environment, environment_type, error, executed_at, execution_duration, expired_at, has_delay, idempotency_key, idempotency_key_scope, invocation_cost, is_child_run, is_finished, is_root_run, is_test, is_warm_start, machine, max_duration, output, parent_run_id, project, queue, queued_at, queued_duration, region, root_run_id, run_id, sdk_version, status, tags, task_identifier, task_version, total_cost, total_duration, triggered_at, ttl, usage_duration",
+  ],
+  [
+    "SELECT * FROM nowhere",
+    400,
+    "Table "nowhere" is not accessible. Available tables: runs, metrics, llm_metrics, llm_models, concurrency_metrics, env_metrics, concurrency_metrics_by_key, errors, error_occurrences",
+  ],
+  [
+    "SELECT * FROM task_runs_v2",
+    400,
+    "Table "task_runs_v2" is not accessible. Available tables: runs, metrics, llm_metrics, llm_models, concurrency_metrics, env_metrics, concurrency_metrics_by_key, errors, error_occurrences",
+  ],
+  [
+    "DROP TABLE runs",
+    400,
+    "Syntax error at line 1:0: mismatched input 'DROP' expecting {SELECT, WITH, '{', '(', '<'}",
+  ],
+  [
+    "INSERT INTO runs VALUES (1)",
+    400,
+    "Syntax error at line 1:0: mismatched input 'INSERT' expecting {SELECT, WITH, '{', '(', '<'}",
+  ],
+  [
+    "SELECT system('x') FROM runs",
+    400,
+    "Unknown function: system",
+  ],
+  [
+    "SELECT organization_id FROM runs",
+    400,
+    "Column "organization_id" is not available for querying. Available columns: attempt_count, batch_id, bulk_action_group_ids, cli_version, completed_at, compute_cost, concurrency_key, delay_until, depth, dequeued_at, environment, environment_type, error, executed_at, execution_duration, expired_at, has_delay, idempotency_key, idempotency_key_scope, invocation_cost, is_child_run, is_finished, is_root_run, is_test, is_warm_start, machine, max_duration, output, parent_run_id, project, queue, queued_at, queued_duration, region, root_run_id, run_id, sdk_version, status, tags, task_identifier, task_version, total_cost, total_duration, triggered_at, ttl, usage_duration",
+  ],
+  [
+    "SELECT run_id FROM runs WHERE status = 'Nonsense'",
+    200,
+    0,
+  ],
+  [
+    "SELECT sleep(1) FROM runs",
+    400,
+    "Unknown function: sleep",
+  ],
+  [
+    "",
+    400,
+    "Syntax error at line 1:0: mismatched input '<EOF>' expecting {SELECT, WITH, '{', '(', '<'}",
+  ],
+  [
+    "SELECT run_id, count() FROM runs",
+    400,
+    "Column 'runs.run_id' is not under aggregate function and not in GROUP BY keys. In query SELECT run_id, count FROM runs FINAL WHERE(and(equals(runs.organization_id, <id>), equals(runs.project, <id>), equals(runs.environment, <id>), greaterOrEquals(runs.triggered_at, toDateTime64('<time>', 3)), equals(runs.engine, 'V2')), greaterOrEquals(triggered_at, toDateTime64('<time>', 3) LIMIT 10001. ",
+  ],
+  [
+    "SELECT toDate('x') AS d FROM runs",
+    400,
+    "Cannot parse date: metric_value is too short: Cannot parse Date from String: In scope SELECT toDate('x') AS d FROM runs FINAL WHERE(and(equals(runs.organization_id, <id>), equals(runs.project, <id>), equals(runs.environment, <id>), greaterOrEquals(runs.triggered_at, toDateTime64('<time>', 3)), equals(runs.engine, 'V2')), greaterOrEquals(triggered_at, toDateTime64('<time>', 3) LIMIT 10001. ",
+  ],
+  [
+    "SELECT run_id FROM runs; SELECT 1",
+    400,
+    "Syntax error at line 1:25: mismatched input 'SELECT' expecting <EOF>",
+  ],
+  [
+    "SELECT * FROM system.tables",
+    400,
+    "Table "system" is not accessible. Available tables: runs, metrics, llm_metrics, llm_models, concurrency_metrics, env_metrics, concurrency_metrics_by_key, errors, error_occurrences",
+  ],
+  [
+    "SELECT * FROM url('http://localhost', CSV, 'a String')",
+    400,
+    "Table "url" is not accessible. Available tables: runs, metrics, llm_metrics, llm_models, concurrency_metrics, env_metrics, concurrency_metrics_by_key, errors, error_occurrences",
+  ],
+]
+`;
+
+exports[`gives CSV 1`] = `
+"run_id,task_identifier,tags,said,bad,half,open
+<ok>,email,"[""user_12345"",""gold""]",,0,2.5,0
+<failed>,report,"[""user_67890""]",no such page,1,2.5,0"
+`;
+
+exports[`a wider scope reads the same environment with a key, and nothing with a public token 1`] = `
+[
+  [
+    200,
+    {
+      "format": "json",
+      "results": [
+        {
+          "n": 5,
+        },
+      ],
+    },
+  ],
+  [
+    200,
+    {
+      "format": "json",
+      "results": [
+        {
+          "n": 5,
+        },
+      ],
+    },
+  ],
+  [
+    403,
+    {
+      "code": "unauthorized",
+      "error": "Unauthorized. Missing permission: read:query",
+      "param": "access_token",
+      "type": "authorization",
+    },
+  ],
+  [
+    403,
+    {
+      "code": "unauthorized",
+      "error": "Unauthorized. Missing permission: read:query",
+      "param": "access_token",
+      "type": "authorization",
+    },
+  ],
+  [
+    403,
+    {
+      "code": "unauthorized",
+      "error": "Unauthorized. Missing permission: read:query",
+      "param": "access_token",
+      "type": "authorization",
+    },
+  ],
+  [
+    200,
+    {
+      "format": "json",
+      "results": [
+        {
+          "n": 3,
+        },
+      ],
+    },
+  ],
+  [
+    403,
+    {
+      "code": "unauthorized",
+      "error": "Unauthorized. Missing permission: read:query",
+      "param": "access_token",
+      "type": "authorization",
+    },
+  ],
+  [
+    403,
+    {
+      "code": "unauthorized",
+      "error": "Unauthorized. Missing permission: read:query",
+      "param": "access_token",
+      "type": "authorization",
+    },
+  ],
+  [
+    403,
+    {
+      "error": "This token is scoped to one environment, so it can't run a project-scoped query. Use scope "environment".",
+    },
+  ],
+  [
+    200,
+    {
+      "format": "json",
+      "results": [
+        {
+          "n": 5,
+        },
+      ],
+    },
+  ],
+  [
+    403,
+    {
+      "code": "unauthorized",
+      "error": "Unauthorized. Missing permission: read:query",
+      "param": "access_token",
+      "type": "authorization",
+    },
+  ],
+]
+`;
+
+exports[`says which tables there are 1`] = `
+[
+  "runs triggered_at: run_id environment project environment_type attempt_count status is_finished task_identifier queue batch_id root_run_id parent_run_id depth is_root_run is_child_run idempotency_key idempotency_key_scope region triggered_at queued_at dequeued_at executed_at completed_at delay_until has_delay expired_at ttl execution_duration total_duration queued_duration usage_duration compute_cost invocation_cost total_cost output error tags task_version sdk_version cli_version machine is_test is_warm_start concurrency_key max_duration bulk_action_group_ids",
+  "metrics bucket_start: environment project metric_name metric_type machine_id bucket_start metric_value attributes run_id task_identifier attempt_number machine_name environment_type worker_id worker_version",
+  "llm_metrics start_time: environment project run_id trace_id span_id task_identifier gen_ai_system request_model response_model operation_id finish_reason cost_source input_tokens output_tokens total_tokens cached_read_tokens cache_creation_tokens reasoning_tokens input_cost output_cost total_cost cached_read_cost cache_creation_cost provider_cost ms_to_first_chunk tokens_per_second pricing_tier_name start_time duration prompt_slug prompt_version metadata",
+  "llm_models minute: response_model base_response_model gen_ai_system minute call_count total_input_tokens total_output_tokens total_cost ttfc_quantiles tps_quantiles duration_quantiles",
+  "concurrency_metrics bucket_start: environment project queue bucket_start enqueue_delta started_delta ack_delta nack_delta dlq_delta throttled_count max_queued max_running max_limit max_env_queued max_env_running max_env_limit max_total_running max_total_limit max_ck_backlogged max_ck_wait_ms wait_ms_sum wait_ms_count wait_quantiles",
+  "env_metrics bucket_start: environment project bucket_start max_env_queued max_env_running max_env_limit throttled_count wait_ms_sum wait_ms_count wait_quantiles",
+  "errors last_seen: environment project task_identifier error_fingerprint error_type error_message first_seen last_seen occurrence_count",
+  "error_occurrences minute: environment project task_identifier error_fingerprint task_version minute error_type error_message count",
+]
+`;
+
+exports[`says which tables there are 2`] = `"c405a04e1a229320fd7477cd98ae6b91848c30b5e7b388248c68ebdb2541c2e8"`;

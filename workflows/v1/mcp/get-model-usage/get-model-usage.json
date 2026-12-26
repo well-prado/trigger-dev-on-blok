@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-model-usage",
+  "description": "Lists the LLM models an environment called for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_model_usage",
+      "title": "Get Model Usage",
+      "description": "List the LLM models this environment called over a period (default 7d), most calls first: calls, cost, tokens, average latency, tokens per second and cached tokens per model.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "period": "${request.body.period}"
+        }
+      }
+    },
+    {
+      "name": "used",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/model-uses",
+        "params": {
+          "environmentId": "${access.id}",
+          "asked": {
+            "period": "${request.body.period}"
+          }
+        }
+      }
+    }
+  ],
+  "result": {
+    "models": "${used.rows.0.mine}"
+  }
+}

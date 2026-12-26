@@ -1,0 +1,89 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/read-session-channel",
+  "description": "Reads a channel of a session for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "read_session_channel",
+      "title": "Read Session Channel",
+      "description": "Read records from a session's realtime stream: a named side channel (pass channel) or the chat's own (leave channel out). Returns the records after the cursor. Set timeoutInSeconds to wait for the next record when none exist yet. Read out for what the producer wrote or in for what clients have sent. Use the returned cursor as afterEventId to page forward.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.sessionId}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "io": "${request.body.io}",
+          "channel": "${request.body.channel}"
+        },
+        "as": {
+          "io": "io"
+        },
+        "known": {
+          "io": [
+            "out",
+            "in"
+          ]
+        }
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${request.body.io} == 'in' && ${request.body.channel} == null",
+      "message": "The in channel can only be read with secret key authentication. Read the out channel instead."
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/session-channel",
+        "params": {
+          "environmentId": "${access.id}",
+          "session": "${wanted.id}",
+          "io": "${request.body.io}",
+          "channel": "${request.body.channel}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Session not found"
+    },
+    {
+      "name": "got",
+      "node": "mcp/read-records@1",
+      "inputs": {
+        "stream": "${found.rows.0.stream}",
+        "isAwaitable": "${found.rows.0.isAwaitable}",
+        "after": "${request.body.afterEventId}",
+        "maxRecords": "${request.body.maxRecords}",
+        "timeoutInSeconds": "${request.body.timeoutInSeconds}"
+      }
+    }
+  ],
+  "result": "${got}"
+}

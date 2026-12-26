@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhooks/enable",
+  "description": "Turns an address on again.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/webhooks/endpoints/:endpointId/enable",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "webhooks-write"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/turn",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "named": "${request.params.endpointId}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "on": true
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "said",
+      "node": "webhooks/describe@1",
+      "inputs": {
+        "endpoint": "${found.rows.0.endpoint}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${said.body}"
+    }
+  }
+}

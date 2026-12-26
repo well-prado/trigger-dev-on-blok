@@ -1,0 +1,107 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/set-dashboard-widgets",
+  "description": "Gives a dashboard other widgets, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "set_dashboard_widgets",
+      "title": "Set Dashboard Widgets",
+      "description": "Replace every widget on a custom dashboard with the given list, and optionally rename it. A widget that already exists keeps its position unless you pass a new one; new widgets without a position are stacked full width below the others. Use list_dashboards to find the dashboard id.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "checked",
+      "node": "query-dashboards/check-widgets@1",
+      "inputs": {
+        "widgets": "${request.body.widgets}"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/dashboard-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "dashboardId": "${request.body.dashboardId}",
+          "action": "widgets",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "title": "${request.body.title}",
+          "description": null,
+          "widgets": "${checked.widgets}",
+          "widgetId": null,
+          "widget": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "set_dashboard_widgets",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "dashboardId": "${request.body.dashboardId}",
+          "title": "${request.body.title}",
+          "widgets": "${request.body.widgets}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "query-dashboards/change",
+        "params": {
+          "environmentId": "${access.id}",
+          "dashboardId": "${plan.rows.0.id}",
+          "revision": "${plan.rows.0.revision}",
+          "title": "${approved.arguments.title}",
+          "description": null,
+          "replaced": "${checked.widgets}",
+          "added": null,
+          "changed": null,
+          "removed": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.done.problem} != null",
+      "message": "${done.rows.0.done.message}"
+    }
+  ],
+  "result": {
+    "dashboard": "${done.rows.0.done}",
+    "url": "${plan.rows.0.url}"
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "env-vars/get",
+  "description": "One variable of an environment, hidden when it is secret.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/envvars/:environment/:name",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-any@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "variables-read"
+      },
+      "errors": {
+        "wrong_project": 400,
+        "not_found": 404,
+        "unknown_variable": 404,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "key_unknown": 500,
+        "decrypt_failed": 500,
+        "too_large": 500,
+        "invalid_condition": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${request.params.environment}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "wrong_project",
+      "if": "${environment.rows.0.wrongProject} == true",
+      "message": "Invalid project ref for this API key. Make sure you are using an API key associated with that project."
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "${environment.rows.0.missing}"
+    },
+    {
+      "name": "stored",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "env-vars/list",
+        "params": {
+          "environmentId": "${environment.rows.0.id}",
+          "name": "${request.params.name}"
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "sealed",
+                "aad",
+                "isSecret",
+                "inRuns",
+                "inBuilds"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "sealed": {
+                  "type": "string"
+                },
+                "aad": {
+                  "type": "string"
+                },
+                "isSecret": {
+                  "type": "boolean"
+                },
+                "inRuns": {
+                  "type": "boolean"
+                },
+                "inBuilds": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "fail": "unknown_variable",
+      "if": "${stored.rows.0} == null",
+      "message": "Environment variable not found"
+    },
+    {
+      "name": "readable",
+      "node": "data/filter@1",
+      "inputs": {
+        "items": "${stored.rows}",
+        "where": {
+          "field": "isSecret",
+          "op": "eq",
+          "value": false
+        }
+      }
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "each": "${readable.items}",
+      "inputs": {
+        "ciphertext": "${item.sealed}",
+        "aad": "${item.aad}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "env-vars/show@1",
+      "inputs": {
+        "variables": "${stored.rows}",
+        "opened": "${opened}"
+      }
+    }
+  ],
+  "result": "${shown.variables.0}"
+}

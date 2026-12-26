@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "concurrency-limits/reset",
+  "description": "Puts a concurrency limit, or one concurrency key of it, back to what the code says.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/concurrency-limits/:name/reset",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "queue-write"
+      },
+      "errors": {
+        "not_found": 404,
+        "refused": 400,
+        "invalid_input": 500
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "concurrencyKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "changed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "concurrency-limits/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "name": "${request.params.name}",
+          "action": "reset",
+          "asked": "${asked.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${changed.rows.0.done.problem} == \"not_found\"",
+      "message": "${changed.rows.0.done.message}"
+    },
+    {
+      "fail": "refused",
+      "if": "${changed.rows.0.done.problem} == \"refused\"",
+      "message": "${changed.rows.0.done.message}"
+    }
+  ],
+  "result": "${changed.rows.0.done}"
+}

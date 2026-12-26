@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/reset-key",
+  "description": "Lets an idempotency key make a new run.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/idempotencyKeys/:key/reset",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "taskIdentifier"
+        ],
+        "properties": {
+          "taskIdentifier": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "freed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/reset-key",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "task": "${request.body.taskIdentifier}",
+          "key": "${request.params.key}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${freed.rows.0} == null",
+      "message": "No runs found with idempotency key: ${request.params.key} and task: ${request.body.taskIdentifier}"
+    }
+  ],
+  "result": {
+    "id": "${request.params.key}"
+  }
+}

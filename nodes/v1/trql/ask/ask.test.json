@@ -1,0 +1,154 @@
+{
+  "node": "trql/ask@1",
+  "now": "2026-01-08T00:00:00Z",
+  "connections": {
+    "clickhouse": {
+      "url": "{{http}}",
+      "user": "default",
+      "password": "x"
+    }
+  },
+  "http": [
+    {
+      "method": "POST",
+      "path": "/",
+      "body": {
+        "status": "COMPLETED_SUCCESSFULLY",
+        "n": 2
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "a widget with filters",
+      "input": {
+        "asked": {
+          "query": "SELECT status, count() AS n FROM runs GROUP BY status",
+          "period": "1d",
+          "taskIdentifiers": [
+            "a"
+          ],
+          "queues": []
+        },
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        }
+      },
+      "expect": {
+        "output": {
+          "rows": [
+            {
+              "n": 2,
+              "status": "Completed"
+            }
+          ],
+          "reachedMaxRows": false,
+          "periodClipped": null,
+          "maxQueryPeriod": 30,
+          "timeRange": {
+            "from": "2026-01-07T00:00:00.000Z",
+            "to": "2026-01-08T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "more days than are kept",
+      "input": {
+        "asked": {
+          "query": "SELECT status, count() AS n FROM runs GROUP BY status",
+          "period": "90d",
+          "scope": "organization"
+        },
+        "names": {
+          "project": {
+            "p": "proj_a"
+          },
+          "environment": {
+            "e": "dev"
+          }
+        },
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        }
+      },
+      "expect": {
+        "output": {
+          "periodClipped": 30
+        }
+      }
+    },
+    {
+      "name": "a filter on a column the table does not have",
+      "input": {
+        "asked": {
+          "query": "SELECT count() AS n FROM runs",
+          "promptSlugs": [
+            "a"
+          ]
+        },
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        }
+      },
+      "expect": {
+        "output": {
+          "reachedMaxRows": false
+        }
+      }
+    },
+    {
+      "name": "what is no question",
+      "input": {
+        "asked": {
+          "query": "DROP TABLE runs"
+        },
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        }
+      },
+      "expect": {
+        "error": "trql_invalid"
+      }
+    },
+    {
+      "name": "no server",
+      "input": {
+        "asked": {
+          "query": "SELECT count() AS n FROM runs"
+        },
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        }
+      },
+      "connections": {
+        "clickhouse": {
+          "url": "http://127.0.0.1:9"
+        }
+      },
+      "expect": {
+        "error": "upstream_unavailable"
+      }
+    }
+  ]
+}

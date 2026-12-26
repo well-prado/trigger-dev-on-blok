@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sandboxes/take",
+  "description": "Takes the deployed runs that are ready and gives each a sandbox, as soon as one is ready.",
+  "version": "1.0.0",
+  "trigger": {
+    "channel": {
+      "on": [
+        "sandboxes"
+      ],
+      "every": "1s"
+    }
+  },
+  "steps": [
+    {
+      "conditions": [
+        {
+          "if": "${env.SANDBOX_TEAM} != null && ${env.SANDBOX_TEAM} != ''",
+          "steps": [
+            {
+              "transaction": "take",
+              "steps": [
+                {
+                  "name": "asked",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "sandboxes/take",
+                    "params": {
+                      "most": 100
+                    }
+                  }
+                },
+                {
+                  "name": "queued",
+                  "node": "queue/enqueue@1",
+                  "each": "${asked.rows}",
+                  "inputs": {
+                    "queue": "${item.queue}",
+                    "payload": {
+                      "name": "${item.name}"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": {
+    "for": "${env.SANDBOX_TEAM}"
+  }
+}

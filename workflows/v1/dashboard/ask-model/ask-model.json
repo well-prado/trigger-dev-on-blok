@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/ask-model",
+  "description": "Asks the server's language model for an answer of a given shape, or says why there is none.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "fail": "no_model",
+      "if": "${env.AI_RUN_FILTER_MODEL} == null || ${env.AI_RUN_FILTER_MODEL} == ''",
+      "message": "OpenAI API key is not configured"
+    },
+    {
+      "name": "said",
+      "node": "openai/chat@1",
+      "connect": {
+        "openai": "openai"
+      },
+      "retries": 0,
+      "inputs": {
+        "model": "${env.AI_RUN_FILTER_MODEL}",
+        "system": "${request.body.system}",
+        "messages": "${request.body.messages}",
+        "schema": "${request.body.schema}"
+      },
+      "onError": [
+        {
+          "fail": "model_failed",
+          "message": "The model did not answer: ${error.message}"
+        }
+      ]
+    },
+    {
+      "fail": "model_failed",
+      "if": "${said.json} == null",
+      "message": "The model gave no answer that can be used."
+    }
+  ],
+  "result": {
+    "json": "${said.json}",
+    "message": "${said.message}"
+  }
+}

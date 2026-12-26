@@ -1,0 +1,81 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/resume-webhook-endpoint",
+  "description": "Resumes a webhook endpoint for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "resume_webhook_endpoint",
+      "title": "Resume Webhook Endpoint",
+      "description": "Resume a paused hosted webhook endpoint: its URL accepts deliveries again and they trigger its subscribers. Events sent while it was paused are not recovered.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-webhooks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/webhook-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "endpoint": "${request.body.endpointId}",
+          "action": "enable-endpoint",
+          "keptSeconds": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "resume_webhook_endpoint",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "endpointId": "${request.body.endpointId}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/turn-webhook",
+        "params": {
+          "id": "${plan.rows.0.id}",
+          "intent": "enable-endpoint"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${plan.rows.0.id}",
+    "paused": false
+  }
+}

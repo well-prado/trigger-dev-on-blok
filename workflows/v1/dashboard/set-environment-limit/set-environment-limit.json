@@ -1,0 +1,69 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/set-environment-limit",
+  "description": "Sets how many runs an environment executes at once.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/concurrency-limits",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "environmentId",
+          "amount"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "pattern": "^(\\d{1,5}|100000)$",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/set-environment-limit",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "target": "${request.body.environmentId}",
+          "amount": "${request.body.amount}",
+          "most": "${env.MAX_ENVIRONMENT_CONCURRENCY}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "Concurrency limit updated",
+      "type": "success"
+    }
+  }
+}

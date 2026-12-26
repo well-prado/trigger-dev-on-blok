@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-bulk-action-panel",
+  "description": "Reads what the panel that acts on many runs shows: how many it finds, and where a replay can go.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/bulkaction",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/bulk-action-panel",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "asked": "${request.query}",
+          "userId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.panel}"
+}

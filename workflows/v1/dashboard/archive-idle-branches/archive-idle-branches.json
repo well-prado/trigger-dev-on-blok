@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/archive-idle-branches",
+  "description": "Every hour, archives the preview branches whose time came.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/archive-idle-branches",
+        "params": {}
+      }
+    }
+  ],
+  "trigger": {
+    "cron": {
+      "schedule": "0 11 * * * *"
+    }
+  }
+}

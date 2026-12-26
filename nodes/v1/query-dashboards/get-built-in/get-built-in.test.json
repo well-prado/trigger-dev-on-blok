@@ -1,0 +1,49 @@
+{
+  "node": "query-dashboards/get-built-in@1",
+  "cases": [
+    {
+      "name": "one with its own filters",
+      "input": {
+        "key": "llm"
+      },
+      "expect": {
+        "output": {
+          "key": "llm"
+        }
+      }
+    },
+    {
+      "name": "one with the usual filters",
+      "input": {
+        "key": "overview"
+      },
+      "expect": {
+        "output": {
+          "title": "Run metrics",
+          "filters": [
+            "tasks",
+            "queues"
+          ]
+        }
+      }
+    },
+    {
+      "name": "one that no page shows",
+      "input": {
+        "key": "queues"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "one there is not",
+      "input": {
+        "key": "custom"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/wait-for-run-to-complete",
+  "description": "Waits until a run ends and shows it to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "wait_for_run_to_complete",
+      "title": "Wait for Run to Complete",
+      "description": "Wait for a run to complete and return it. If it does not complete within timeoutInSeconds, the current state of the run is returned. The run ID starts with run_.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-run-read-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.runId}",
+        "prefix": "run_"
+      }
+    },
+    {
+      "name": "waited",
+      "node": "mcp/wait-for-run@1",
+      "inputs": {
+        "runId": "${wanted.id}",
+        "environmentId": "${access.id}",
+        "timeoutInSeconds": "${request.body.timeoutInSeconds}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/get",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}",
+          "version": null
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Run not found"
+    },
+    {
+      "name": "shown",
+      "node": "packets/sign-members@1",
+      "connect": {
+        "s3": "s3",
+        "key": "token-key"
+      },
+      "inputs": {
+        "value": "${found.rows.0.run}",
+        "files": "${found.rows.0.files}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    }
+  ],
+  "result": {
+    "isCompleted": "${waited.isCompleted}",
+    "run": "${shown.value}"
+  }
+}

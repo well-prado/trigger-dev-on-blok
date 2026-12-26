@@ -1,0 +1,173 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/update-run-metadata",
+  "description": "Changes the metadata of a run for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "update_run_metadata",
+      "title": "Update Run Metadata",
+      "description": "Update a run's metadata: replace all of it with metadata, or change single keys with operations. Pass one of the two.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-run-write-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.runId}",
+        "prefix": "run_"
+      }
+    },
+    {
+      "name": "known",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/exists",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${known.rows.0} == null",
+      "message": "Run not found. Nothing changed."
+    },
+    {
+      "fail": "invalid_params",
+      "if": "${request.body.metadata} == null && ${request.body.operations} == null",
+      "message": "Pass metadata or operations. Nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "update_run_metadata",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "about": {
+          "runId": "${wanted.id}"
+        },
+        "arguments": {
+          "metadata": "${request.body.metadata}",
+          "operations": "${request.body.operations}"
+        }
+      }
+    },
+    {
+      "transaction": "change",
+      "steps": [
+        {
+          "name": "locked",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/lock-metadata",
+            "params": {
+              "id": "${wanted.id}",
+              "environmentId": "${access.id}",
+              "family": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "required": [
+              "rows"
+            ],
+            "properties": {
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "metadata",
+                    "metadataType",
+                    "parentId",
+                    "rootId"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "metadata": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "metadataType": {
+                      "type": "string"
+                    },
+                    "parentId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "rootId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "applied",
+          "node": "runs/apply-metadata@1",
+          "inputs": {
+            "runId": "${wanted.id}",
+            "runs": "${locked.rows}",
+            "changes": {
+              "metadata": "${approved.arguments.metadata}",
+              "operations": "${approved.arguments.operations}"
+            },
+            "flushed": null
+          }
+        },
+        {
+          "name": "saved",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/set-metadata",
+            "params": {
+              "changed": "${applied.changed}",
+              "environmentId": "${access.id}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "metadata": "${applied.metadata}"
+  }
+}

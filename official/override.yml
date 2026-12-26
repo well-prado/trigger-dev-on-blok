@@ -1,0 +1,69 @@
+# What the official compose files need to run in CI and in containers without extra privileges.
+services:
+  webapp:
+    environment:
+      ORG_CREATION_API_ENABLED: "1"
+      # Tasks in containers call the API too, and localhost is the container itself there.
+      # A deploy reaches it while it builds the image, where that name means nothing: then give this machine's address.
+      API_ORIGIN: ${OFFICIAL_ORIGIN:-http://webapp:3000}
+      # Off by default, and without it the list of sessions is always empty.
+      SESSION_REPLICATION_ENABLED: "1"
+      SESSION_REPLICATION_CLICKHOUSE_URL: http://${CLICKHOUSE_USER:-default}:${CLICKHOUSE_PASSWORD}@clickhouse:8123
+      # Off by default: without them the named limits a run holds, and the ones for a single key, are stored and never applied.
+      RUN_ENGINE_QUEUE_GATES_ENABLED: "1"
+      RUN_ENGINE_CONCURRENCY_KEY_LIMITS_ENABLED: "1"
+      # Off by default: without them the tables concurrency_metrics and env_metrics are empty, and so are the reports. One
+      # turns them on in Redis too (official/up.sh does).
+      QUEUE_METRICS_EMIT_ENABLED: "1"
+      QUEUE_METRICS_CONSUMER_ENABLED: "1"
+      QUEUE_METRICS_QUERY_TABLES_VISIBLE: "1"
+      # Off by default. Its queue is a Redis cluster of its own, and what the API lists of deliveries is copied to ClickHouse.
+      WEBHOOK_ENABLED: "1"
+      WEBHOOK_REDIS_HOST: webhook-redis
+      WEBHOOK_REDIS_TLS_DISABLED: "true"
+      WEBHOOK_DELIVERIES_REPLICATION_ENABLED: "1"
+      WEBHOOK_DELIVERIES_REPLICATION_CLICKHOUSE_URL: http://${CLICKHOUSE_USER:-default}:${CLICKHOUSE_PASSWORD}@clickhouse:8123
+      # Off by default: without it no model has a price and the page of models is empty.
+      LLM_PRICING_SEED_ON_STARTUP: "1"
+      # The tests were written against Postgres, its default. Its cloud uses `clickhouse_v2`: only there is a trace read in pages
+      # and are the calls to models counted. Start it with OFFICIAL_SPANS=clickhouse_v2 for those tests.
+      EVENT_REPOSITORY_DEFAULT_STORE: ${OFFICIAL_SPANS:-postgres}
+      # Off by default: the page of logs reads a table that is filled only with this, and only when its spans are in ClickHouse.
+      LOGS_SEARCH_DUAL_WRITE_ACTIVE: "on"
+      # Off by default: alerts on numbers and questions, not only on what failed.
+      ALERTS_ENABLED: "1"
+      # Asked each 5 s instead of each minute, so that a test sees more than one answer.
+      ALERT_EVALUATION_CADENCE_CAP_SEC: ${OFFICIAL_ALERT_SECONDS:-5}
+      # Two at a time by default, and one that finds no room waits half a minute.
+      ALERTS_QUERY_CONCURRENCY_LIMIT: "50"
+      # Its own defaults. bench/compare turns the workers on and raises the limits.
+      ENABLE_CLUSTER: ${OFFICIAL_CLUSTER:-0}
+      WEB_CONCURRENCY: ${OFFICIAL_WORKERS:-1}
+      API_RATE_LIMIT_MAX: ${OFFICIAL_API_LIMIT:-750}
+      API_RATE_LIMIT_REFILL_RATE: ${OFFICIAL_API_REFILL:-250}
+      # Of each token of a browser, a person or a stage: 60 a minute by default.
+      API_RATE_LIMIT_JWT_TOKENS: ${OFFICIAL_TOKEN_LIMIT:-60}
+      RUN_ENGINE_RATE_LIMIT_MAX: ${OFFICIAL_ENGINE_LIMIT:-1200}
+      RUN_ENGINE_RATE_LIMIT_REFILL_RATE: ${OFFICIAL_ENGINE_REFILL:-400}
+      # Slack is what contract/slack.ts plays on this machine: its address is written in the code, so the name leads here.
+      ORG_SLACK_INTEGRATION_CLIENT_ID: contract
+      ORG_SLACK_INTEGRATION_CLIENT_SECRET: contract-secret
+      NODE_EXTRA_CA_CERTS: /slack/cert.pem
+      # What writes queries, filters, schedules and payloads is what contract/assistant.ts plays on this machine.
+      OPENAI_API_KEY: contract
+      OPENAI_BASE_URL: http://assistant.test:3091/v1
+    extra_hosts:
+      - assistant.test:host-gateway
+      - slack.com:host-gateway
+    volumes:
+      - ${SLACK_CERT:?}:/slack:ro
+  webhook-redis:
+    image: redis:7
+    command: redis-server --cluster-enabled yes --cluster-announce-hostname webhook-redis --cluster-preferred-endpoint-type hostname --save "" --maxmemory 256mb --maxmemory-policy noeviction
+    networks:
+      - webapp
+  clickhouse:
+    ulimits: !reset null
+  docker-proxy:
+    environment:
+      - DISABLE_IPV6=1

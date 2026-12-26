@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "organizations/make",
+  "description": "Makes an organization with its first member.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7
+      }
+    },
+    {
+      "name": "memberId",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7
+      }
+    },
+    {
+      "name": "slug",
+      "node": "text/slug@1",
+      "inputs": {
+        "text": "${request.body.title}"
+      }
+    },
+    {
+      "name": "suffix",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "${slug.slug}-"
+        ],
+        "length": 4,
+        "alphabet": "lower"
+      }
+    },
+    {
+      "name": "org",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "organizations/create",
+        "params": {
+          "id": "${id.id}",
+          "memberId": "${memberId.id}",
+          "slug": "${suffix.tokens.0.token}",
+          "title": "${request.body.title}",
+          "companyUrl": "${request.body.companyUrl}",
+          "companySize": "${request.body.companySize}",
+          "userId": "${request.body.userId}",
+          "most": "${request.body.most}"
+        }
+      }
+    },
+    {
+      "fail": "organization_limit",
+      "if": "${org.rows.0} == null",
+      "message": "Organization creation through the API is limited to 25 organizations. Create additional organizations in the dashboard."
+    }
+  ],
+  "result": "${org.rows.0}"
+}

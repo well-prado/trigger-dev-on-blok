@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "monitoring-alerts/describe",
+  "description": "What the alerts of a project may watch.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/monitoring-alert-capabilities",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "alerts-read"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "not_enabled": 403,
+        "not_found": 404
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid query",
+              "issues": "${fields}"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_enabled",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Monitoring alerts are not enabled for this project"
+    },
+    {
+      "name": "project",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "alert-channels/project",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${project.rows.0} == null",
+      "message": "Project not found"
+    },
+    {
+      "name": "said",
+      "node": "monitoring-alerts/describe@1",
+      "inputs": {
+        "area": "${request.query.area}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${said.body}"
+    }
+  }
+}

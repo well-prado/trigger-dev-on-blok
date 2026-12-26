@@ -1,0 +1,56 @@
+{
+  "node": "dashboard/show-run@1",
+  "cases": [
+    {
+      "name": "what it got and gave, to read",
+      "input": {
+        "run": {
+          "id": "run_1",
+          "environmentId": "dev",
+          "payloadType": "application/json",
+          "payload": "{\"a\":1}",
+          "output": "{\"b\":2}",
+          "outputType": "application/json",
+          "metadata": "{\"m\":1,\"$$streams\":[\"s\"]}",
+          "metadataType": "application/json",
+          "isFinished": true
+        },
+        "context": "{\"z\":1,\"a\":2}"
+      },
+      "expect": {
+        "output": {
+          "run": {
+            "payload": "{\n  \"a\": 1\n}",
+            "output": "{\n  \"b\": 2\n}",
+            "metadata": "{\n  \"m\": 1\n}",
+            "context": "{\n  \"z\": 1,\n  \"a\": 2\n}"
+          }
+        }
+      }
+    },
+    {
+      "name": "a payload kept in the store is an address",
+      "input": {
+        "run": {
+          "id": "run_1",
+          "environmentId": "dev",
+          "payloadType": "application/store",
+          "payload": "a/b.json",
+          "output": "{\"b\":2}",
+          "outputType": "application/json",
+          "metadata": "{\"m\":1,\"$$streams\":[\"s\"]}",
+          "metadataType": "application/json",
+          "isFinished": false
+        },
+        "context": "{}"
+      },
+      "expect": {
+        "output": {
+          "run": {
+            "payload": "/resources/packets/dev/a%2Fb.json"
+          }
+        }
+      }
+    }
+  ]
+}

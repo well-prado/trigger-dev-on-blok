@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "organizations/list-audit-events",
+  "description": "Answers that this server keeps no audit events, as a self-hosted original does.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/orgs/:organization/audit-events",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "audit-logs"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "mine",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "organizations/mine",
+        "params": {
+          "userId": "${auth.subject}",
+          "organization": "${request.params.organization}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${mine.rows.0} == null",
+      "message": "Organization not found"
+    },
+    {
+      "fail": "not_found",
+      "message": "Not found"
+    }
+  ],
+  "result": null
+}

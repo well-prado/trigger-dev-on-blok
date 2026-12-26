@@ -1,0 +1,151 @@
+{
+  "node": "tokens/sign-public@1",
+  "now": "2026-01-01T00:00:00Z",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'k1.AAAAAAAAAAAAAAAAsLhBA4TZwthAW_xEmrObzrAhzt-55R-tOKQC2kUc0Q-ahZVznVPZ55uv-t6zKJw')"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "environmentId",
+      "scopes",
+      "within"
+    ],
+    "properties": {
+      "environmentId": {
+        "type": "string",
+        "enum": [
+          "env_1"
+        ]
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "read:runs",
+            "nothing"
+          ]
+        }
+      },
+      "within": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "string",
+          "enum": [
+            "admin"
+          ]
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a token ends in 15 minutes when nothing says when",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "read:runs"
+        ],
+        "within": [
+          "admin"
+        ]
+      },
+      "expect": {
+        "output": {
+          "status": 200,
+          "body": {
+            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwic2NvcGVzIjpbInJlYWQ6cnVucyJdLCJpc3MiOiJodHRwczovL2lkLnRyaWdnZXIuZGV2IiwiYXVkIjoiaHR0cHM6Ly9hcGkudHJpZ2dlci5kZXYiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzIyNjUwMH0.YhGvjbgE365krBDRdAu2Ir2q1HU4-eV3liIQx_BowqI"
+          }
+        }
+      }
+    },
+    {
+      "name": "a scope that says nothing is named",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "read:runs",
+          "read"
+        ],
+        "within": [
+          "admin"
+        ]
+      },
+      "expect": {
+        "output": {
+          "status": 403,
+          "body": {
+            "deniedScopes": [
+              "read"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a time in the past is refused",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [],
+        "expirationTime": "-5m",
+        "within": [
+          "admin"
+        ]
+      },
+      "expect": {
+        "error": "invalid_expiration"
+      }
+    },
+    {
+      "name": "an environment that is not there",
+      "input": {
+        "environmentId": "env_2",
+        "scopes": [],
+        "within": [
+          "admin"
+        ]
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "nobody gives away more than they have",
+      "input": {
+        "environmentId": "env_1",
+        "within": [
+          "read:envvars"
+        ],
+        "scopes": [
+          "read:envvars:A",
+          "read:runs",
+          "admin",
+          "read:all"
+        ]
+      },
+      "expect": {
+        "output": {
+          "status": 403,
+          "body": {
+            "deniedScopes": [
+              "read:runs",
+              "admin",
+              "read:all"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

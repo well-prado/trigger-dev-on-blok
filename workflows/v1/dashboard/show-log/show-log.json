@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/show-log",
+  "description": "Shows one log of an environment with its attributes.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/logs/:logId",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/log",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.logId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.log} == null",
+      "message": "Log not found"
+    },
+    {
+      "name": "shown",
+      "node": "dashboard/show-log@1",
+      "inputs": {
+        "log": "${found.rows.0.log}",
+        "about": "${found.rows.0.about}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${shown.answer}"
+    }
+  }
+}

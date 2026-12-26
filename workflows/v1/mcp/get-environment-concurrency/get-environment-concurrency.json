@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-environment-concurrency",
+  "description": "Shows how full an environment is to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_environment_concurrency",
+      "title": "Get Environment Concurrency",
+      "description": "Get an environment's concurrency now: runs running and queued across all queues, the concurrency limit and burst factor, whether the environment is paused, and how much of the limit queues have reserved for themselves.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-queues"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/environment",
+        "params": {
+          "environmentId": "${access.id}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/queues",
+        "params": {
+          "environmentId": "${access.id}",
+          "asked": {},
+          "ranked": null,
+          "store": "${env.ANALYTICS_STORE}",
+          "period": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "environment": "${shown.rows.0.page.environment}",
+    "allocation": "${shown.rows.0.page.allocation}",
+    "paused": "${place.rows.0.paused}"
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "node": "dashboard/copy-payloads@1",
+  "connections": {
+    "s3": {
+      "accessKeyId": "fake-access-key",
+      "secretAccessKey": "fake-secret-access-key",
+      "bucket": "fake",
+      "region": "us-east-1",
+      "endpoint": "{{http}}"
+    }
+  },
+  "http": [
+    {
+      "method": "HEAD",
+      "path": "/fake/packets/env/a/one.json",
+      "status": 200,
+      "body": ""
+    },
+    {
+      "method": "GET",
+      "path": "/fake/packets/env/a/one.json",
+      "status": 200,
+      "body": {
+        "n": 1
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/fake/packets/env/b/one.json",
+      "status": 200,
+      "body": ""
+    }
+  ],
+  "cases": [
+    {
+      "name": "nothing to copy",
+      "input": {
+        "files": []
+      },
+      "expect": {
+        "output": {
+          "runs": []
+        }
+      }
+    },
+    {
+      "name": "a file that is there is copied, one that is gone or of nobody is left out",
+      "input": {
+        "files": [
+          {
+            "id": "run_1",
+            "from": "packets/env/a/one.json",
+            "to": "packets/env/b/one.json"
+          },
+          {
+            "id": "run_2",
+            "from": "packets/env/a/gone.json",
+            "to": "packets/env/b/gone.json"
+          },
+          {
+            "id": "run_3",
+            "from": null,
+            "to": "packets/env/b/x.json"
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "runs": [
+            "run_1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a store that does not answer: to try again",
+      "input": {
+        "files": [
+          {
+            "id": "run_1",
+            "from": "packets/a",
+            "to": "packets/b"
+          }
+        ]
+      },
+      "connections": {
+        "s3": {
+          "accessKeyId": "fake-access-key",
+          "secretAccessKey": "fake-secret-access-key",
+          "bucket": "fake",
+          "region": "us-east-1",
+          "endpoint": "http://127.0.0.1:9"
+        }
+      },
+      "expect": {
+        "error": "upstream_unavailable"
+      }
+    },
+    {
+      "name": "a connection without its secret",
+      "input": {
+        "files": [
+          {
+            "id": "run_1",
+            "from": "packets/a",
+            "to": "packets/b"
+          }
+        ]
+      },
+      "connections": {
+        "s3": {
+          "accessKeyId": "x",
+          "bucket": "fake",
+          "endpoint": "http://127.0.0.1:9"
+        }
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "without a store, in the database",
+      "connections": {
+        "s3": {}
+      },
+      "setup": [
+        {
+          "sql": "INSERT INTO files (key, content_type, body) VALUES ('packets/env/a/one.json', 'application/json', '1')"
+        }
+      ],
+      "input": {
+        "files": [
+          {
+            "id": "run_1",
+            "from": "packets/env/a/one.json",
+            "to": "packets/env/b/one.json"
+          },
+          {
+            "id": "run_2",
+            "from": "packets/env/a/gone.json",
+            "to": "packets/env/b/gone.json"
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "runs": [
+            "run_1"
+          ]
+        },
+        "sql": [
+          {
+            "sql": "SELECT content_type, convert_from(body, 'UTF8') AS body FROM files WHERE key = 'packets/env/b/one.json'",
+            "rows": [
+              {
+                "content_type": "application/json",
+                "body": "1"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

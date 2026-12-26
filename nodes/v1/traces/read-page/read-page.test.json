@@ -1,0 +1,81 @@
+{
+  "node": "traces/read-page@1",
+  "cases": [
+    {
+      "name": "no page",
+      "input": {
+        "query": {
+          "other": "1"
+        }
+      },
+      "expect": {
+        "output": {
+          "isPaged": false,
+          "wrong": null
+        }
+      }
+    },
+    {
+      "name": "no page is smaller than 1,000",
+      "input": {
+        "query": {
+          "page[size]": "5"
+        }
+      },
+      "expect": {
+        "output": {
+          "isPaged": true,
+          "size": 1000,
+          "startedNs": null,
+          "spanId": null,
+          "wrong": null
+        }
+      }
+    },
+    {
+      "name": "after a place",
+      "input": {
+        "query": {
+          "page[after]": "eyJ0IjoiMTIiLCJzIjoiYWIifQ"
+        }
+      },
+      "expect": {
+        "output": {
+          "isPaged": true,
+          "size": 10000,
+          "startedNs": "12",
+          "spanId": "ab",
+          "wrong": null
+        }
+      }
+    },
+    {
+      "name": "no size",
+      "input": {
+        "query": {
+          "page[size]": "0"
+        }
+      },
+      "expect": {
+        "output": {
+          "isPaged": true,
+          "wrong": "page[size] must be a positive integer"
+        }
+      }
+    },
+    {
+      "name": "no place",
+      "input": {
+        "query": {
+          "page[after]": "x"
+        }
+      },
+      "expect": {
+        "output": {
+          "isPaged": true,
+          "wrong": "page[after] is not a valid cursor; pass back pagination.next unchanged"
+        }
+      }
+    }
+  ]
+}

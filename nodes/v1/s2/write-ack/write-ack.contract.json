@@ -1,0 +1,113 @@
+{
+  "id": "s2/write-ack@1",
+  "description": "Writes the answer of the S2 protocol to records that were kept, in JSON, in protobuf or as one message of an open request.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ack"
+    ],
+    "properties": {
+      "ack": {
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "tail"
+        ],
+        "properties": {
+          "start": {
+            "type": "object",
+            "required": [
+              "seq_num",
+              "timestamp"
+            ],
+            "properties": {
+              "seq_num": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "timestamp": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "end": {
+            "type": "object",
+            "required": [
+              "seq_num",
+              "timestamp"
+            ],
+            "properties": {
+              "seq_num": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "timestamp": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "tail": {
+            "type": "object",
+            "required": [
+              "seq_num",
+              "timestamp"
+            ],
+            "properties": {
+              "seq_num": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "timestamp": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "framed": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "contentType": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "That of the request."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "bytes",
+      "type"
+    ],
+    "properties": {
+      "bytes": {
+        "type": "string",
+        "description": "In base64."
+      },
+      "type": {
+        "type": "string"
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "json/stringify@1",
+      "encode/base64@1"
+    ],
+    "why": "No node writes protobuf, and the SDK of a task writes to a chat only in this protocol."
+  }
+}

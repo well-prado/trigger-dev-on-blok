@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/analyze-alert-query",
+  "description": "Says which alerts a query can be watched with.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/alerts/analyze-query",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 8192
+          }
+        }
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "errorBody": {
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid request"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Alerts ask their questions only in ClickHouse."
+    },
+    {
+      "name": "said",
+      "node": "dashboard/analyze-alert-query@1",
+      "inputs": {
+        "query": "${request.body.query}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${said.answer}"
+    }
+  }
+}

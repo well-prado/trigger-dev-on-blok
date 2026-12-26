@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-regions",
+  "description": "The regions that the runs of a project may go to, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_regions",
+      "title": "List Regions",
+      "description": "List the regions this project's runs can execute in, like the Regions page, and which one is the project's default. Change the default with set_default_region.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-environments"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/regions",
+        "params": {
+          "environmentId": "${access.id}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.page}"
+}

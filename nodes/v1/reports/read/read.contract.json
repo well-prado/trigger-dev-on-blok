@@ -1,0 +1,122 @@
+{
+  "id": "reports/read@1",
+  "description": "Reports on the health of an environment: whether its work flows, whether its code fails and whether what it tells is fresh.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "environment",
+      "waiting"
+    ],
+    "properties": {
+      "environment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "slug",
+          "projectId",
+          "projectRef",
+          "organizationId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectRef": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "description": "Whose report it is."
+      },
+      "waiting": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000,
+        "description": "Runs that wait in its queues now."
+      },
+      "period": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Like 30m, 1h or 7d; 1h when absent."
+      },
+      "format": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "markdown, ansi (with colours) or json; markdown when absent."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "type",
+      "text"
+    ],
+    "properties": {
+      "status": {
+        "type": "integer",
+        "enum": [
+          200,
+          400
+        ]
+      },
+      "type": {
+        "type": "string",
+        "description": "The content type."
+      },
+      "text": {
+        "type": "string"
+      }
+    }
+  },
+  "errors": [
+    "provider_rejected",
+    "upstream_unavailable"
+  ],
+  "retryable": [
+    "upstream_unavailable"
+  ],
+  "errorMeanings": {
+    "provider_rejected": "ClickHouse would not run a question of the report.",
+    "upstream_unavailable": "ClickHouse did not answer, or not to this user."
+  },
+  "effects": [
+    "http.read"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "clickhouse/lib@1",
+      "reports/lib@1",
+      "trql/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "trql/query@1",
+      "render/template@1",
+      "clickhouse/query@1 of the catalog"
+    ],
+    "why": "What the numbers mean is a tree of rules of the original, which decides as it goes what to ask next."
+  }
+}

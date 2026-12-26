@@ -1,0 +1,113 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/replay-webhook-delivery",
+  "description": "Sends an event that came to a webhook again, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "replay_webhook_delivery",
+      "title": "Replay Webhook Delivery",
+      "description": "Replay a webhook delivery from its stored event as a new delivery. With no targetId it goes to every subscriber again, re-checking their filters; with targetId it goes to that one subscriber even if its filter skipped the event. Replays trigger real runs, so confirm with the user first.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-webhooks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.deliveryId}",
+        "prefix": "whd_"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/to-replay",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Webhook delivery not found. Use list_webhook_deliveries to find it. Nothing was replayed."
+    },
+    {
+      "name": "read",
+      "node": "webhooks/prepare-replay@1",
+      "inputs": {
+        "endpoint": "${found.rows.0.endpoint}",
+        "delivery": "${found.rows.0.delivery}",
+        "scopes": [
+          "admin"
+        ],
+        "target": "${request.body.targetId}"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/delivery-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}",
+          "targetId": "${request.body.targetId}"
+        }
+      }
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "replay_webhook_delivery",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "deliveryId": "${request.body.deliveryId}",
+          "targetId": "${request.body.targetId}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "taken",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/take",
+        "params": {
+          "endpointId": "${found.rows.0.endpoint.id}",
+          "came": "${read.came}",
+          "sealed": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${read.id}",
+    "replayedFrom": "${wanted.id}"
+  }
+}

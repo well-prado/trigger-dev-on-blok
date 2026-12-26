@@ -1,0 +1,73 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhooks/take",
+  "description": "Reads what came to an address, keeps it and starts what it is for (called with {opaqueId, waiter, headers, query, path, rawBody}).",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/to-receive",
+        "params": {
+          "opaqueId": "${request.body.opaqueId}",
+          "waiter": "${request.body.waiter}"
+        }
+      }
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "inputs": {
+        "ciphertext": "${item}",
+        "aad": "webhook/${found.rows.0.id}"
+      },
+      "each": "${found.rows.0.sealed}",
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "read",
+      "node": "webhooks/receive@1",
+      "inputs": {
+        "endpoint": "${found.rows.0.endpoint}",
+        "secrets": "${opened}",
+        "headers": "${request.body.headers}",
+        "query": "${request.body.query}",
+        "path": "${request.body.path}",
+        "rawBody": "${request.body.rawBody}",
+        "waiter": "${request.body.waiter}"
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "inputs": {
+        "plaintext": "${item}",
+        "aad": "webhook/${found.rows.0.id}"
+      },
+      "each": "${read.captured}",
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "taken",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/take",
+        "params": {
+          "endpointId": "${found.rows.0.id}",
+          "came": "${read.came}",
+          "sealed": "${sealed.0}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "status": "${taken.rows.0.status}",
+    "type": "${taken.rows.0.type}",
+    "body": "${taken.rows.0.body}"
+  }
+}

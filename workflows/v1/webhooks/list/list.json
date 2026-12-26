@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhooks/list",
+  "description": "The addresses the code of an environment declares for providers to call.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/webhooks/endpoints",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "webhooks-read"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "filter[webhook]": {
+            "type": "string",
+            "description": "Names the code gives them, with commas."
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.query}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/list",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "asked": "${asked.text}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.page}"
+}

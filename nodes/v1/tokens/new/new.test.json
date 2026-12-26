@@ -1,0 +1,18 @@
+{
+  "node": "tokens/new@1",
+  "cases": [
+    {
+      "name": "makes one token for each prefix",
+      "input": {
+        "prefixes": [
+          "tr_dev_",
+          "tr_prod_"
+        ],
+        "length": 24
+      },
+      "expect": {
+        "output": {}
+      }
+    }
+  ]
+}

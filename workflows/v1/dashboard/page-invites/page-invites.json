@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-invites",
+  "description": "Lists the invites that wait for a person.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/invites",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "me",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root",
+        "params": {
+          "userId": "${auth.subject}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "timezone": "${request.cookies.timezone}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/invites",
+        "params": {
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": null,
+          "token": "${request.cookies.blok_session}",
+          "path": "/invites",
+          "asked": "${request.query}",
+          "otherwise": "${shown.rows.0.goesTo}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${me.rows.0.root}",
+    "invites": {
+      "invites": "${shown.rows.0.invites}"
+    }
+  },
+  "response": {
+    "page": "Invites/Index",
+    "redirect": "${first.rows.0.path}"
+  }
+}

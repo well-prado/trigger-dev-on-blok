@@ -1,0 +1,277 @@
+{
+  "node": "tokens/verify-environment@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'sealed')"
+    },
+    {
+      "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint, idle_timeout_seconds) VALUES ('t_1', 'u_1', 'cli', '1570174afbb8ef81bbab49c11a2575be6cd387caeb6e2666b05afba3553987fd', 'aaaa', 60)"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string",
+        "enum": [
+          "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a secret key names its environment",
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "tenantId": "org_1",
+          "roles": [
+            "environment"
+          ],
+          "scopes": [
+            "admin"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a session of the CLI opens less",
+      "setup": [
+        {
+          "sql": "INSERT INTO session_keys (key_hash, environment_id, scopes, expires_at) VALUES ('9ce8aa41e3e80b6963181ac2db30b10ab118fc04f05e282a3b6a731f746b4928', 'env_1', ARRAY['write:devWorkers', 'read:envvars'], now() + interval '1 hour')"
+        }
+      ],
+      "input": {
+        "credential": "tr_dev_sk_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "scopes": [
+            "write:devWorkers",
+            "read:envvars"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a key limited to some addresses works from one of them, which is noted",
+      "setup": [
+        {
+          "sql": "INSERT INTO environment_keys (id, environment_id, name, key_hash, last_four, allowed_ips) VALUES ('key_1', 'env_1', 'ci', 'c3e2e4bb92324066e7200027522cf9d55b3f47b53c3226e4797c5eefbe55d880', 'KKKK', ARRAY['203.0.113.0/24'])"
+        }
+      ],
+      "input": {
+        "credential": "tr_dev_sk_KKKKKKKKKKKKKKKKKKKKKKKK",
+        "ip": "203.0.113.9"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "rateLimit": {
+            "key": "env_1"
+          }
+        },
+        "sql": [
+          {
+            "sql": "SELECT last_used_ip FROM environment_keys WHERE id = 'key_1'",
+            "rows": [
+              {
+                "last_used_ip": "203.0.113.9"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "from another address it is a key nobody knows",
+      "input": {
+        "credential": "tr_dev_sk_KKKKKKKKKKKKKKKKKKKKKKKK",
+        "ip": "198.51.100.1"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "and so it is when the address is not known",
+      "input": {
+        "credential": "tr_dev_sk_KKKKKKKKKKKKKKKKKKKKKKKK"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a personal token is not a secret key",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "an unknown key is refused",
+      "input": {
+        "credential": "tr_dev_BBBBBBBBBBBBBBBBBBBBBBBB"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "the key of an environment opens the branch beside it",
+      "setup": [
+        {
+          "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed, parent_id, branch_name) VALUES ('env_mine', 'org_1', 'p_1', 'dev-mine', 'DEVELOPMENT', '60f62ae334ad53a2ae664a445f62167bb057de0647dfd01e320e4414e2a479f7', 'sealed', 'env_1', 'mine')"
+        }
+      ],
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA",
+        "headers": {
+          "x-trigger-branch": "refs/heads/mine"
+        }
+      },
+      "expect": {
+        "output": {
+          "subject": "env_mine",
+          "tenantId": "org_1",
+          "scopes": [
+            "admin"
+          ]
+        }
+      }
+    },
+    {
+      "name": "the branch called default is development itself",
+      "setup": [],
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA",
+        "headers": {
+          "x-trigger-branch": "default"
+        }
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1"
+        }
+      }
+    },
+    {
+      "name": "a branch that is not there is refused",
+      "setup": [],
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA",
+        "headers": {
+          "x-trigger-branch": "nothing"
+        }
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "the key that a branch's row holds opens nothing",
+      "setup": [],
+      "input": {
+        "credential": "tr_dev_CCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a session opened in a branch works there",
+      "setup": [
+        {
+          "sql": "INSERT INTO session_keys (key_hash, environment_id, scopes, expires_at) VALUES ('acaed1afc3ad7831f970be79d767ea785399e6d2882da032616c5597f0014d77', 'env_mine', ARRAY['write:devWorkers'], now() + interval '1 hour')"
+        }
+      ],
+      "input": {
+        "credential": "tr_dev_sk_BBBBBBBBBBBBBBBBBBBBBBBB",
+        "headers": {
+          "x-trigger-branch": "mine"
+        }
+      },
+      "expect": {
+        "output": {
+          "subject": "env_mine",
+          "scopes": [
+            "write:devWorkers"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a session opened in a branch does not work outside it",
+      "setup": [],
+      "input": {
+        "credential": "tr_dev_sk_BBBBBBBBBBBBBBBBBBBBBBBB"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "the preview key without a branch is refused",
+      "setup": [
+        {
+          "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed, parent_id, branch_name) VALUES ('env_p', 'org_1', 'p_1', 'preview', 'PREVIEW', 'dbcd81372fcebcf8d9e41b3fbbedbd82b25698c90ea15e5a9c5a00e37baaa20a', 'sealed', NULL, NULL)"
+        },
+        {
+          "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed, parent_id, branch_name) VALUES ('env_pb', 'org_1', 'p_1', 'preview-mine', 'PREVIEW', 'x-own', 'sealed', 'env_p', 'mine')"
+        }
+      ],
+      "input": {
+        "credential": "tr_preview_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "the preview key opens a branch",
+      "setup": [],
+      "input": {
+        "credential": "tr_preview_AAAAAAAAAAAAAAAAAAAAAAAA",
+        "headers": {
+          "x-trigger-branch": "mine"
+        }
+      },
+      "expect": {
+        "output": {
+          "subject": "env_pb"
+        }
+      }
+    },
+    {
+      "name": "a key of a deleted project is refused",
+      "setup": [
+        {
+          "sql": "UPDATE projects SET deleted_at = now()"
+        }
+      ],
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    }
+  ]
+}

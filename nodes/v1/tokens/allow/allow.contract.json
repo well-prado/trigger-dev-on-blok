@@ -1,0 +1,135 @@
+{
+  "id": "tokens/allow@1",
+  "description": "Refuses a caller whose scopes do not let them do something. Any one of `any` is enough; else each one of `every`, when it names some.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "action",
+      "any"
+    ],
+    "properties": {
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "What the caller may do, like read:runs:run_1. Absent reads as none: BLOK leaves out an empty list."
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "read",
+          "write",
+          "trigger",
+          "batchTrigger",
+          "update",
+          "manage"
+        ]
+      },
+      "any": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Like runs or runs:run_1."
+      },
+      "every": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "ids": {
+            "type": [
+              "array",
+              "string",
+              "object",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "A list, a text with commas, or an object that holds it in `field`."
+          },
+          "field": {
+            "type": "string",
+            "description": "For a name a template cannot say, like filter[taskIdentifier]."
+          }
+        },
+        "description": "Each of these things."
+      },
+      "alsoAny": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "ids": {
+            "type": [
+              "array",
+              "string",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "More of `any`."
+      },
+      "terse": {
+        "type": "boolean",
+        "description": "Refuse without saying which scopes are missing, as some routes of the original do."
+      },
+      "refusal": {
+        "type": "string",
+        "description": "What to answer in place of the scopes that are missing, as other routes of the original do."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "allowed"
+    ],
+    "properties": {
+      "allowed": {
+        "type": "boolean",
+        "const": true
+      }
+    }
+  },
+  "errors": [
+    "missing_permission",
+    "forbidden",
+    "not_allowed"
+  ],
+  "errorMeanings": {
+    "missing_permission": "The scopes do not let the caller do it; the message says which ones would.",
+    "forbidden": "The same as missing_permission, on a route that is terse.",
+    "not_allowed": "The same as missing_permission, on a route that says it in words of its own."
+  },
+  "effects": [],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "blok.json access.allow",
+      "db/query@1"
+    ],
+    "why": "A condition cannot look for a scope in a list, nor name the scopes that are missing, which the original does."
+  }
+}

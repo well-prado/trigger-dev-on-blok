@@ -1,0 +1,433 @@
+{
+  "node": "mcp/find-environment@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme'), ('org_2', 'other', 'Other')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop'), ('p_2', 'org_2', 'proj_b', 'theirs', 'Theirs')"
+    },
+    {
+      "sql": "INSERT INTO organization_members (id, organization_id, user_id, role) VALUES ('m_1', 'org_1', 'u_1', 'ADMIN'), ('m_2', 'org_1', 'u_2', 'MEMBER')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, member_id, parent_id, branch_name, api_key_hash, api_key_sealed) VALUES ('env_dev', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'm_1', NULL, NULL, 'h1', 's'), ('env_prod', 'org_1', 'p_1', 'prod', 'PRODUCTION', NULL, NULL, NULL, 'h2', 's'), ('env_preview', 'org_1', 'p_1', 'preview', 'PREVIEW', NULL, NULL, NULL, 'h3', 's'), ('env_theirs', 'org_2', 'p_2', 'prod', 'PRODUCTION', NULL, NULL, NULL, 'h4', 's')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, parent_id, branch_name, api_key_hash, api_key_sealed) VALUES ('env_branch', 'org_1', 'p_1', 'preview-new', 'PREVIEW', 'env_preview', 'new', 'h5', 's')"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "userId",
+      "scopes",
+      "action",
+      "needs",
+      "projectRef"
+    ],
+    "properties": {
+      "userId": {
+        "enum": [
+          "u_1"
+        ]
+      },
+      "projectRef": {
+        "enum": [
+          "proj_a"
+        ]
+      },
+      "environment": {
+        "enum": [
+          "dev",
+          "prod",
+          "preview"
+        ]
+      },
+      "scopes": {
+        "enum": [
+          [
+            "token:t_1",
+            "admin"
+          ]
+        ]
+      },
+      "action": {
+        "enum": [
+          "read"
+        ]
+      },
+      "needs": {
+        "enum": [
+          "runs"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "the development environment is the person's own, unless another is named",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a"
+      },
+      "expect": {
+        "output": {
+          "id": "env_dev"
+        }
+      }
+    },
+    {
+      "name": "the stage that is named",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "environment": "prod"
+      },
+      "expect": {
+        "output": {
+          "id": "env_prod"
+        }
+      }
+    },
+    {
+      "name": "a branch of preview",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "environment": "preview",
+        "branch": "new"
+      },
+      "expect": {
+        "output": {
+          "id": "env_branch"
+        }
+      }
+    },
+    {
+      "name": "the development environment of another member is not theirs",
+      "input": {
+        "userId": "u_2",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "a branch that there is not",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "environment": "preview",
+        "branch": "old"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "a project of another organization",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_b",
+        "environment": "prod"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "production has no branches",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "environment": "prod",
+        "branch": "new"
+      },
+      "expect": {
+        "error": "invalid_params"
+      }
+    },
+    {
+      "name": "a kind that there is not",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "environment": "test"
+      },
+      "expect": {
+        "error": "invalid_params"
+      }
+    },
+    {
+      "name": "no project",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs"
+      },
+      "expect": {
+        "error": "project_required"
+      }
+    },
+    {
+      "name": "a run says where it is",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "runId": "run_1"
+      },
+      "expect": {
+        "output": {
+          "id": "env_prod"
+        }
+      },
+      "setup": [
+        {
+          "sql": "INSERT INTO runs (id, environment_id, task, execution_status, status, note, payload_type, queue, trigger_function, max_attempts, ready_at) VALUES ('run_1', 'env_prod', 'hello', 'QUEUED', 'QUEUED', 'made', 'application/json', 'task/hello', 'trigger', 3, now())"
+        }
+      ]
+    },
+    {
+      "name": "a run of the project named, in an environment that the call leaves out",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "runId": "run_1"
+      },
+      "expect": {
+        "output": {
+          "id": "env_prod"
+        }
+      }
+    },
+    {
+      "name": "a run that is of another project than the one named",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_b",
+        "runId": "run_1"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "a run of another organization",
+      "input": {
+        "userId": "u_1",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "runId": "run_2"
+      },
+      "expect": {
+        "error": "not_found"
+      },
+      "setup": [
+        {
+          "sql": "INSERT INTO runs (id, environment_id, task, execution_status, status, note, payload_type, queue, trigger_function, max_attempts, ready_at) VALUES ('run_2', 'env_theirs', 'hello', 'QUEUED', 'QUEUED', 'made', 'application/json', 'task/hello', 'trigger', 3, now())"
+        }
+      ]
+    },
+    {
+      "name": "a run in the development environment of another member",
+      "input": {
+        "userId": "u_2",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ],
+        "action": "read",
+        "needs": "runs",
+        "runId": "run_3"
+      },
+      "expect": {
+        "error": "not_found"
+      },
+      "setup": [
+        {
+          "sql": "INSERT INTO runs (id, environment_id, task, execution_status, status, note, payload_type, queue, trigger_function, max_attempts, ready_at) VALUES ('run_3', 'env_dev', 'hello', 'QUEUED', 'QUEUED', 'made', 'application/json', 'task/hello', 'trigger', 3, now())"
+        }
+      ]
+    },
+    {
+      "name": "an agent does what its person agreed to",
+      "input": {
+        "userId": "u_1",
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "environment": "prod",
+        "scopes": [
+          "token:t_2",
+          "read:runs"
+        ]
+      },
+      "expect": {
+        "output": {
+          "id": "env_prod"
+        }
+      }
+    },
+    {
+      "name": "and nothing else",
+      "input": {
+        "userId": "u_1",
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "environment": "prod",
+        "scopes": [
+          "token:t_2",
+          "read:tasks"
+        ]
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "an application the organization blocked",
+      "setup": [
+        {
+          "sql": "INSERT INTO oauth_clients (id, client_id, is_document, redirect_uris, family) VALUES ('c_1', 'c_1', false, '{}', 'f')"
+        },
+        {
+          "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint, oauth_client_id) VALUES ('t_2', 'u_1', 'agent', 'h', 'OAuth', 'c_1')"
+        },
+        {
+          "sql": "INSERT INTO mcp_blocks (organization_id, user_id, family, blocked_by) VALUES ('org_1', 'u_1', 'f', 'u_1')"
+        }
+      ],
+      "input": {
+        "userId": "u_1",
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "environment": "prod",
+        "scopes": [
+          "token:t_2",
+          "read:runs"
+        ]
+      },
+      "expect": {
+        "error": "refused"
+      }
+    },
+    {
+      "name": "which does not block the person's own token",
+      "input": {
+        "userId": "u_1",
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "environment": "prod",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ]
+      },
+      "expect": {
+        "output": {
+          "id": "env_prod"
+        }
+      }
+    },
+    {
+      "name": "an organization that lets no agent in",
+      "setup": [
+        {
+          "sql": "INSERT INTO mcp_policies (organization_id, allow_mcp, changed_by) VALUES ('org_1', false, 'u_1')"
+        }
+      ],
+      "input": {
+        "userId": "u_1",
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "proj_a",
+        "environment": "prod",
+        "scopes": [
+          "token:t_1",
+          "admin"
+        ]
+      },
+      "expect": {
+        "error": "refused"
+      }
+    }
+  ]
+}

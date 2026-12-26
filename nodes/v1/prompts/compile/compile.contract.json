@@ -1,0 +1,42 @@
+{
+  "id": "prompts/compile@1",
+  "description": "Puts variables in the text of a prompt: {{name}}, and {{#name}}..{{/name}} for a part shown only when the name has a value.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "template"
+    ],
+    "properties": {
+      "template": {
+        "type": "string"
+      },
+      "variables": {
+        "type": [
+          "object",
+          "null"
+        ]
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "text"
+    ],
+    "properties": {
+      "text": {
+        "type": "string"
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "text/template@1",
+      "render/template@1"
+    ],
+    "why": "The official SDK writes prompts with parts like {{#vip}}..{{/vip}}, and a variable nobody gave is left out rather than an error."
+  }
+}

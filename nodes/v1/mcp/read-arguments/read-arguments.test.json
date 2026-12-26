@@ -1,0 +1,122 @@
+{
+  "node": "mcp/read-arguments@1",
+  "cases": [
+    {
+      "name": "leaves out what was not given",
+      "input": {
+        "arguments": {
+          "limit": 10,
+          "tag": "a"
+        },
+        "as": {
+          "limit": "page[size]",
+          "status": "filter[status]",
+          "tag": "filter[tag]"
+        }
+      },
+      "expect": {
+        "output": {
+          "query": {
+            "page[size]": "10",
+            "filter[tag]": "a"
+          },
+          "text": "{\"page[size]\":\"10\",\"filter[tag]\":\"a\"}"
+        }
+      }
+    },
+    {
+      "name": "a page has 25 unless told, and a list becomes a text",
+      "input": {
+        "arguments": {
+          "tasks": [
+            "a",
+            "b"
+          ],
+          "versions": []
+        },
+        "as": {
+          "limit": "page[size]",
+          "tasks": "filter[taskIdentifier]",
+          "versions": "filter[version]"
+        }
+      },
+      "expect": {
+        "output": {
+          "text": "{\"page[size]\":\"25\",\"filter[taskIdentifier]\":\"a,b\"}"
+        }
+      }
+    },
+    {
+      "name": "a page is never larger than 100",
+      "input": {
+        "arguments": {
+          "limit": 101
+        },
+        "as": {
+          "limit": "page[size]"
+        }
+      },
+      "expect": {
+        "error": "invalid_params"
+      }
+    },
+    {
+      "name": "a value that there is not is refused",
+      "input": {
+        "arguments": {
+          "statuses": [
+            "WAITING",
+            "LOST"
+          ]
+        },
+        "as": {
+          "statuses": "filter[status]"
+        },
+        "known": {
+          "statuses": [
+            "WAITING"
+          ]
+        }
+      },
+      "expect": {
+        "error": "invalid_params"
+      }
+    },
+    {
+      "name": "what was not given is the usual",
+      "input": {
+        "arguments": {},
+        "as": {
+          "period": "period"
+        },
+        "usual": {
+          "period": "7d"
+        }
+      },
+      "expect": {
+        "output": {
+          "text": "{\"period\":\"7d\"}"
+        }
+      }
+    },
+    {
+      "name": "a period is not the usual one beside a time",
+      "input": {
+        "arguments": {
+          "from": "2026-01-01T00:00:00Z"
+        },
+        "as": {
+          "period": "period"
+        },
+        "usual": {
+          "period": "7d"
+        }
+      },
+      "expect": {
+        "output": {
+          "text": "{}"
+        }
+      }
+    }
+  ]
+}

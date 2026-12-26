@@ -1,0 +1,161 @@
+{
+  "node": "webhooks/prepare-replay@1",
+  "cases": [
+    {
+      "name": "one who may start the tasks it goes to",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [
+            {
+              "type": "task",
+              "id": "a",
+              "taskId": "a"
+            },
+            {
+              "type": "task",
+              "id": "b",
+              "taskId": "b",
+              "filter": "event.n == 2"
+            }
+          ]
+        },
+        "delivery": {
+          "externalId": "e",
+          "event": {
+            "n": 1
+          },
+          "headers": {},
+          "bodyHash": "h"
+        },
+        "scopes": [
+          "trigger:tasks:a"
+        ],
+        "target": null
+      },
+      "expect": {
+        "output": {}
+      }
+    },
+    {
+      "name": "one who may not start them",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [
+            {
+              "type": "task",
+              "id": "a",
+              "taskId": "a"
+            },
+            {
+              "type": "task",
+              "id": "b",
+              "taskId": "b",
+              "filter": "event.n == 2"
+            }
+          ]
+        },
+        "delivery": {
+          "externalId": "e",
+          "event": {
+            "n": 1
+          },
+          "headers": {},
+          "bodyHash": "h"
+        },
+        "scopes": [
+          "trigger:tasks:b"
+        ],
+        "target": null
+      },
+      "expect": {
+        "error": "not_allowed"
+      }
+    },
+    {
+      "name": "a named listener gets it whatever its filter says, so it must be allowed too",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [
+            {
+              "type": "task",
+              "id": "a",
+              "taskId": "a"
+            },
+            {
+              "type": "task",
+              "id": "b",
+              "taskId": "b",
+              "filter": "event.n == 2"
+            }
+          ]
+        },
+        "delivery": {
+          "externalId": "e",
+          "event": {
+            "n": 1
+          },
+          "headers": {},
+          "bodyHash": "h"
+        },
+        "scopes": [
+          "trigger:tasks:a"
+        ],
+        "target": "b"
+      },
+      "expect": {
+        "error": "not_allowed"
+      }
+    },
+    {
+      "name": "a listener that is not there",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [
+            {
+              "type": "task",
+              "id": "a",
+              "taskId": "a"
+            },
+            {
+              "type": "task",
+              "id": "b",
+              "taskId": "b",
+              "filter": "event.n == 2"
+            }
+          ]
+        },
+        "delivery": {
+          "externalId": "e",
+          "event": {
+            "n": 1
+          },
+          "headers": {},
+          "bodyHash": "h"
+        },
+        "scopes": [
+          "admin"
+        ],
+        "target": "c"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    }
+  ]
+}

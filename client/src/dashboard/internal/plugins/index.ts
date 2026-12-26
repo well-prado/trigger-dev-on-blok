@@ -1,0 +1,23 @@
+// Adapted from Trigger.dev 4.9.10 (Apache-2.0, see NOTICE): packages/plugins/src/index.ts.
+export type { ApiKeyCapabilityCatalogue } from "~/internal/plugins/apiKeyCapabilities";
+export type { ApiKeyCapabilityMap } from "~/internal/plugins/apiKeyCapabilities";
+export { apiKeyCapabilityDifferences } from "~/internal/plugins/apiKeyCapabilities";
+export { CUSTOM_API_KEY_PRESET_ID } from "~/internal/plugins/apiKeyCapabilities";
+export { FULL_ACCESS_PRESET_ID } from "~/internal/plugins/rbac";
+export type { ApiKeyCapabilityDifference } from "~/internal/plugins/apiKeyCapabilities";
+export { apiKeyCapabilitiesEqual } from "~/internal/plugins/apiKeyCapabilities";
+export { mergeApiKeyCapabilities } from "~/internal/plugins/apiKeyCapabilities";
+export type { ApiKeyCapability } from "~/internal/plugins/apiKeyCapabilities";
+export { NO_ACCESS_LEVEL_ID } from "~/internal/plugins/apiKeyCapabilities";
+export { BUILD_ENV_VARS_CAPABILITY_ID } from "~/internal/plugins/apiKeyCapabilities";
+export { WRITE_BUILD_ENV_VARS_SCOPE } from "~/internal/plugins/apiKeyCapabilities";
+export type { ApiKeyCapabilityRequirement } from "~/internal/plugins/apiKeyCapabilities";
+export { apiKeyRequirementOptionsMet } from "~/internal/plugins/apiKeyCapabilities";
+export { restrictScopeToTasks } from "~/internal/plugins/apiKeyCapabilities";
+export type { ApiKeyPreset } from "~/internal/plugins/rbac";
+export type { ApiKeyCapabilityUsage } from "~/internal/plugins/rbac";
+export type { ApiKeyNarrowBlocker } from "~/internal/plugins/rbac";
+export { apiKeyCapabilitiesForKey } from "~/internal/plugins/apiKeyCapabilities";
+export { RESTRICTED_API_KEYS_PLAN_MESSAGE } from "~/internal/plugins/apiKeyCapabilities";
+export { applyApiKeyCapabilityRequirements } from "~/internal/plugins/apiKeyCapabilities";
+export { withoutTaskSelectionUnavailable } from "~/internal/plugins/apiKeyCapabilities";

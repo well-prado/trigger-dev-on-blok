@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-api-keys",
+  "description": "Lists the API keys of an environment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/apikeys",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "key_unknown": 500,
+        "decrypt_failed": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "root",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root-key",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "inputs": {
+        "ciphertext": "${root.rows.0.sealed}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "listed",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/api-keys",
+        "params": {
+          "privateIps": "${env.API_KEY_ALLOW_PRIVATE_IP_RANGES}",
+          "environmentId": "${access.rows.0.id}",
+          "asked": "${request.query}",
+          "plaintext": "${opened.plaintext}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/apikeys",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "apikeys": "${listed.rows.0.page}"
+  },
+  "response": {
+    "page": "ApiKeys/Index",
+    "redirect": "${first.rows.0.path}"
+  }
+}

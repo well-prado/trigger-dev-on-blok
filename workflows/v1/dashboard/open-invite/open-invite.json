@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-invite",
+  "description": "Opens the link of an invite, which its person answers once signed in.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/invite-accept",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "rateLimit": {
+        "limit": 30,
+        "per": "1m",
+        "by": "ip"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/open-invite",
+        "params": {
+          "userId": "${auth.subject}",
+          "token": "${request.query.token}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "opened": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${at.rows.0.goesTo}",
+    "flash": {
+      "toast": "${at.rows.0.toast}"
+    }
+  }
+}

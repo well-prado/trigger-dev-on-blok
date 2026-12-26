@@ -1,0 +1,401 @@
+{
+  "node": "runs/prepare@1",
+  "now": "2026-01-01T00:00:00Z",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "task"
+    ],
+    "properties": {
+      "task": {
+        "type": "string"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a bare call takes the defaults",
+      "input": {
+        "task": "echo"
+      },
+      "expect": {
+        "output": {
+          "payload": null,
+          "tags": [],
+          "queue": null,
+          "delayedUntil": null,
+          "ttl": null,
+          "priorityMs": 0,
+          "idempotencyKey": null
+        }
+      }
+    },
+    {
+      "name": "JSON is stored as text, a string included",
+      "input": {
+        "task": "echo",
+        "payload": "hi"
+      },
+      "expect": {
+        "output": {
+          "payload": "\"hi\"",
+          "payloadType": "application/json"
+        }
+      }
+    },
+    {
+      "name": "text is stored as it came",
+      "input": {
+        "task": "echo",
+        "payload": "hi",
+        "options": {
+          "payloadType": "text/plain"
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": "hi",
+          "payloadType": "text/plain"
+        }
+      }
+    },
+    {
+      "name": "the name of a deployment has no spaces around it, and an empty one is none",
+      "input": {
+        "task": "echo",
+        "options": {
+          "externalDeploymentId": " abc "
+        }
+      },
+      "expect": {
+        "output": {
+          "externalDeploymentId": "abc"
+        }
+      }
+    },
+    {
+      "name": "no deployment is asked for by an empty name",
+      "input": {
+        "task": "echo",
+        "options": {
+          "externalDeploymentId": "  "
+        }
+      },
+      "expect": {
+        "output": {
+          "externalDeploymentId": null
+        }
+      }
+    },
+    {
+      "name": "a delay is a duration",
+      "input": {
+        "task": "echo",
+        "options": {
+          "delay": "1h30m"
+        }
+      },
+      "expect": {
+        "output": {
+          "delayedUntil": "2026-01-01T01:30:00.000Z"
+        }
+      }
+    },
+    {
+      "name": "a delay is a date to come",
+      "input": {
+        "task": "echo",
+        "options": {
+          "delay": "2026-02-01T00:00:00Z"
+        }
+      },
+      "expect": {
+        "output": {
+          "delayedUntil": "2026-02-01T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "name": "a past date and a wrong delay are no delay",
+      "input": {
+        "task": "echo",
+        "options": {
+          "delay": "2025-01-01T00:00:00Z"
+        }
+      },
+      "expect": {
+        "output": {
+          "delayedUntil": null
+        }
+      }
+    },
+    {
+      "name": "a ttl in seconds reads as a duration",
+      "input": {
+        "task": "echo",
+        "options": {
+          "ttl": 5400
+        }
+      },
+      "expect": {
+        "output": {
+          "ttl": "1h30m",
+          "ttlSeconds": 5400
+        }
+      }
+    },
+    {
+      "name": "a key lives 30 days unless told",
+      "input": {
+        "task": "echo",
+        "idempotencyKey": "k"
+      },
+      "expect": {
+        "output": {
+          "idempotencyKey": "k",
+          "idempotencyOptions": null,
+          "idempotencyExpiresAt": "2026-01-31T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "name": "a key lives as long as asked",
+      "input": {
+        "task": "echo",
+        "options": {
+          "idempotencyKey": "k",
+          "idempotencyKeyTTL": "1d",
+          "idempotencyKeyOptions": {
+            "key": "mine",
+            "scope": "run"
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "idempotencyOptions": {
+            "key": "mine",
+            "scope": "run"
+          },
+          "idempotencyExpiresAt": "2026-01-02T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "name": "tags are kept once, in order",
+      "input": {
+        "task": "echo",
+        "options": {
+          "tags": [
+            "b",
+            "a",
+            "b",
+            " "
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "tags": [
+            "b",
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "name": "eleven tags are too many",
+      "input": {
+        "task": "echo",
+        "options": {
+          "tags": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ]
+        }
+      },
+      "expect": {
+        "error": "too_many_tags"
+      }
+    },
+    {
+      "name": "metadata must be an object",
+      "input": {
+        "task": "echo",
+        "options": {
+          "metadata": "[1]"
+        }
+      },
+      "expect": {
+        "error": "invalid_metadata"
+      }
+    },
+    {
+      "name": "limits by name, and with keys of their own",
+      "input": {
+        "task": "a",
+        "options": {
+          "concurrency": [
+            "n"
+          ],
+          "concurrencyKey": {
+            "default": 5,
+            "org": "acme"
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "concurrencyKey": "5",
+          "limits": {
+            "names": [
+              "n"
+            ],
+            "keys": {
+              "org": "acme"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a run that says nothing of limits keeps those of its task",
+      "input": {
+        "task": "a",
+        "options": {
+          "concurrencyKey": "k"
+        }
+      },
+      "expect": {
+        "output": {
+          "concurrencyKey": "k",
+          "limits": null
+        }
+      }
+    },
+    {
+      "name": "a limit with a name it cannot have is refused",
+      "input": {
+        "task": "a",
+        "options": {
+          "concurrencyKey": {
+            "default": "k",
+            "not good": "x"
+          }
+        }
+      },
+      "expect": {
+        "error": "invalid_limit"
+      }
+    },
+    {
+      "name": "a debounced run waits for its delay",
+      "input": {
+        "task": "echo",
+        "options": {
+          "debounce": {
+            "key": "k",
+            "delay": "5s"
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "delayedUntil": "2026-01-01T00:00:05.000Z",
+          "debounce": {
+            "key": "k",
+            "delay": "5s",
+            "mode": "leading",
+            "maxDelay": null,
+            "delaySeconds": 5,
+            "maxDelaySeconds": null
+          }
+        }
+      }
+    },
+    {
+      "name": "a debounce delay is no date",
+      "input": {
+        "task": "echo",
+        "options": {
+          "delay": "1h",
+          "debounce": {
+            "key": "k",
+            "delay": "2026-02-01T00:00:00Z"
+          }
+        }
+      },
+      "expect": {
+        "error": "invalid_debounce"
+      }
+    },
+    {
+      "name": "a longest delay leaves room to push the run",
+      "input": {
+        "task": "echo",
+        "options": {
+          "debounce": {
+            "key": "k",
+            "delay": "5s",
+            "maxDelay": "5s"
+          }
+        }
+      },
+      "expect": {
+        "error": "invalid_debounce"
+      }
+    },
+    {
+      "name": "a delay in milliseconds since 1970 is a date",
+      "input": {
+        "task": "echo",
+        "options": {
+          "delay": 1769904000000
+        }
+      },
+      "expect": {
+        "output": {
+          "delayedUntil": "2026-02-01T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "name": "a delay past the last date there is",
+      "input": {
+        "task": "echo",
+        "options": {
+          "delay": "99999999999w"
+        }
+      },
+      "expect": {
+        "error": "delay_too_far"
+      }
+    },
+    {
+      "name": "a queue keeps the letters a queue can have",
+      "input": {
+        "task": "echo",
+        "options": {
+          "queue": {
+            "name": "my queue!"
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "queue": "myqueue"
+        }
+      }
+    }
+  ]
+}

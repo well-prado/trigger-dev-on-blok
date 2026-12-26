@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "environments/stay-connected",
+  "description": "Notes that `trigger dev` is on, for as long as it holds this stream.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/engine/v1/dev/presence",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "dev-worker"
+      },
+      "live": {
+        "on": [
+          "environment:${auth.subject}"
+        ],
+        "timeout": "20s"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "noted",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "environments/seen",
+        "params": {
+          "environmentId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "events": [
+      {
+        "event": "start",
+        "data": "Started"
+      }
+    ],
+    "done": false,
+    "idleSeconds": 15
+  }
+}

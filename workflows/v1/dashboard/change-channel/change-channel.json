@@ -1,0 +1,150 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-channel",
+  "description": "Turns a channel on or off, takes it away or changes where it goes.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/alerts/channels",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "address_required": 422
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action",
+          "id"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "delete",
+              "disable",
+              "enable",
+              "update"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "EMAIL",
+              "SLACK",
+              "WEBHOOK"
+            ]
+          },
+          "channelValue": {
+            "type": "string",
+            "minLength": 1
+          },
+          "integrationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "redirectTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "environmentTypes": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PRODUCTION",
+                  "STAGING",
+                  "DEVELOPMENT",
+                  "PREVIEW"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "PRODUCTION",
+                    "STAGING",
+                    "DEVELOPMENT",
+                    "PREVIEW"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Alerts ask their questions only in ClickHouse."
+    },
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/asked-channel",
+        "params": {
+          "said": "${request.body}"
+        }
+      }
+    },
+    {
+      "name": "forms",
+      "node": "alerts/read-form@1",
+      "each": "${asked.rows.0.forms}",
+      "inputs": {
+        "type": "${item.type}",
+        "channelValue": "${item.value}",
+        "integrationId": "${item.integrationId}",
+        "alertTypes": [],
+        "environmentTypes": []
+      }
+    },
+    {
+      "name": "addresses",
+      "node": "alerts/read-channel@1",
+      "each": "${forms}",
+      "inputs": {
+        "channel": "${item.channel}",
+        "channelData": "${item.channelData}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-channel",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "said": "${request.body}",
+          "forms": "${forms}",
+          "addresses": "${addresses}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0} == null",
+      "message": "Channel not found"
+    }
+  ],
+  "result": {
+    "toast": "${done.rows.0.toast}",
+    "redirectTo": "${done.rows.0.leads}",
+    "problem": "${done.rows.0.problem}"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "organizations/list-projects",
+  "description": "Lists the projects of one organization, named by its slug or id.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/orgs/:organization/projects",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "person"
+      },
+      "errors": {}
+    }
+  },
+  "steps": [
+    {
+      "name": "mine",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/list",
+        "params": {
+          "userId": "${auth.subject}",
+          "organization": "${request.params.organization}"
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "../../../../schemas/project.json"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "result": "${mine.rows}"
+}

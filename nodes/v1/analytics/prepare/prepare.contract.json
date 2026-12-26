@@ -1,0 +1,69 @@
+{
+  "id": "analytics/prepare@1",
+  "description": "Makes the tables of the original in ClickHouse and has the runs that are not there copied.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "version"
+    ],
+    "properties": {
+      "version": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Of tables.sql: raised with every change to it.",
+        "maximum": 100000
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "version"
+    ],
+    "properties": {
+      "version": {
+        "type": "integer"
+      }
+    }
+  },
+  "errors": [
+    "upstream_unavailable",
+    "provider_rejected"
+  ],
+  "retryable": [
+    "upstream_unavailable"
+  ],
+  "errorMeanings": {
+    "upstream_unavailable": "ClickHouse did not answer, or not to this user.",
+    "provider_rejected": "ClickHouse read the statement and would not run it; the message is its own."
+  },
+  "effects": [
+    "db",
+    "network"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "clickhouse/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "blokctl node search clickhouse",
+      "http/request@1"
+    ],
+    "why": "It sends the statements of a file, which are only made when missing, and marks the tables as made in the same step."
+  },
+  "properties": [
+    {
+      "name": "the version it was asked for",
+      "holds": "output.version == input.version"
+    }
+  ]
+}

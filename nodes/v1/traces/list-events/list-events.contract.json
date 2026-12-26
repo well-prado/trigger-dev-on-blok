@@ -1,0 +1,44 @@
+{
+  "id": "traces/list-events@1",
+  "description": "Lists what a run did, as the events its API gives.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "spans"
+    ],
+    "properties": {
+      "spans": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "events"
+    ],
+    "properties": {
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "errors": [],
+  "uses": {
+    "modules": [
+      "traces/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "json/parse@1"
+    ],
+    "why": "Styles and properties are stored flat, as the exporter sends them, and shown as objects."
+  }
+}

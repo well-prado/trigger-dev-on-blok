@@ -1,0 +1,118 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-concurrency",
+  "description": "Shows the queues and concurrency limits of an environment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/concurrency",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "order",
+      "node": "workflows/dashboard/order-queues@1",
+      "inputs": {
+        "environment": {
+          "id": "${access.rows.0.id}",
+          "projectId": "${access.rows.0.projectId}",
+          "organizationId": "${access.rows.0.organizationId}"
+        },
+        "sort": "${request.query.sort}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/queues",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "asked": "${request.query}",
+          "ranked": "${order.names}",
+          "store": "${env.ANALYTICS_STORE}",
+          "period": "${request.cookies.queueMetricsPeriod}"
+        }
+      }
+    },
+    {
+      "name": "measured",
+      "if": "${env.ANALYTICS_STORE} == 'clickhouse'",
+      "node": "dashboard/measure-queues@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "environment": {
+          "id": "${access.rows.0.id}",
+          "projectId": "${access.rows.0.projectId}",
+          "organizationId": "${access.rows.0.organizationId}"
+        },
+        "queues": "${shown.rows.0.names}",
+        "from": "${shown.rows.0.from}",
+        "to": "${shown.rows.0.to}"
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/concurrency",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "concurrency": {
+      "queues": "${shown.rows.0.page.queues}",
+      "pagination": "${shown.rows.0.page.pagination}",
+      "totalQueues": "${shown.rows.0.page.totalQueues}",
+      "hasFilters": "${shown.rows.0.page.hasFilters}",
+      "activeArchivedQueues": "${shown.rows.0.page.activeArchivedQueues}",
+      "environment": "${shown.rows.0.page.environment}",
+      "autoReloadPollIntervalMs": "${shown.rows.0.page.autoReloadPollIntervalMs}",
+      "allocation": "${shown.rows.0.page.allocation}",
+      "queueMetricsUiEnabled": "${shown.rows.0.page.queueMetricsUiEnabled}",
+      "defaultPeriod": "${shown.rows.0.page.defaultPeriod}",
+      "maxPeriodDays": "${shown.rows.0.page.maxPeriodDays}",
+      "canWriteTasks": "${shown.rows.0.page.canWriteTasks}",
+      "alertsEnabled": "${shown.rows.0.page.alertsEnabled}",
+      "metrics": "${measured.metrics}"
+    }
+  },
+  "response": {
+    "page": "Queues/Index",
+    "redirect": "${first.rows.0.path}"
+  }
+}

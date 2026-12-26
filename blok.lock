@@ -1,0 +1,16 @@
+{
+  "version": "1",
+  "packages": {},
+  "nodes": {
+    "openai/chat@1": {
+      "version": "0.5.0",
+      "source": "https://github.com/well-prado/blok-catalog",
+      "integrity": "sha256:2d72c209ed5d4baf30ed85011dc2c4d1e054819c19c0d4dc8c049c2e27819d90"
+    },
+    "s3/presign@1": {
+      "version": "0.3.0",
+      "source": "https://github.com/well-prado/blok-catalog",
+      "integrity": "sha256:ea324a7135621d319ddca3ba1a98cf17dc7f3e76454dee28ff4d25497a765789"
+    }
+  }
+}

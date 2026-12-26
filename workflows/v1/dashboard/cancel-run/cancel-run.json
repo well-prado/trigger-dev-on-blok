@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/cancel-run",
+  "description": "Cancels a run from its page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/taskruns/:runParam/cancel",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-run"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "redirectUrl"
+        ],
+        "properties": {
+          "redirectUrl": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "canceled",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/cancel",
+        "params": {
+          "id": "${access.rows.0.id}",
+          "environmentId": "${access.rows.0.environmentId}"
+        }
+      }
+    },
+    {
+      "name": "next",
+      "node": "dashboard/local-path@1",
+      "inputs": {
+        "path": "${request.body.redirectUrl}"
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "Canceled run",
+      "type": "success"
+    },
+    "redirectTo": "${next.path}"
+  }
+}

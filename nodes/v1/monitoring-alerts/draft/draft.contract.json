@@ -1,0 +1,257 @@
+{
+  "id": "monitoring-alerts/draft@1",
+  "description": "Checks what a caller wants an alert to be and writes it as it is kept, with the alerts of a group, or says why not.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "body",
+      "channels",
+      "person"
+    ],
+    "properties": {
+      "body": {
+        "description": "As the caller sent it."
+      },
+      "project": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "organizationId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        }
+      },
+      "environment": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "channels": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Those of the project that can be told of this environment."
+      },
+      "person": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "drafted"
+    ],
+    "properties": {
+      "drafted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "refusal",
+          "alerts",
+          "group"
+        ],
+        "properties": {
+          "refusal": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "body"
+            ],
+            "properties": {
+              "status": {
+                "type": "integer"
+              },
+              "body": {
+                "type": "object"
+              }
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "capabilityKey",
+                "params",
+                "condition",
+                "query",
+                "expiresAt",
+                "notifiers",
+                "name",
+                "shownName"
+              ],
+              "properties": {
+                "capabilityKey": {
+                  "type": "string"
+                },
+                "params": {
+                  "type": "object"
+                },
+                "condition": {
+                  "type": "object"
+                },
+                "query": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "expiresAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "notifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "shownName": {
+                  "type": "string",
+                  "description": "What a list calls it."
+                }
+              }
+            }
+          },
+          "group": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "alert",
+              "memberAlertIds"
+            ],
+            "properties": {
+              "alert": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "capabilityKey",
+                  "params",
+                  "condition",
+                  "query",
+                  "expiresAt",
+                  "notifiers",
+                  "name",
+                  "shownName"
+                ],
+                "properties": {
+                  "capabilityKey": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "condition": {
+                    "type": "object"
+                  },
+                  "query": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "expiresAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "notifiers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "shownName": {
+                    "type": "string",
+                    "description": "What a list calls it."
+                  }
+                }
+              },
+              "memberAlertIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The alert that speaks for `alerts` and for those there already."
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "monitoring-alerts/lib@1"
+    ],
+    "packages": {
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "validate/schema@1",
+      "data/map@1"
+    ],
+    "why": "Which condition, scope and query each kind of alert takes is the original's own code."
+  },
+  "properties": [
+    {
+      "name": "a refusal makes no alert",
+      "holds": "output.drafted.refusal == null || len(output.drafted.alerts) == 0"
+    }
+  ]
+}

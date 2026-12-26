@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/add-tags",
+  "description": "Adds tags to a run, up to 10 in all.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/runs/:runId/tags",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "tags"
+        ],
+        "properties": {
+          "tags": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "maxLength": 128,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "errors": {
+        "not_found": 404,
+        "too_many_tags": 422
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "text",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body.tags}"
+      }
+    },
+    {
+      "name": "saved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/add-tags",
+        "params": {
+          "id": "${request.params.runId}",
+          "environmentId": "${auth.subject}",
+          "tags": "${text.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${saved.rows.0} == null",
+      "message": "Run not found"
+    },
+    {
+      "fail": "too_many_tags",
+      "if": "${saved.rows.0.total} > 10",
+      "message": "Runs can only have 10 tags, you're trying to set ${saved.rows.0.total}."
+    }
+  ],
+  "result": {
+    "message": "${saved.rows.0.message}"
+  }
+}

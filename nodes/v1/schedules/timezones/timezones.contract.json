@@ -1,0 +1,54 @@
+{
+  "id": "schedules/timezones@1",
+  "description": "The names a schedule may use for its timezone.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "excludeUtc"
+    ],
+    "properties": {
+      "excludeUtc": {
+        "type": "boolean"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "timezones"
+    ],
+    "properties": {
+      "timezones": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "errors": [],
+  "uses": {
+    "modules": [
+      "schedules/times@1"
+    ],
+    "packages": {
+      "cron-parser": "4.9.0",
+      "cronstrue": "2.21.0"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "time/format@1",
+      "data/map@1"
+    ],
+    "why": "No built-in lists the timezones the runtime knows."
+  },
+  "properties": [
+    {
+      "name": "there are names",
+      "holds": "len(output.timezones) > 100"
+    }
+  ]
+}

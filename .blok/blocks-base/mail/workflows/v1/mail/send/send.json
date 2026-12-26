@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mail/send",
+  "description": "Sends a transactional email (smtp).",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/mail/send",
+      "body": { "type": "object", "properties": { "to": { "type": "string" }, "template": { "type": "string" }, "subject": { "type": "string" }, "html": { "type": "string" }, "text": { "type": "string" }, "replyTo": { "type": "string" } }, "required": ["to", "template", "subject"] },
+      "status": 202,
+      "auth": { "mode": "required", "roles": ["admin"] },
+      "errors": { "invalid_input": 400, "mail_not_configured": 503, "unauthorized": 502, "provider_rejected": 502, "quota_exceeded": 503, "rate_limited": 503, "upstream_unavailable": 503, "maybe_sent": 502 }
+    }
+  },
+  "steps": [
+    {
+      "name": "mail",
+      "node": "mail/send-template@2",
+      "inputs": {
+        "to": "${request.body.to}",
+        "template": "${request.body.template}",
+        "subject": "${request.body.subject}",
+        "html": "${request.body.html}",
+        "text": "${request.body.text}",
+        "replyTo": "${request.body.replyTo}"
+      },
+      "connect": { "mail": "mail" }
+    }
+  ]
+}

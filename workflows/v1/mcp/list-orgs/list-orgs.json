@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-orgs",
+  "description": "The organizations of the person, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_orgs",
+      "title": "List Organizations",
+      "description": "List all organizations for the current user. Useful when looking up an org slug or ID.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-person-read-organizations"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "mine",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/list-orgs",
+        "params": {
+          "userId": "${auth.subject}",
+          "caller": "${auth.scopes.0}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "organizations": "${mine.rows}"
+  }
+}

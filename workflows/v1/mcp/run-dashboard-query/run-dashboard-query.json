@@ -1,0 +1,146 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/run-dashboard-query",
+  "description": "Asks the question of a widget for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "run_dashboard_query",
+      "title": "Run Dashboard Query",
+      "description": "Execute the query of a widget from a built-in or custom dashboard. Use list_dashboards for the dashboards and their widget IDs. The default period is 1d.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "board",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.dashboardKey}"
+      }
+    },
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.widgetId}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "period": "${request.body.period}",
+          "from": "${request.body.from}",
+          "to": "${request.body.to}",
+          "scope": "${request.body.scope}"
+        },
+        "as": {
+          "scope": "scope",
+          "period": "period"
+        },
+        "known": {
+          "scope": [
+            "environment"
+          ]
+        },
+        "usual": {
+          "period": "1d"
+        }
+      }
+    },
+    {
+      "fail": "invalid_params",
+      "if": "${request.body.period} != null && (${request.body.from} != null || ${request.body.to} != null)",
+      "message": "Pass either period or from and to, not both."
+    },
+    {
+      "name": "theirs",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "query-dashboards/list",
+        "params": {
+          "environmentId": "${access.id}"
+        }
+      }
+    },
+    {
+      "name": "all",
+      "node": "query-dashboards/built-in@1",
+      "inputs": {
+        "custom": "${theirs.rows.0.dashboards}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "data/filter@1",
+      "inputs": {
+        "items": "${all.dashboards}",
+        "where": {
+          "field": "key",
+          "op": "eq",
+          "value": "${board.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.items.0} == null",
+      "message": "Dashboard not found. Call list_dashboards for those there are."
+    },
+    {
+      "name": "widget",
+      "node": "data/filter@1",
+      "inputs": {
+        "items": "${found.items.0.widgets}",
+        "where": {
+          "field": "id",
+          "op": "eq",
+          "value": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${widget.items.0} == null",
+      "message": "Widget not found. Call list_dashboards for those of this dashboard."
+    },
+    {
+      "name": "answer",
+      "node": "workflows/dashboard/ask-question@1",
+      "inputs": {
+        "environmentId": "${access.id}",
+        "lane": "user",
+        "most": 3,
+        "asked": {
+          "query": "${widget.items.0.query}",
+          "scope": "environment",
+          "period": "${asked.query.period}",
+          "from": "${request.body.from}",
+          "to": "${request.body.to}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "title": "${widget.items.0.title}",
+    "query": "${widget.items.0.query}",
+    "rows": "${answer.rows}",
+    "columns": "${answer.columns}",
+    "timeRange": "${answer.timeRange}",
+    "reachedMaxRows": "${answer.reachedMaxRows}"
+  }
+}

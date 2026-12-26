@@ -1,0 +1,209 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`a key that was reset makes a new run 1`] = `
+{
+  "other": [
+    404,
+    {
+      "error": "No runs found with idempotency key: same and task: two",
+    },
+  ],
+  "unknown": [
+    404,
+    {
+      "error": "No runs found with idempotency key: no and task: one",
+    },
+  ],
+}
+`;
+
+exports[`a key and a person each get a token for an environment 1`] = `
+{
+  "byKey": [
+    401,
+    {
+      "error": "Invalid or Missing Access Token",
+    },
+  ],
+  "byToken": [
+    401,
+    {
+      "error": "Invalid or Missing API key",
+    },
+  ],
+  "long": [
+    400,
+    {
+      "error": "Expiration time cannot exceed 24 hours",
+    },
+  ],
+  "noProject": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+  "noStage": [
+    400,
+    {
+      "error": "Invalid Params",
+    },
+  ],
+  "past": [
+    400,
+    {
+      "error": "Expiration time must be in the future",
+    },
+  ],
+  "wrong": [
+    400,
+    {
+      "error": "Invalid request body",
+    },
+  ],
+}
+`;
+
+exports[`the version of the code that runs in an environment, with its tasks 1`] = `
+{
+  "urls": {
+    "runs": "/env/dev/runs?versions=version",
+  },
+  "worker": {
+    "cliVersion": "4.9.10",
+    "engine": "V2",
+    "id": "worker",
+    "sdkVersion": "4.9.10",
+    "tasks": [
+      {
+        "createdAt": "time",
+        "filePath": "src/tasks.ts",
+        "id": "task",
+        "payloadSchema": {
+          "properties": {
+            "to": {
+              "type": "string",
+            },
+          },
+          "required": [
+            "to",
+          ],
+          "type": "object",
+        },
+        "queueConfig": {
+          "concurrencyLimit": 2,
+          "name": "mail",
+        },
+        "slug": "email",
+        "triggerSource": "STANDARD",
+      },
+      {
+        "createdAt": "time",
+        "filePath": "src/tasks.ts",
+        "id": "task",
+        "payloadSchema": null,
+        "queueConfig": null,
+        "slug": "plain",
+        "triggerSource": "STANDARD",
+      },
+    ],
+    "version": "version",
+  },
+}
+`;
+
+exports[`the version of the code that runs in an environment, with its tasks: no version 1`] = `
+{
+  "byKey": [
+    401,
+    {
+      "error": "Invalid or Missing Access Token",
+    },
+  ],
+  "noProject": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+  "none": [
+    404,
+    {
+      "error": "Worker not found",
+    },
+  ],
+}
+`;
+
+exports[`whether \`trigger dev\` is on, and the first time a project was used: status 1`] = `
+{
+  "byKey": [
+    401,
+    {
+      "error": "Invalid or Missing Access Token",
+    },
+  ],
+  "noProject": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+}
+`;
+
+exports[`whether \`trigger dev\` is on, and the first time a project was used: runtimes 1`] = `"list"`;
+
+exports[`a paused environment starts no runs until it goes on: paused 1`] = `
+[
+  200,
+  {
+    "paused": true,
+    "state": "paused",
+  },
+]
+`;
+
+exports[`a paused environment starts no runs until it goes on: resumed 1`] = `
+[
+  200,
+  {
+    "paused": false,
+    "state": "resumed",
+  },
+]
+`;
+
+exports[`a paused environment starts no runs until it goes on: refused 1`] = `
+{
+  "byKey": [
+    401,
+    {
+      "error": "Invalid or Missing Access Token",
+    },
+  ],
+  "noProject": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+  "noStage": [
+    400,
+    {
+      "error": "Invalid Params",
+    },
+  ],
+}
+`;
+
+exports[`where a run is, and whose a key is: where 1`] = `
+{
+  "unknown": [
+    404,
+    {
+      "error": "Run not found",
+    },
+  ],
+}
+`;

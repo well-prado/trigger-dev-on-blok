@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-reference-section",
+  "description": "Leads the short address of a page of a project by its reference to the environment last looked at.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/projects/v3/:project/:section",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/project-address",
+        "params": {
+          "userId": "${auth.subject}",
+          "project": "${request.params.project}",
+          "rest": "${request.params.section}",
+          "organization": null
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${at.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": {
+    "found": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${at.rows.0.path}"
+  }
+}

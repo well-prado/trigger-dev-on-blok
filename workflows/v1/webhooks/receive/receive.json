@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhooks/receive",
+  "description": "Takes an event a provider sends to an address, once, and starts what listens to it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/webhooks/v1/ingest/:opaqueId",
+      "auth": {
+        "mode": "optional",
+        "access": "provider"
+      },
+      "maxBodyBytes": 1048576,
+      "errors": {
+        "key_missing": 500,
+        "key_invalid": 500,
+        "decrypt_failed": 500,
+        "key_unknown": 500,
+        "random_unavailable": 503
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "taken",
+      "node": "workflows/webhooks/take@1",
+      "inputs": {
+        "opaqueId": "${request.params.opaqueId}",
+        "headers": "${request.headers}",
+        "query": "${request.query}",
+        "path": "${env.BLOK_PUBLIC_APP_URL}/webhooks/v1/ingest/${request.params.opaqueId}",
+        "rawBody": "${request.rawBase64}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${taken.status}",
+      "headers": {
+        "content-type": "${taken.type}",
+        "cache-control": "no-store"
+      },
+      "rawText": "${taken.body}"
+    }
+  }
+}

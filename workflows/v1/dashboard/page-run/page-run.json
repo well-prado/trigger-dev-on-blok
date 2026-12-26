@@ -1,0 +1,113 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-run",
+  "description": "Shows a run and its trace.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/:runParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}",
+        "timezone": "${request.cookies.timezone}"
+      }
+    },
+    {
+      "name": "leads",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/run-leads",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.runParam}",
+          "span": "${request.query.span}",
+          "visit": "${request.headers.x-inertia}",
+          "asked": "${request.query}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "if": "${leads.rows.0.path} == null",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/run",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.runParam}",
+          "tableState": "${request.query.tableState}",
+          "store": "${env.ANALYTICS_STORE}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${leads.rows.0.isHere} == false",
+      "message": "Run not found"
+    },
+    {
+      "name": "drawn",
+      "if": "${leads.rows.0.path} == null",
+      "node": "dashboard/draw-trace@1",
+      "inputs": {
+        "run": "${found.rows.0.run}",
+        "isAgentRun": "${found.rows.0.isAgentRun}",
+        "spans": "${found.rows.0.spans}",
+        "isTruncated": "${found.rows.0.isTruncated}"
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/runs/${request.params.runParam}",
+          "asked": "${request.query}",
+          "otherwise": "${leads.rows.0.path}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "runsRunParam": {
+      "run": "${found.rows.0.run}",
+      "trace": "${drawn.trace}",
+      "maximumLiveReloadingSetting": 1000,
+      "resizable": {},
+      "runsList": "${found.rows.0.runsList}",
+      "canReplayRun": true,
+      "canCancelRun": true,
+      "alertsEnabled": "${found.rows.0.alertsEnabled}"
+    }
+  },
+  "response": {
+    "page": "Runs/Show",
+    "redirect": "${first.rows.0.path}"
+  }
+}

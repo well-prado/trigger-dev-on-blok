@@ -1,0 +1,118 @@
+{
+  "id": "webhooks/prove@1",
+  "description": "Answers a request that is no event: a check that the address is there, the question that proves whose it is, or a method it does not take.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "method",
+      "tokens",
+      "query"
+    ],
+    "properties": {
+      "method": {
+        "type": "string"
+      },
+      "isActive": {
+        "type": [
+          "boolean",
+          "null"
+        ],
+        "description": "Null when there is no such address."
+      },
+      "handshake": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "required": [
+          "tokenParam",
+          "challengeParam"
+        ],
+        "properties": {
+          "matchParam": {
+            "type": "string"
+          },
+          "matchValue": {
+            "type": "string"
+          },
+          "tokenParam": {
+            "type": "string"
+          },
+          "challengeParam": {
+            "type": "string"
+          }
+        },
+        "description": "Which parts of the query hold the question; null when its provider asks none."
+      },
+      "rejectedStatus": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "tokens": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "plaintext"
+          ],
+          "properties": {
+            "plaintext": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The token its provider was given, if any."
+      },
+      "query": {
+        "type": "object"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "type",
+      "body",
+      "allow"
+    ],
+    "properties": {
+      "status": {
+        "type": "integer"
+      },
+      "type": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string"
+      },
+      "allow": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The methods it takes, when this is not one."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "webhook/verify@1",
+      "data/map@1"
+    ],
+    "why": "The names of the query's parts come from the project's code, and the token is compared in constant time."
+  },
+  "properties": [
+    {
+      "name": "an address that is off or not there says only that",
+      "when": "input.isActive != true",
+      "holds": "output.status == 404"
+    }
+  ]
+}

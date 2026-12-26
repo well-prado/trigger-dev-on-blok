@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/list-session-runs",
+  "description": "Lists the runs of a session, newest first.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/sessions/:sessionParam/runs",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/session-runs",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "session": "${request.params.sessionParam}",
+          "asked": "${request.query}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.page} == null",
+      "message": "Run not in session"
+    }
+  ],
+  "result": "${found.rows.0.page}"
+}

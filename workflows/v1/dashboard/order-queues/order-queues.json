@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/order-queues",
+  "description": "Names the busiest queues of an environment, when they are measured.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "ranked",
+      "if": "${env.ANALYTICS_STORE} == 'clickhouse' && ${request.body.sort} != 'name'",
+      "node": "dashboard/rank-queues@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "environment": "${request.body.environment}",
+        "sort": "${request.body.sort}"
+      }
+    }
+  ],
+  "result": {
+    "names": "${ranked.names}"
+  }
+}

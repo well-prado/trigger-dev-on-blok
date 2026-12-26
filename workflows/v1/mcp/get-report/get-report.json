@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-report",
+  "description": "Tells an agent how healthy an environment is.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_report",
+      "title": "Get Report",
+      "description": "Render an interpreted report as text. Currently health: whether work is flowing, whether the runs that start are healthy, and whether the telemetry is fresh, with a headline verdict and a suggested next action. The period is like 1h (default), 24h or 7d, at most 90d.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.key}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "period": "${request.body.period}",
+          "color": "${request.body.color}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${wanted.id} != 'health'",
+      "message": "There is no such report. The only one is health."
+    },
+    {
+      "fail": "not_enabled",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Reports need ClickHouse: set ANALYTICS_STORE=clickhouse and the clickhouse connection."
+    },
+    {
+      "name": "about",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "reports/environment",
+        "params": {
+          "environmentId": "${access.id}",
+          "color": "${request.body.color}"
+        }
+      }
+    },
+    {
+      "name": "report",
+      "node": "reports/read@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "environment": "${about.rows.0.environment}",
+        "waiting": "${about.rows.0.waiting}",
+        "period": "${request.body.period}",
+        "format": "${about.rows.0.format}"
+      }
+    },
+    {
+      "fail": "invalid_params",
+      "if": "${report.status} != 200",
+      "message": "${report.text}"
+    }
+  ],
+  "result": {
+    "report": "${report.text}"
+  }
+}

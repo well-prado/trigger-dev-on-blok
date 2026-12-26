@@ -1,0 +1,102 @@
+{
+  "node": "schedules/show@1",
+  "now": "2026-01-01T00:00:00Z",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "schedules"
+    ],
+    "properties": {
+      "schedules": {
+        "enum": [
+          "[]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]",
+          "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"* * * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"UTC\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}, {\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"30 2 * * *\", \"description\": \"d\", \"timezone\": \"America/New_York\", \"windowSeconds\": null, \"windowPercent\": 100, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "the next time is in the schedule's timezone",
+      "input": {
+        "schedules": "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"0 9 * * 1\", \"description\": \"d\", \"timezone\": \"America/Sao_Paulo\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]"
+      },
+      "expect": {
+        "output": {
+          "schedules": [
+            {
+              "id": "sched_1",
+              "nextRun": "2026-01-05T12:00:00.000Z",
+              "deduplicationKey": "k"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a paused schedule has no next time",
+      "input": {
+        "schedules": "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": false, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"0 9 * * 1\", \"description\": \"d\", \"timezone\": \"America/Sao_Paulo\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]"
+      },
+      "expect": {
+        "output": {
+          "schedules": [
+            {
+              "active": false,
+              "nextRun": null,
+              "nextRunEffectiveAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a window is shown as it was given",
+      "input": {
+        "schedules": "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"0 9 * * 1\", \"description\": \"d\", \"timezone\": \"America/Sao_Paulo\", \"windowSeconds\": 5400, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]"
+      },
+      "expect": {
+        "output": {
+          "schedules": [
+            {
+              "window": "90m"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the clock going forward moves the time in UTC",
+      "now": "2026-03-28T12:00:00Z",
+      "input": {
+        "schedules": "[{\"id\": \"sched_1\", \"type\": \"IMPERATIVE\", \"task\": \"a\", \"active\": true, \"key\": \"k\", \"ownKey\": true, \"externalId\": null, \"cron\": \"0 9 * * *\", \"description\": \"d\", \"timezone\": \"Europe/Paris\", \"windowSeconds\": null, \"windowPercent\": null, \"environmentId\": \"e\", \"environments\": [{\"id\": \"e\", \"type\": \"PRODUCTION\"}]}]"
+      },
+      "expect": {
+        "output": {
+          "schedules": [
+            {
+              "nextRun": "2026-03-29T07:00:00.000Z"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

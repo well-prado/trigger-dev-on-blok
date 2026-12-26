@@ -1,0 +1,99 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/reset-queue-concurrency",
+  "description": "Gives a queue back the limits of its code, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "reset_queue_concurrency",
+      "title": "Reset Queue Concurrency",
+      "description": "Remove the concurrency override of a queue or named concurrency limit, restoring the per-key and total limits set in code. Running runs are not stopped.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-tasks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.queueId}",
+        "prefix": "queue_"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/queue-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "queueId": "${wanted.id}",
+          "action": "reset",
+          "limit": null,
+          "percent": null,
+          "totalLimit": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "reset_queue_concurrency",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "queueId": "${request.body.queueId}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/manage-queue",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "asked": "${plan.rows.0.change}",
+          "page": null,
+          "showArchived": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}; nothing changed."
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "message": "Removed the concurrency override."
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "node": "env-vars/for-run@1",
+  "cases": [
+    {
+      "name": "a deployed run",
+      "input": {
+        "environmentType": "PRODUCTION",
+        "organizationId": "org",
+        "secretKey": "key",
+        "appUrl": "http://app",
+        "variables": [
+          {
+            "name": "A",
+            "sealed": "x",
+            "isSecret": true,
+            "inRuns": true,
+            "inBuilds": true
+          },
+          {
+            "name": "TRIGGER_API_URL",
+            "sealed": "x",
+            "isSecret": false,
+            "inRuns": true,
+            "inBuilds": true
+          }
+        ],
+        "opened": [
+          {
+            "plaintext": "1"
+          },
+          {
+            "plaintext": "evil"
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "variables": {
+            "A": "1",
+            "TRIGGER_API_URL": "http://app",
+            "TRIGGER_ORG_ID": "org",
+            "TRIGGER_SECRET_KEY": "key"
+          }
+        }
+      }
+    },
+    {
+      "name": "a build gets only what it may read, and the key it came with",
+      "input": {
+        "environmentType": "PRODUCTION",
+        "organizationId": "org",
+        "secretKey": "key",
+        "appUrl": "http://app",
+        "variables": [
+          {
+            "name": "A",
+            "sealed": "x",
+            "isSecret": true,
+            "inRuns": false,
+            "inBuilds": true
+          },
+          {
+            "name": "TRIGGER_API_URL",
+            "sealed": "x",
+            "isSecret": false,
+            "inRuns": true,
+            "inBuilds": true
+          },
+          {
+            "name": "RUN_ONLY",
+            "sealed": "x",
+            "isSecret": false,
+            "inRuns": true,
+            "inBuilds": false
+          }
+        ],
+        "opened": [
+          {
+            "plaintext": "1"
+          },
+          {
+            "plaintext": "evil"
+          },
+          {
+            "plaintext": "2"
+          }
+        ],
+        "authorization": "Bearer deploy-key",
+        "forBuild": true
+      },
+      "expect": {
+        "output": {
+          "variables": {
+            "A": "1",
+            "TRIGGER_API_URL": "http://app",
+            "TRIGGER_ORG_ID": "org",
+            "TRIGGER_SECRET_KEY": "deploy-key"
+          }
+        }
+      }
+    },
+    {
+      "name": "a development run sends its traces to the app",
+      "input": {
+        "environmentType": "DEVELOPMENT",
+        "organizationId": "org",
+        "secretKey": "key",
+        "appUrl": "http://app",
+        "variables": [
+          {
+            "name": "OTEL_RESOURCE_ATTRIBUTES",
+            "sealed": "x",
+            "isSecret": false,
+            "inRuns": true,
+            "inBuilds": true
+          }
+        ],
+        "opened": [
+          {
+            "plaintext": "x=1"
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "variables": {
+            "OTEL_EXPORTER_OTLP_ENDPOINT": "http://app/otel",
+            "CUSTOM_OTEL_RESOURCE_ATTRIBUTES": "x=1"
+          }
+        }
+      }
+    },
+    {
+      "name": "a run of a branch is told which one",
+      "input": {
+        "environmentType": "PREVIEW",
+        "organizationId": "org",
+        "secretKey": "key",
+        "appUrl": "http://app",
+        "variables": [],
+        "opened": [],
+        "branchName": "feature/one"
+      },
+      "expect": {
+        "output": {
+          "variables": {
+            "TRIGGER_PREVIEW_BRANCH": "feature/one",
+            "TRIGGER_SECRET_KEY": "key"
+          }
+        }
+      }
+    }
+  ]
+}

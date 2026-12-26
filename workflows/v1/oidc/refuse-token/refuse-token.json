@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "oidc/refuse-token",
+  "description": "Says to a task that asks for an OIDC token that only Trigger.dev Cloud signs them, as a self-hosted original does.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/auth/oidc/token",
+      "rateLimit": {
+        "limit": 120,
+        "per": "1m"
+      },
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "oidc_unavailable": 503
+      },
+      "errorBody": {
+        "codes": {
+          "oidc_unavailable": {
+            "body": {
+              "error": "${message}",
+              "code": "OIDC_UNAVAILABLE"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "oidc_unavailable",
+      "message": "External OIDC is only available on Trigger.dev Cloud"
+    }
+  ],
+  "result": {
+    "token": null
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "trql/tables@1",
+  "description": "Lists the tables TRQL knows, with their columns.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {}
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "answer"
+    ],
+    "properties": {
+      "answer": {
+        "type": "string",
+        "description": "{\"tables\"} as JSON."
+      }
+    }
+  },
+  "errors": [],
+  "errorMeanings": {},
+  "effects": [],
+  "uses": {
+    "modules": [
+      "trql/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/map@1"
+    ],
+    "why": "The list is the one the compiler of trql/query@1 reads."
+  }
+}

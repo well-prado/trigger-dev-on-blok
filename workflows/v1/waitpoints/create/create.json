@@ -1,0 +1,154 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "waitpoints/create",
+  "description": "Makes a token a run can wait for and anyone with it can complete.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/waitpoints/tokens",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "waitpoint-create"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "timeout": {
+            "type": [
+              "string",
+              "number",
+              "null"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "idempotencyKeyTTL": {
+            "type": "string"
+          },
+          "tags": {
+            "type": [
+              "array",
+              "string"
+            ],
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "maxLength": 128
+          }
+        }
+      },
+      "errors": {
+        "too_many_tags": 422,
+        "random_unavailable": 503,
+        "invalid_metadata": 422,
+        "invalid_limit": 400,
+        "invalid_debounce": 422,
+        "delay_too_far": 400,
+        "not_found": 401
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "waitpoint_",
+        "dashes": false
+      }
+    },
+    {
+      "name": "read",
+      "node": "runs/prepare@1",
+      "inputs": {
+        "task": "waitpoint",
+        "options": {
+          "delay": "${request.body.timeout}",
+          "tags": "${request.body.tags}",
+          "idempotencyKey": "${request.body.idempotencyKey}",
+          "idempotencyKeyTTL": "${request.body.idempotencyKeyTTL}"
+        }
+      }
+    },
+    {
+      "name": "tags",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${read.tags}"
+      }
+    },
+    {
+      "transaction": "make",
+      "steps": [
+        {
+          "name": "freed",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "waitpoints/free-key",
+            "params": {
+              "environmentId": "${auth.subject}",
+              "idempotencyKey": "${read.idempotencyKey}"
+            }
+          },
+          "if": "${read.idempotencyKey} != null"
+        },
+        {
+          "name": "made",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "waitpoints/create",
+            "params": {
+              "id": "${id.id}",
+              "environmentId": "${auth.subject}",
+              "type": "MANUAL",
+              "completesAt": "${read.delayedUntil}",
+              "idempotencyKey": "${read.idempotencyKey}",
+              "idempotencyExpiresAt": "${read.idempotencyExpiresAt}",
+              "tags": "${tags.text}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "token",
+      "node": "tokens/sign@1",
+      "inputs": {
+        "environmentId": "${auth.subject}",
+        "type": "JWT",
+        "expiresInSeconds": 86400,
+        "claims": {
+          "sub": "${auth.subject}",
+          "pub": true,
+          "iss": "https://id.trigger.dev",
+          "aud": "https://api.trigger.dev",
+          "scopes": [
+            "write:waitpoints:${made.rows.0.id}"
+          ]
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${made.rows.0.id}",
+    "isCached": "${made.rows.0.isCached}",
+    "url": "${env.BLOK_PUBLIC_APP_URL}/api/v1/waitpoints/tokens/${made.rows.0.id}/callback/${made.rows.0.callbackKey}"
+  },
+  "response": {
+    "headers": {
+      "x-trigger-jwt": "${token.token}"
+    }
+  }
+}

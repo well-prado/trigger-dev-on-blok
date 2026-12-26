@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/end-restore",
+  "description": "Takes the news that a run could not be started or restored: it is tried again, or its checkpoint is given up.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/worker-actions/runs/:runId/snapshots/:snapshotId/restore-outcome",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-supervisor@1",
+        "access": "supervisor"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "outcome",
+          "reason"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "requeue",
+              "fail",
+              "fallback"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 16384
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/give-back",
+        "params": {
+          "id": "${request.params.runId}",
+          "snapshotId": "${request.params.snapshotId}",
+          "caller": "${auth.subject}",
+          "reason": "${request.body.reason}",
+          "outcome": "${request.body.outcome}",
+          "said": "${request.headers.x-trigger-worker-environment-id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${done.rows.0.status}",
+      "headers": {
+        "x-should-retry": "${done.rows.0.shouldRetry}"
+      },
+      "body": "${done.rows.0.body}"
+    }
+  }
+}

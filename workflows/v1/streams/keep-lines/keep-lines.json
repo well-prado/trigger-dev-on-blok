@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "streams/keep-lines",
+  "description": "Keeps some lines of an upload to a stream, once each.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "lines",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body.lines}"
+      }
+    },
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "streams/upload",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "runId": "${request.params.runId}",
+          "target": "${request.params.target}",
+          "name": "${request.params.name}",
+          "writer": "${request.headers.x-client-id}",
+          "start": "${request.headers.x-resume-from-chunk}",
+          "lines": "${lines.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${kept.rows.0.status} == 404",
+      "message": "${kept.rows.0.body}"
+    },
+    {
+      "fail": "invalid_request",
+      "if": "${kept.rows.0.status} == 400",
+      "message": "${kept.rows.0.body}"
+    }
+  ],
+  "result": {
+    "kept": true
+  }
+}

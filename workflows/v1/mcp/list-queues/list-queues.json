@@ -1,0 +1,107 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-queues",
+  "description": "Lists the queues of an environment for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_queues",
+      "title": "List Queues",
+      "description": "List the queues and named concurrency limits of an environment: running and queued runs, paused and archived state, per-key and total limits with any override. With queue metrics, each queue also shows its scheduling delay p50/p95, peak backlog and throttling over a period (default 1h). 25 per page.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-queues"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "query": "${request.body.query}",
+          "sort": "${request.body.sort}",
+          "includeArchived": "${request.body.includeArchived}",
+          "page": "${request.body.page}",
+          "period": "${request.body.period}"
+        },
+        "as": {
+          "sort": "sort"
+        },
+        "known": {
+          "sort": [
+            "busiest",
+            "queued",
+            "name"
+          ]
+        }
+      }
+    },
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/environment",
+        "params": {
+          "environmentId": "${access.id}"
+        }
+      }
+    },
+    {
+      "name": "order",
+      "node": "workflows/dashboard/order-queues@1",
+      "inputs": {
+        "environment": "${place.rows.0.environment}",
+        "sort": "${request.body.sort}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/queues",
+        "params": {
+          "environmentId": "${access.id}",
+          "asked": {
+            "query": "${request.body.query}",
+            "showArchived": "${request.body.includeArchived}",
+            "page": "${asked.page}",
+            "period": "${request.body.period}"
+          },
+          "ranked": "${order.names}",
+          "store": "${env.ANALYTICS_STORE}",
+          "period": null
+        }
+      }
+    },
+    {
+      "name": "measured",
+      "if": "${env.ANALYTICS_STORE} == 'clickhouse'",
+      "node": "dashboard/measure-queues@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "environment": "${place.rows.0.environment}",
+        "queues": "${shown.rows.0.names}",
+        "from": "${shown.rows.0.from}",
+        "to": "${shown.rows.0.to}"
+      }
+    }
+  ],
+  "result": {
+    "queues": "${shown.rows.0.page.queues}",
+    "pagination": "${shown.rows.0.page.pagination}",
+    "metrics": "${measured.metrics.byQueue}"
+  }
+}

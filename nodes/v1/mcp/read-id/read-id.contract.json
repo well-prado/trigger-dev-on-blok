@@ -1,0 +1,55 @@
+{
+  "id": "mcp/read-id@1",
+  "description": "The ID or name that a tool of the MCP server cannot do without, when it is of the right kind.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024,
+        "description": "Exactly as another tool returned it."
+      },
+      "prefix": {
+        "type": "string",
+        "description": "How the ID starts, for a kind that says so."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      }
+    }
+  },
+  "errors": [
+    "invalid_params"
+  ],
+  "errorMeanings": {
+    "invalid_params": "The ID is of another kind."
+  },
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "data/pick@1",
+      "validate/schema@1"
+    ],
+    "why": "What a node's contract requires is what tools/list tells an agent it must pass, and a parameter of db/query@1 is never required."
+  },
+  "properties": [
+    {
+      "name": "the ID is never changed",
+      "holds": "output.id == input.id"
+    }
+  ]
+}

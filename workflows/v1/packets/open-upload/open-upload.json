@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "packets/open-upload",
+  "description": "Gives an address to send a file to, for a payload or an output too big for a request.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PUT",
+      "path": "/api/v2/packets/*pointer",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "secret-key"
+      },
+      "errors": {
+        "invalid_path": 400,
+        "other_environment": 403,
+        "invalid_input": 500,
+        "unauthorized": 500
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      },
+      "aliases": [
+        {
+          "path": "/api/v1/packets/*pointer"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "file",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "packets/find",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "pointer": "${request.params.pointer}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_path",
+      "if": "${file.rows.0.status} == 400",
+      "message": "${file.rows.0.problem}"
+    },
+    {
+      "fail": "other_environment",
+      "if": "${file.rows.0.status} == 403",
+      "message": "${file.rows.0.problem}"
+    },
+    {
+      "name": "signed",
+      "node": "files/sign@1",
+      "connect": {
+        "s3": "s3",
+        "key": "token-key"
+      },
+      "inputs": {
+        "key": "${file.rows.0.key}",
+        "method": "PUT",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    }
+  ],
+  "result": {
+    "presignedUrl": "${signed.url}",
+    "storagePath": "${file.rows.0.storagePath}"
+  }
+}

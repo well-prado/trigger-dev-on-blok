@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sandboxes/resume",
+  "description": "Brings a frozen sandbox back, for the run that waited in it.",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "sandbox-resumes",
+      "concurrency": 16,
+      "deadLetter": true
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sandboxes/to-resume",
+        "params": {
+          "name": "${request.body.name}"
+        }
+      }
+    },
+    {
+      "name": "asked",
+      "node": "http/request@1",
+      "connect": {
+        "auth": "sandbox-cloud"
+      },
+      "inputs": {
+        "method": "POST",
+        "url": "${env.SANDBOX_CLOUD}/v1/sandboxes/${wanted.rows.0.id}/resume",
+        "timeoutMs": 30000,
+        "body": "${wanted.rows.0.body}",
+        "idempotencyHeader": "idempotency-key"
+      },
+      "if": "${wanted.rows.0} != null",
+      "onError": [
+        {
+          "name": "refused",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "sandboxes/refused",
+            "params": {
+              "name": "${request.body.name}",
+              "reason": "${error.message}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "name": "${request.body.name}"
+  }
+}

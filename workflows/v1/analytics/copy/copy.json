@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "analytics/copy",
+  "description": "Every second, sends the runs that changed, their queues and what they measured to ClickHouse, for the questions in TRQL.",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "* * * * * *"
+    }
+  },
+  "steps": [
+    {
+      "conditions": [
+        {
+          "if": "${env.ANALYTICS_STORE} == 'clickhouse'",
+          "steps": [
+            {
+              "name": "state",
+              "node": "db/query@1",
+              "inputs": {
+                "query": "analytics/state",
+                "params": {
+                  "version": 1
+                }
+              }
+            },
+            {
+              "name": "prepared",
+              "node": "analytics/prepare@1",
+              "connect": {
+                "clickhouse": "clickhouse"
+              },
+              "if": "${state.rows.0.ready} == false",
+              "inputs": {
+                "version": 1
+              }
+            },
+            {
+              "name": "copied",
+              "node": "analytics/copy@1",
+              "connect": {
+                "clickhouse": "clickhouse"
+              },
+              "inputs": {}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": {
+    "kept": true
+  }
+}

@@ -1,0 +1,204 @@
+{
+  "node": "runs/read-filters@1",
+  "now": "2026-01-08T00:00:00Z",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "query"
+    ],
+    "properties": {
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "page[size]": {
+            "enum": [
+              "1",
+              "100",
+              "25"
+            ]
+          },
+          "filter[tag]": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "nothing asked is the last 7 days",
+      "input": {
+        "query": {}
+      },
+      "expect": {
+        "output": {
+          "from": "2026-01-01T00:00:00.000Z",
+          "to": null,
+          "applied": "{\"createdAt\":{\"period\":\"7d\",\"isDefault\":true}}",
+          "size": 25,
+          "backward": false,
+          "bulkAction": null,
+          "statuses": null
+        }
+      }
+    },
+    {
+      "name": "lists have commas",
+      "input": {
+        "query": {
+          "filter[status]": "QUEUED,DELAYED",
+          "filter[env]": "dev,prod"
+        }
+      },
+      "expect": {
+        "output": {
+          "statuses": "[\"QUEUED\",\"DELAYED\"]",
+          "environment": "dev"
+        }
+      }
+    },
+    {
+      "name": "a period",
+      "input": {
+        "query": {
+          "filter[createdAt][period]": "1h"
+        }
+      },
+      "expect": {
+        "output": {
+          "from": "2026-01-07T23:00:00.000Z"
+        }
+      }
+    },
+    {
+      "name": "dates, as text or milliseconds",
+      "input": {
+        "query": {
+          "filter[createdAt][from]": "2025-01-01",
+          "filter[createdAt][to]": "0"
+        }
+      },
+      "expect": {
+        "output": {
+          "from": "2025-01-01T00:00:00.000Z",
+          "to": "1970-01-01T00:00:00.000Z"
+        }
+      }
+    },
+    {
+      "name": "the page before a run",
+      "input": {
+        "query": {
+          "page[before]": "MjAyNi0wMS0wMSAwMDowMDowMC4xMjM0NTZaIHJ1bl8x"
+        }
+      },
+      "expect": {
+        "output": {
+          "cursorId": "run_1",
+          "cursorAt": "2026-01-01 00:00:00.123456Z",
+          "backward": true
+        }
+      }
+    },
+    {
+      "name": "a cursor that is not one",
+      "input": {
+        "query": {
+          "page[after]": "zzz"
+        }
+      },
+      "expect": {
+        "output": {
+          "cursorId": null,
+          "backward": false
+        }
+      }
+    },
+    {
+      "name": "the runs of an action over many",
+      "input": {
+        "query": {
+          "filter[bulkAction]": "bulk_1"
+        }
+      },
+      "expect": {
+        "output": {
+          "bulkAction": "bulk_1"
+        }
+      }
+    },
+    {
+      "name": "refuses filter[status]=NOPE",
+      "input": {
+        "query": {
+          "filter[status]": "NOPE"
+        }
+      },
+      "expect": {
+        "error": "invalid_query"
+      }
+    },
+    {
+      "name": "refuses filter[machine]=huge",
+      "input": {
+        "query": {
+          "filter[machine]": "huge"
+        }
+      },
+      "expect": {
+        "error": "invalid_query"
+      }
+    },
+    {
+      "name": "refuses page[size]=101",
+      "input": {
+        "query": {
+          "page[size]": "101"
+        }
+      },
+      "expect": {
+        "error": "invalid_query"
+      }
+    },
+    {
+      "name": "refuses filter[isTest]=maybe",
+      "input": {
+        "query": {
+          "filter[isTest]": "maybe"
+        }
+      },
+      "expect": {
+        "error": "invalid_query"
+      }
+    },
+    {
+      "name": "refuses filter[createdAt][from]=x",
+      "input": {
+        "query": {
+          "filter[createdAt][from]": "x"
+        }
+      },
+      "expect": {
+        "error": "invalid_query"
+      }
+    },
+    {
+      "name": "versions and an error group",
+      "input": {
+        "query": {
+          "filter[version]": "20260101.1,20260101.2",
+          "filter[error]": "error_0123456789abcdef"
+        }
+      },
+      "expect": {
+        "output": {
+          "versions": "[\"20260101.1\",\"20260101.2\"]",
+          "fingerprint": "0123456789abcdef",
+          "bulkAction": null
+        }
+      }
+    }
+  ]
+}

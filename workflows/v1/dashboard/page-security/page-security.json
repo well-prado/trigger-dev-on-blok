@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-security",
+  "description": "Shows how a person signs in.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/account/security",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "me",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root",
+        "params": {
+          "userId": "${auth.subject}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "timezone": "${request.cookies.timezone}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/account-security",
+        "params": {
+          "userId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${me.rows.0.root}",
+    "accountSecurity": "${shown.rows.0.page}"
+  },
+  "response": {
+    "page": "Account/Security"
+  }
+}

@@ -1,0 +1,1756 @@
+{
+  "$schema": "https://raw.githubusercontent.com/well-prado/blok/main/schemas/v1/blok.schema.json",
+  "name": "trigger-on-blok",
+  "version": "0.1.0",
+  "blok": "3.0.0-beta.38",
+  "runtimes": {
+    "enabled": {
+      "runtime.bun": {}
+    }
+  },
+  "defaults": {
+    "httpErrors": {
+      "cannot_trigger": 403,
+      "forbidden": 403,
+      "invalid_params": 400,
+      "missing_permission": 403,
+      "not_allowed": 403
+    },
+    "errorBody": [
+      {
+        "prefix": "/api/",
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "environment_not_found": {
+            "body": {
+              "error": "${message}"
+            },
+            "status": 404,
+            "contentType": "application/json"
+          },
+          "forbidden": {
+            "body": {
+              "error": "Unauthorized"
+            }
+          },
+          "invalid_branch": {
+            "body": {
+              "error": "${message}"
+            },
+            "status": 400,
+            "contentType": "application/json"
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid JSON"
+            },
+            "status": 400
+          },
+          "invalid_request": {
+            "status": 400
+          },
+          "missing_permission": {
+            "body": {
+              "code": "unauthorized",
+              "error": "${message}",
+              "param": "access_token",
+              "type": "authorization"
+            }
+          },
+          "project_not_found": {
+            "body": {
+              "error": "${message}"
+            },
+            "status": 404,
+            "contentType": "application/json"
+          },
+          "rate_limited": {
+            "body": {
+              "detail": "Rate limit exceeded ${remaining}/${limit} requests remaining. Retry in ${retryAfter} seconds.",
+              "error": "Rate limit exceeded ${remaining}/${limit} requests remaining. Retry in ${retryAfter} seconds.",
+              "limit": "${limit}",
+              "remaining": "${remaining}",
+              "reset": "${reset}",
+              "secondsUntilReset": "${retryAfter}",
+              "status": 429,
+              "title": "Rate Limit Exceeded",
+              "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+            },
+            "contentType": "application/problem+json"
+          },
+          "target_required": {
+            "body": {
+              "error": "${message}"
+            },
+            "status": 400,
+            "contentType": "application/json"
+          },
+          "unauthenticated": {
+            "body": {
+              "detail": "No authorization header provided",
+              "error": "No authorization header provided",
+              "status": 401,
+              "title": "Unauthorized",
+              "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401"
+            },
+            "contentType": "application/problem+json"
+          },
+          "unauthorized": {
+            "body": {
+              "error": "${message}"
+            },
+            "contentType": "application/json"
+          }
+        }
+      },
+      {
+        "prefix": "/engine/v1/worker-actions/",
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "forbidden": {
+            "body": {
+              "error": "Unauthorized"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid JSON"
+            },
+            "status": 400
+          },
+          "invalid_request": {
+            "status": 400
+          },
+          "missing_permission": {
+            "body": {
+              "code": "unauthorized",
+              "error": "${message}",
+              "param": "access_token",
+              "type": "authorization"
+            }
+          }
+        }
+      },
+      {
+        "prefix": "/engine/",
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "forbidden": {
+            "body": {
+              "error": "Unauthorized"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid JSON"
+            },
+            "status": 400
+          },
+          "invalid_request": {
+            "status": 400
+          },
+          "missing_permission": {
+            "body": {
+              "code": "unauthorized",
+              "error": "${message}",
+              "param": "access_token",
+              "type": "authorization"
+            }
+          },
+          "rate_limited": {
+            "body": {
+              "detail": "Rate limit exceeded ${remaining}/${limit} requests remaining. Retry in ${retryAfter} seconds.",
+              "error": "Rate limit exceeded ${remaining}/${limit} requests remaining. Retry in ${retryAfter} seconds.",
+              "limit": "${limit}",
+              "remaining": "${remaining}",
+              "reset": "${reset}",
+              "secondsUntilReset": "${retryAfter}",
+              "status": 429,
+              "title": "Rate Limit Exceeded",
+              "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+            },
+            "contentType": "application/problem+json"
+          },
+          "unauthenticated": {
+            "body": {
+              "detail": "No authorization header provided",
+              "error": "No authorization header provided",
+              "status": 401,
+              "title": "Unauthorized",
+              "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401"
+            },
+            "contentType": "application/problem+json"
+          },
+          "unauthorized": {
+            "body": {
+              "error": "${message}"
+            },
+            "contentType": "application/json"
+          }
+        }
+      },
+      {
+        "prefix": "/realtime/",
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "forbidden": {
+            "body": {
+              "error": "Unauthorized"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid JSON"
+            },
+            "status": 400
+          },
+          "invalid_request": {
+            "status": 400
+          },
+          "missing_permission": {
+            "body": {
+              "code": "unauthorized",
+              "error": "${message}",
+              "param": "access_token",
+              "type": "authorization"
+            }
+          }
+        }
+      },
+      {
+        "prefix": "/admin/api/",
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "forbidden": {
+            "body": {
+              "error": "Unauthorized"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid JSON"
+            },
+            "status": 400
+          },
+          "invalid_request": {
+            "status": 400
+          },
+          "missing_permission": {
+            "body": {
+              "code": "unauthorized",
+              "error": "${message}",
+              "param": "access_token",
+              "type": "authorization"
+            }
+          }
+        }
+      },
+      {
+        "prefix": "/webhooks/",
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "body_too_large": {
+            "body": {
+              "error": "Payload too large"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "inertia": {
+    "errorPage": "Error",
+    "login": "/login"
+  },
+  "env": [
+    "WHITELISTED_EMAILS",
+    "ADMIN_EMAILS",
+    "AI_RUN_FILTER_MODEL",
+    "ALERT_EVALUATION_CADENCE_CAP_SEC",
+    "ANALYTICS_STORE",
+    "API_KEY_ALLOW_PRIVATE_IP_RANGES",
+    "DEPLOY_IMAGE_PLATFORM",
+    "DEPLOY_REGISTRY",
+    "MAX_ENVIRONMENT_CONCURRENCY",
+    "MCP_SERVER_ENABLED",
+    "SANDBOX_CLOUD",
+    "SANDBOX_DISK_MB",
+    "SANDBOX_TEAM",
+    "SLACK_CLIENT_ID",
+    "SLACK_URL"
+  ],
+  "retention": {
+    "age": "7d",
+    "traces": "1d"
+  },
+  "redact": [
+    "authed_user",
+    "captured",
+    "envVars",
+    "plaintext",
+    "publicAccessToken",
+    "text",
+    "value",
+    "variables",
+    "x-s2-access-token"
+  ],
+  "verifyAllow": {
+    "workflows/analytics/copy@1": [
+      "no-undo"
+    ],
+    "workflows/dashboard/confirm-email@1": [
+      "no-undo"
+    ],
+    "workflows/dashboard/replay-run@1": [
+      "no-undo"
+    ],
+    "workflows/deployments/create@1": [
+      "no-undo"
+    ],
+    "workflows/oauth/authorize@1": [
+      "no-undo"
+    ],
+    "workflows/slack/finish-connecting@1": [
+      "no-undo"
+    ]
+  },
+  "rateLimits": {
+    "api": {
+      "paths": [
+        "/api/*"
+      ],
+      "except": [
+        "/api/v1/authorization-code",
+        "/api/v1/token",
+        "/api/v1/timezones",
+        "/api/v1/auth/jwt/claims",
+        "/api/v1/waitpoints/tokens/:waitpointId/callback/:key",
+        "/api/v1/deployments/current",
+        "/api/v2/deployments/current",
+        "/api/v3/deployments/current",
+        "/api/v1/packets/*",
+        "/api/v2/packets/*",
+        "/api/v1/sessions/:session/snapshot-url",
+        "/api/v1/runs/:runId/logs/download",
+        "/api/v1/tasks/:task/buffer",
+        "/api/v1/workload-actions/*"
+      ],
+      "limit": 750,
+      "refill": 250,
+      "per": "10s",
+      "headers": "x-ratelimit",
+      "shared": true
+    },
+    "batch-items": {
+      "paths": [
+        "/api/v3/batches/:batchId/items"
+      ],
+      "limit": 7500,
+      "refill": 2500,
+      "per": "10s",
+      "shared": true
+    },
+    "deployments": {
+      "paths": [
+        "/api/v1/deployments",
+        "/api/v1/deployments/*",
+        "/api/v2/deployments",
+        "/api/v2/deployments/*",
+        "/api/v3/deployments",
+        "/api/v3/deployments/*",
+        "/api/v1/projects/:projectRef/dev",
+        "/api/v1/projects/:projectRef/dev/deploy-settings",
+        "/api/v1/projects/:projectRef/staging",
+        "/api/v1/projects/:projectRef/staging/deploy-settings",
+        "/api/v1/projects/:projectRef/prod",
+        "/api/v1/projects/:projectRef/prod/deploy-settings",
+        "/api/v1/projects/:projectRef/preview",
+        "/api/v1/projects/:projectRef/preview/deploy-settings",
+        "/api/v1/projects/:projectRef/envvars",
+        "/api/v1/projects/:projectRef/build-envvars",
+        "/api/v1/projects/:projectRef/envvars/:environment/import",
+        "/api/v1/projects/:projectRef/branches",
+        "/api/v1/projects/:projectRef/branches/archive",
+        "/api/v1/remote-build-provider-status",
+        "/api/v1/artifacts"
+      ],
+      "except": [
+        "/api/v1/deployments/current",
+        "/api/v2/deployments/current",
+        "/api/v3/deployments/current"
+      ],
+      "limit": 1500,
+      "refill": 500,
+      "per": "10s",
+      "headers": "x-ratelimit",
+      "shared": true
+    },
+    "engine": {
+      "paths": [
+        "/engine/*"
+      ],
+      "except": [
+        "/engine/v1/worker-actions/*",
+        "/engine/v1/runs/*"
+      ],
+      "limit": 1200,
+      "refill": 400,
+      "per": "10s",
+      "headers": "x-ratelimit",
+      "shared": true
+    },
+    "public-token": {
+      "limit": 60,
+      "per": "1m",
+      "headers": "x-ratelimit",
+      "shared": true
+    }
+  },
+  "mcp": {
+    "enabled": "${env.MCP_SERVER_ENABLED}",
+    "title": "Trigger.dev",
+    "auth": {
+      "mode": "required",
+      "verify": "tokens/verify-agent@1"
+    },
+    "resourceMetadata": "${env.BLOK_PUBLIC_APP_URL}/.well-known/oauth-protected-resource/mcp"
+  },
+  "realtime": {
+    "socketio": {
+      "path": "/socket.io/",
+      "namespaces": {
+        "/dev-worker": {
+          "connect": "workers/connect@1",
+          "ip": true,
+          "headers": [
+            "authorization",
+            "x-trigger-branch"
+          ],
+          "channels": [
+            "worker:"
+          ],
+          "maxChannels": 1000,
+          "on": {
+            "run:subscribe": "workers/follow-runs@1",
+            "run:unsubscribe": "workers/follow-runs@1"
+          }
+        },
+        "/worker": {
+          "connect": "workers/connect@1",
+          "ip": true,
+          "headers": [
+            "authorization"
+          ],
+          "channels": [
+            "worker:"
+          ],
+          "maxChannels": 10000,
+          "on": {
+            "run:subscribe": "workers/follow-runs@1",
+            "run:unsubscribe": "workers/follow-runs@1"
+          }
+        }
+      }
+    }
+  },
+  "access": {
+    "account": {
+      "open": "A signed-in person sees and changes only their own account, by ${auth.subject}."
+    },
+    "admin": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "users/is-admin",
+        "params": {
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.admin} == true"
+    },
+    "alerts-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "alerts"
+        ]
+      }
+    },
+    "alerts-write": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "alerts"
+        ]
+      }
+    },
+    "anyone": {
+      "open": "Signing in, or a link whose own secret is the key: there is no caller yet."
+    },
+    "audit-logs": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "manage",
+        "any": [
+          "audit-logs"
+        ]
+      }
+    },
+    "batch-create": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "batchTrigger",
+        "any": [
+          "batch",
+          "tasks"
+        ],
+        "every": {
+          "ids": "${request.body.taskIdentifiers}",
+          "type": "tasks"
+        }
+      }
+    },
+    "batch-items": {
+      "open": "batches/read-items@1 checks the scopes against the task of each item."
+    },
+    "batch-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "batch:${request.params.batchId}",
+          "runs"
+        ]
+      }
+    },
+    "branch-write": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "branches"
+        ],
+        "terse": true
+      }
+    },
+    "dashboard-environment": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/environment",
+        "params": {
+          "environment": "${request.params.envParam}",
+          "organization": "${request.params.organizationSlug}",
+          "project": "${request.params.projectParam}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.id} != null && ${access.rows.0.isLockedOut} == false"
+    },
+    "dashboard-environment-asked": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/person-environment",
+        "params": {
+          "id": "${request.body.environmentId}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.id} != null && ${access.rows.0.isLockedOut} == false"
+    },
+    "dashboard-environment-id": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/person-environment",
+        "params": {
+          "id": "${request.params.environmentId}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.id} != null && ${access.rows.0.isLockedOut} == false"
+    },
+    "dashboard-environment-page": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/environment",
+        "params": {
+          "environment": "${request.params.envParam}",
+          "organization": "${request.params.organizationSlug}",
+          "project": "${request.params.projectParam}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.id} != null"
+    },
+    "dashboard-organization": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/organization",
+        "params": {
+          "organization": "${request.params.organizationSlug}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.id} != null && ${access.rows.0.isLockedOut} == false"
+    },
+    "dashboard-organization-page": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/organization",
+        "params": {
+          "organization": "${request.params.organizationSlug}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.id} != null"
+    },
+    "dashboard-project-asked": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/person-project",
+        "params": {
+          "id": "${request.body.projectId}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.id} != null && ${access.rows.0.isLockedOut} == false"
+    },
+    "dashboard-project-id": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/person-project",
+        "params": {
+          "id": "${request.params.projectId}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.id} != null && ${access.rows.0.isLockedOut} == false"
+    },
+    "dashboard-project-query": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/person-project",
+        "params": {
+          "id": "${request.query.projectId}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.id} != null && ${access.rows.0.isLockedOut} == false"
+    },
+    "dashboard-run": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/person-run",
+        "params": {
+          "id": "${request.params.runParam}",
+          "userId": "${auth.subject}"
+        }
+      },
+      "allow": "${access.rows.0.id} != null && ${access.rows.0.isLockedOut} == false"
+    },
+    "deploy": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "deployments"
+        ],
+        "terse": true
+      }
+    },
+    "deployment-current": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "deployments:current"
+        ]
+      }
+    },
+    "deployment-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "deployments"
+        ],
+        "terse": true
+      }
+    },
+    "deployments-list": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "deployments:list"
+        ]
+      }
+    },
+    "deployments-of-person": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "deployments"
+        ],
+        "refusal": "You don't have permission to access this environment's deployments."
+      }
+    },
+    "dev-session": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "apiKeys"
+        ]
+      }
+    },
+    "dev-worker": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "devWorkers"
+        ]
+      }
+    },
+    "environment-read": {
+      "open": "The key is given back to who holds it; the query finds only environments the caller is in."
+    },
+    "environments-list": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "environments"
+        ]
+      }
+    },
+    "error-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "errors:${request.params.errorId}"
+        ]
+      }
+    },
+    "error-write": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "errors:${request.params.errorId}"
+        ]
+      }
+    },
+    "errors-list": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "errors"
+        ]
+      }
+    },
+    "exporter": {
+      "open": "The exporter of a run has no key. A record is kept only when it names a run and that run's own trace, two random ids, and a measure only when it names its environment by its random id."
+    },
+    "keys-of-person": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "apiKeys"
+        ],
+        "refusal": "You don't have permission to access this environment's API keys."
+      }
+    },
+    "mcp-docs": {
+      "open": "Tells where the public documentation is, and nothing of anybody."
+    },
+    "mcp-manage-project": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "manage",
+        "needs": "project",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-person-read-branches": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "branches"
+        ],
+        "refusal": "Insufficient scope: this tool requires read:branches"
+      }
+    },
+    "mcp-person-read-environments": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "environments"
+        ],
+        "refusal": "Insufficient scope: this tool requires read:environments"
+      }
+    },
+    "mcp-person-read-envvars": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "envvars"
+        ],
+        "refusal": "Insufficient scope: this tool requires read:envvars"
+      }
+    },
+    "mcp-person-read-organizations": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "organizations"
+        ],
+        "refusal": "Insufficient scope: this tool requires read:organizations"
+      }
+    },
+    "mcp-person-read-projects": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "projects"
+        ],
+        "refusal": "Insufficient scope: this tool requires read:projects"
+      }
+    },
+    "mcp-person-write-projects": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "projects"
+        ],
+        "refusal": "Insufficient scope: this tool requires write:projects"
+      }
+    },
+    "mcp-person-write-sessions": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "sessions"
+        ],
+        "refusal": "Insufficient scope: this tool requires write:sessions"
+      }
+    },
+    "mcp-read-alerts": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "alerts",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-batch": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "batch",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-branches": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "branches",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-deployments": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "deployments",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-environments": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "environments",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-errors": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "errors",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-prompts": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "prompts",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-query": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "query",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-queues": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "queues",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-runs": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-sessions": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "sessions",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-tasks": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "tasks",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-waitpoints": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "waitpoints",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-read-webhooks": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "webhooks",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-run-read-runs": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "needs": "runs",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}",
+        "runId": "${request.body.runId}"
+      }
+    },
+    "mcp-run-write-runs": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "runs",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}",
+        "runId": "${request.body.runId}"
+      }
+    },
+    "mcp-trigger-tasks": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "trigger",
+        "needs": "tasks",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-update-prompts": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "update",
+        "needs": "prompts",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-write-alerts": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "alerts",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-write-branches": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "branches",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-write-deployments": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "deployments",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-write-errors": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "errors",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-write-query": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "query",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-write-runs": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "runs",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-write-sessions": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "sessions",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-write-tasks": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "tasks",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-write-waitpoints": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "waitpoints",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "mcp-write-webhooks": {
+      "node": "mcp/find-environment@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "needs": "webhooks",
+        "projectRef": "${request.body.projectRef}",
+        "environment": "${request.body.environment}",
+        "branch": "${request.body.branch}"
+      }
+    },
+    "members-manage": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "manage",
+        "any": [
+          "members"
+        ]
+      }
+    },
+    "members-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "members"
+        ]
+      }
+    },
+    "members-write": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "members"
+        ]
+      }
+    },
+    "organization-manage": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "manage",
+        "any": [
+          "organization"
+        ]
+      }
+    },
+    "packet-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "packets"
+        ]
+      }
+    },
+    "person": {
+      "open": "Each query reads only the organizations the person is a member of."
+    },
+    "project-manage": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "manage",
+        "any": [
+          "project"
+        ]
+      }
+    },
+    "project-runs": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "runs"
+        ]
+      }
+    },
+    "prompt-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "prompts:${request.params.slug}"
+        ]
+      }
+    },
+    "prompt-write": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "update",
+        "any": [
+          "prompts:${request.params.slug}"
+        ]
+      }
+    },
+    "prompts-list": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "prompts:all"
+        ]
+      }
+    },
+    "provider": {
+      "open": "A provider has no key: webhooks/receive@1 takes only what is signed with the secret of the address, whose name is random."
+    },
+    "public-token": {
+      "open": "tokens/sign-public@1 and tokens/issue-jwt@1 refuse each scope the caller does not have."
+    },
+    "query": {
+      "node": "trql/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "query": "${request.body.query}"
+      }
+    },
+    "query-dashboards-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "query:dashboards"
+        ]
+      }
+    },
+    "query-dashboards-write": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "query:dashboards"
+        ]
+      }
+    },
+    "query-schema": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "query:schema"
+        ]
+      }
+    },
+    "queue-metrics": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "query:concurrency_metrics"
+        ]
+      }
+    },
+    "queue-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "queues"
+        ]
+      }
+    },
+    "queue-write": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "queues"
+        ]
+      }
+    },
+    "report": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [],
+        "every": {
+          "ids": [
+            "runs",
+            "env_metrics",
+            "concurrency_metrics"
+          ],
+          "type": "query"
+        }
+      }
+    },
+    "run-read": {
+      "node": "runs/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "environmentId": "${auth.subject}",
+        "runId": "${request.params.runId}"
+      }
+    },
+    "run-replay": {
+      "node": "runs/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "environmentId": "${auth.subject}",
+        "runId": "${request.params.runId}",
+        "triggers": true
+      }
+    },
+    "run-write": {
+      "node": "runs/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "environmentId": "${auth.subject}",
+        "runId": "${request.params.runId}"
+      }
+    },
+    "runner": {
+      "open": "A supervisor or the code of a run; each statement names the run and the snapshot it holds."
+    },
+    "runs-change": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "runs"
+        ]
+      }
+    },
+    "runs-follow": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "runs",
+          "tags"
+        ],
+        "alsoAny": {
+          "ids": "${request.query.tags}",
+          "type": "tags"
+        }
+      }
+    },
+    "runs-list": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "runs",
+          "tasks"
+        ],
+        "every": {
+          "field": "filter[taskIdentifier]",
+          "ids": "${request.query}",
+          "type": "tasks"
+        }
+      }
+    },
+    "secret-key": {
+      "node": "data/map@1",
+      "inputs": {
+        "first": "${auth.scopes.0}"
+      },
+      "allow": "${access.first} == \"admin\""
+    },
+    "session-admin": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "admin",
+        "session": "${request.params.session}"
+      }
+    },
+    "session-append": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "write",
+        "session": "${request.params.session}",
+        "must": true,
+        "io": "${request.params.io}"
+      }
+    },
+    "session-channel-append": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "write",
+        "session": "${request.params.session}",
+        "must": true,
+        "io": "${request.params.io}",
+        "channel": "${request.params.channel}"
+      }
+    },
+    "session-channel-open": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "write",
+        "session": "${request.params.session}",
+        "io": "${request.params.io}",
+        "channel": "${request.params.channel}"
+      }
+    },
+    "session-channel-read": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "read",
+        "session": "${request.params.session}",
+        "io": "${request.params.io}",
+        "channel": "${request.params.channel}"
+      }
+    },
+    "session-continue": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "write",
+        "session": "${request.params.session}",
+        "must": true
+      }
+    },
+    "session-create": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "write",
+        "session": "${request.body.externalId}",
+        "task": "${request.body.taskIdentifier}"
+      }
+    },
+    "session-open-channel": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "write",
+        "session": "${request.params.session}",
+        "io": "${request.params.io}"
+      }
+    },
+    "session-read": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "read",
+        "session": "${request.params.session}",
+        "must": true
+      }
+    },
+    "session-read-channel": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "read",
+        "session": "${request.params.session}",
+        "io": "${request.params.io}"
+      }
+    },
+    "session-write-records": {
+      "node": "sessions/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}",
+        "action": "write",
+        "stream": "${request.params.stream}",
+        "role": "${auth.roles.0}"
+      }
+    },
+    "sessions-list": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "sessions",
+          "tasks"
+        ],
+        "every": {
+          "field": "filter[taskIdentifier]",
+          "ids": "${request.query}",
+          "type": "tasks"
+        }
+      }
+    },
+    "signals-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "signals"
+        ]
+      }
+    },
+    "signals-write": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "signals"
+        ]
+      }
+    },
+    "stream-send": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "inputStreams:${request.params.runId}"
+        ]
+      }
+    },
+    "supervisor": {
+      "open": "A supervisor's token opens the runs of its own group."
+    },
+    "task-trigger": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "trigger",
+        "any": [
+          "tasks:${request.params.task}"
+        ]
+      }
+    },
+    "variables-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "envvars"
+        ],
+        "terse": true
+      }
+    },
+    "variables-write": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "envvars"
+        ],
+        "terse": true
+      }
+    },
+    "waitpoint-complete": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "waitpoints:${request.params.waitpointId}"
+        ]
+      }
+    },
+    "waitpoint-create": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "waitpoints"
+        ]
+      }
+    },
+    "waitpoint-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "waitpoints:${request.params.waitpointId}"
+        ]
+      }
+    },
+    "waitpoints-list": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "waitpoints"
+        ]
+      }
+    },
+    "webhooks-read": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "read",
+        "any": [
+          "webhooks"
+        ]
+      }
+    },
+    "webhooks-write": {
+      "node": "tokens/allow@1",
+      "inputs": {
+        "scopes": "${auth.scopes}",
+        "action": "write",
+        "any": [
+          "webhooks"
+        ]
+      }
+    }
+  }
+}

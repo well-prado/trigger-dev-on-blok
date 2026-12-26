@@ -1,0 +1,102 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/clear-skew-threshold",
+  "description": "Clears the threshold of the environment, or of one task.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/v1/deployments/skew-protection-threshold",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[^\\u0000]+$"
+          }
+        }
+      },
+      "errors": {
+        "refused": 400,
+        "not_found": 404,
+        "conflict": 409,
+        "invalid_json": 400
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "\"task\" is a task id of 1 to 256 characters."
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "\"task\" is a task id of 1 to 256 characters."
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "skew-thresholds/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "task": "${request.query.task}",
+          "version": null,
+          "credential": "${request.headers.authorization}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.status} == 400",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.status} == 404",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "fail": "conflict",
+      "if": "${done.rows.0.status} == 409",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "skew-thresholds/get",
+        "params": {
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.shown}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

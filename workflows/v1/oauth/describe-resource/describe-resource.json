@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "oauth/describe-resource",
+  "description": "Tells an agent who lets it in to the MCP server, and what it can ask for.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/.well-known/oauth-protected-resource",
+      "aliases": [
+        {
+          "path": "/.well-known/oauth-protected-resource/mcp"
+        }
+      ],
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ]
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.MCP_SERVER_ENABLED} != 'true' && ${env.MCP_SERVER_ENABLED} != '1'",
+      "message": "Not found"
+    },
+    {
+      "name": "all",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "oauth/scopes",
+        "params": {}
+      }
+    }
+  ],
+  "result": {
+    "resource": "${env.BLOK_PUBLIC_APP_URL}/mcp",
+    "authorization_servers": [
+      "${env.BLOK_PUBLIC_APP_URL}"
+    ],
+    "scopes_supported": "${all.rows.0.scopes}",
+    "bearer_methods_supported": [
+      "header"
+    ]
+  },
+  "response": {
+    "headers": {
+      "cache-control": "no-cache"
+    }
+  }
+}

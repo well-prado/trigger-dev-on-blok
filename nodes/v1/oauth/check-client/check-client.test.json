@@ -1,0 +1,268 @@
+{
+  "node": "oauth/check-client@1",
+  "cases": [
+    {
+      "name": "one with addresses of the person's own computer",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "http://127.0.0.1:1/b",
+            "http://localhost:43110/callback",
+            "http://localhost:43110/callback"
+          ],
+          "client_name": " An  Agent "
+        }
+      },
+      "expect": {
+        "output": {
+          "error": null,
+          "redirectUris": [
+            "http://127.0.0.1:1/b",
+            "http://localhost:43110/callback"
+          ],
+          "name": "An  Agent",
+          "shownName": "An  Agent"
+        }
+      }
+    },
+    {
+      "name": "what cannot be seen in a name is written out",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "http://localhost:43110/callback"
+          ],
+          "client_name": "a‮b"
+        }
+      },
+      "expect": {
+        "output": {
+          "shownName": "a\\u{202e}b"
+        }
+      }
+    },
+    {
+      "name": "the addresses VS Code lists beside its own are left out",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "https://vscode.dev/redirect",
+            "http://localhost:43110/callback"
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "error": null,
+          "redirectUris": [
+            "http://localhost:43110/callback"
+          ]
+        }
+      }
+    },
+    {
+      "name": "not to https://evil.example.com/cb",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "https://evil.example.com/cb"
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_redirect_uri",
+          "redirectUris": []
+        }
+      }
+    },
+    {
+      "name": "not to https://claude.ai:444/api/mcp/auth_callback",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "https://claude.ai:444/api/mcp/auth_callback"
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_redirect_uri",
+          "redirectUris": []
+        }
+      }
+    },
+    {
+      "name": "not to http://localhost.evil.com/cb",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "http://localhost.evil.com/cb"
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_redirect_uri",
+          "redirectUris": []
+        }
+      }
+    },
+    {
+      "name": "not to http://me:pw@localhost/cb",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "http://me:pw@localhost/cb"
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_redirect_uri",
+          "redirectUris": []
+        }
+      }
+    },
+    {
+      "name": "not to http://localhost/cb#x",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "http://localhost/cb#x"
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_redirect_uri",
+          "redirectUris": []
+        }
+      }
+    },
+    {
+      "name": "not to javascript:alert(1)",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "javascript:alert(1)"
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_redirect_uri",
+          "redirectUris": []
+        }
+      }
+    },
+    {
+      "name": "not to not a url",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "not a url"
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_redirect_uri",
+          "redirectUris": []
+        }
+      }
+    },
+    {
+      "name": "no addresses",
+      "input": {
+        "said": {
+          "redirect_uris": []
+        }
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_client_metadata",
+          "redirectUris": []
+        }
+      }
+    },
+    {
+      "name": "a secret of its own is not offered",
+      "input": {
+        "said": {
+          "redirect_uris": [
+            "http://localhost:43110/callback"
+          ],
+          "token_endpoint_auth_method": "client_secret_basic"
+        }
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_client_metadata",
+          "redirectUris": []
+        }
+      }
+    },
+    {
+      "name": "not an object",
+      "input": {
+        "said": null
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_client_metadata",
+          "redirectUris": []
+        }
+      }
+    },
+    {
+      "name": "a document that names itself",
+      "input": {
+        "said": {
+          "client_id": "https://app.example.com/c.json",
+          "redirect_uris": [
+            "http://localhost:43110/callback"
+          ]
+        },
+        "documentOf": "https://app.example.com/c.json"
+      },
+      "expect": {
+        "output": {
+          "error": null,
+          "registrationHash": null,
+          "family": "https://app.example.com/c.json"
+        }
+      }
+    },
+    {
+      "name": "a document served as text",
+      "input": {
+        "said": "{\"client_id\":\"https://app.example.com/c.json\",\"redirect_uris\":[\"http://localhost:43110/callback\"]}",
+        "documentOf": "https://app.example.com/c.json"
+      },
+      "expect": {
+        "output": {
+          "error": null
+        }
+      }
+    },
+    {
+      "name": "a document of another",
+      "input": {
+        "said": {
+          "client_id": "https://other.example.com/c.json",
+          "redirect_uris": [
+            "http://localhost:43110/callback"
+          ]
+        },
+        "documentOf": "https://app.example.com/c.json"
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_client",
+          "redirectUris": []
+        }
+      }
+    }
+  ]
+}

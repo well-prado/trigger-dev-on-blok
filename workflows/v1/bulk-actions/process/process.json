@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "bulk-actions/process",
+  "description": "Does an action to its next runs, and queues itself while there are more, or an e-mail to who asked for one.",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "bulk-actions",
+      "concurrency": 4,
+      "deadLetter": true
+    }
+  },
+  "steps": [
+    {
+      "name": "files",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/bulk-action-files",
+        "params": {
+          "id": "${request.body.id}"
+        }
+      }
+    },
+    {
+      "name": "copied",
+      "node": "dashboard/copy-payloads@1",
+      "inputs": {
+        "files": "${files.rows}"
+      },
+      "connect": {
+        "s3": "s3"
+      }
+    },
+    {
+      "transaction": "step",
+      "steps": [
+        {
+          "name": "moved",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "bulk-actions/process",
+            "params": {
+              "id": "${request.body.id}",
+              "copied": "${copied.runs}"
+            }
+          }
+        },
+        {
+          "name": "queued",
+          "node": "queue/enqueue@1",
+          "if": "${moved.rows.0.more} == true",
+          "inputs": {
+            "queue": "bulk-actions",
+            "payload": {
+              "id": "${request.body.id}"
+            }
+          }
+        },
+        {
+          "name": "finished",
+          "node": "db/query@1",
+          "if": "${moved.rows.0.more} == false",
+          "inputs": {
+            "query": "dashboard/finished-bulk-action",
+            "params": {
+              "id": "${request.body.id}"
+            }
+          }
+        },
+        {
+          "name": "mailed",
+          "node": "queue/enqueue@1",
+          "if": "${moved.rows.0.more} == false && ${finished.rows.0.id} != null",
+          "inputs": {
+            "queue": "bulk-action-mails",
+            "payload": {
+              "id": "${request.body.id}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "id": "${request.body.id}"
+  }
+}

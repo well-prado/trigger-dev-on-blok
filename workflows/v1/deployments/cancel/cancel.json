@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/cancel",
+  "description": "Stops a deployment that has not ended.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/deployments/:deploymentId/cancel",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "errors": {
+        "not_found": 404,
+        "ended": 409
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "ended",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "deployments/cancel",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.deploymentId}",
+          "reason": "${request.body.reason}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${ended.rows.0.found} == false",
+      "message": "Deployment not found"
+    },
+    {
+      "fail": "ended",
+      "if": "${ended.rows.0.stopped} == false",
+      "message": "Deployment is already in a final state and cannot be canceled"
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 204
+    }
+  }
+}

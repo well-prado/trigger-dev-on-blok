@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-deployment-details",
+  "description": "One deployment, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_deployment_details",
+      "title": "Get Deployment Details",
+      "description": "Get one deployment as the dashboard's deployment page shows it: status, version, timings, error, git metadata, who deployed it and the tasks it contains. Pass the deployment_ id or the short code from list_deploys.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-deployments"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.deploymentId}"
+      }
+    },
+    {
+      "name": "named",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/deployment-id",
+        "params": {
+          "environmentId": "${access.id}",
+          "named": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${named.rows.0} == null",
+      "message": "Deployment not found"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "deployments/get",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${named.rows.0.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Deployment not found"
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.deployment}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

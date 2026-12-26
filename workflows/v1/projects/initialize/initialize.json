@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects/initialize",
+  "description": "Notes that a project was used for the first time.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/init",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "project-manage"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "noted",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/initialize",
+        "params": {
+          "projectRef": "${request.params.projectRef}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${noted.rows.0} == null",
+      "message": "Project not found"
+    }
+  ],
+  "result": "${noted.rows.0}"
+}

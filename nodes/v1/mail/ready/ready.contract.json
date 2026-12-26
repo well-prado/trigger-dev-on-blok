@@ -1,0 +1,18 @@
+{
+  "id": "mail/ready@1",
+  "description": "Whether this server can send mail, as mail/send-template@1 would.",
+  "input": { "type": "object", "additionalProperties": false, "properties": {} },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["ready"],
+    "properties": { "ready": { "type": "boolean" } }
+  },
+  "errors": [],
+  "effects": [],
+  "connections": { "mail": { "provider": "smtp", "optional": true } },
+  "reuse": {
+    "checked": ["mail/send-template@1", "data/map@1"],
+    "why": "Only a node sees its connections, and mail/send-template@1 says that one is missing only by failing, after the page has promised a mail."
+  }
+}

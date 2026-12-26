@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/follow-run-session",
+  "description": "Shows what is written to the session of a run, as it is written.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/:runParam/realtime/v1/sessions/:sessionId/:io",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "live": {
+        "on": [
+          "session:${request.params.sessionId}"
+        ],
+        "every": "1s",
+        "timeout": "1h"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "of",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/session-of-run",
+        "params": {
+          "runId": "${request.params.runParam}",
+          "session": "${request.params.sessionId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${of.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "seen",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/session-look",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "session": "${request.params.sessionId}",
+          "io": "${request.params.io}",
+          "channel": null,
+          "lastSeen": "${request.live.cursor}",
+          "wait": "${request.headers.timeout-seconds}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${seen.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": "${seen.rows.0.answer}"
+}

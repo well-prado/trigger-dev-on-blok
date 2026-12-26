@@ -1,0 +1,31 @@
+{
+  "id": "dashboard/write-trace@1",
+  "description": "Writes the trace of a run as a file to download: a text to read, a JSON object a line, or a Markdown table.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["run", "most"],
+    "properties": {
+      "run": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "traceId", "task", "url"],
+        "properties": { "id": { "type": "string" }, "traceId": { "type": "string" }, "task": { "type": "string" }, "url": { "type": "string" } }
+      },
+      "spans": { "type": ["string", "null"], "description": "The rows of span_message as JSON text, by the time they began." },
+      "most": { "type": "integer", "minimum": 1, "description": "How many spans the file has at most. Give one more, and it says that it was cut." },
+      "format": { "type": ["string", "null"], "description": "log, jsonl or markdown; log for any other." }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["$http"],
+    "properties": { "$http": { "type": "object" } }
+  },
+  "uses": { "modules": ["traces/lib@1"] },
+  "reuse": {
+    "checked": ["csv/write@1", "render/template@1", "traces/list-events@1"],
+    "why": "The three layouts are those of the original's download, which people already read with grep and scripts."
+  }
+}

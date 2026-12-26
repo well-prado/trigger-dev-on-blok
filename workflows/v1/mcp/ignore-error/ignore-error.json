@@ -1,0 +1,110 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/ignore-error",
+  "description": "Ignores a group of errors, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "ignore_error",
+      "title": "Ignore Error",
+      "description": "Ignore an error group, like Ignore on the Errors page, so it sends no error alerts. Optionally stop ignoring after a duration in milliseconds, once it occurs more than a rate per minute, or after a number of further occurrences, whichever comes first; with none it is ignored until changed.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-errors"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.errorId}",
+        "prefix": "error_"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/error-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "errorId": "${wanted.id}",
+          "task": "${request.body.taskIdentifier}",
+          "action": "ignored",
+          "asked": {
+            "duration": "${request.body.duration}",
+            "occurrenceRate": "${request.body.occurrenceRate}",
+            "totalOccurrences": "${request.body.totalOccurrences}",
+            "reason": "${request.body.reason}"
+          }
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "ignore_error",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "errorId": "${request.body.errorId}",
+          "taskIdentifier": "${request.body.taskIdentifier}",
+          "duration": "${request.body.duration}",
+          "occurrenceRate": "${request.body.occurrenceRate}",
+          "totalOccurrences": "${request.body.totalOccurrences}",
+          "reason": "${request.body.reason}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/change-error",
+        "params": {
+          "environmentId": "${access.id}",
+          "errorId": "${wanted.id}",
+          "task": "${approved.arguments.taskIdentifier}",
+          "state": "ignored",
+          "userId": "${auth.subject}",
+          "said": {
+            "duration": "${approved.arguments.duration}",
+            "occurrenceRate": "${approved.arguments.occurrenceRate}",
+            "totalOccurrences": "${approved.arguments.totalOccurrences}",
+            "reason": "${approved.arguments.reason}"
+          }
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "task": "${done.rows.0.task}",
+    "status": "ignored"
+  }
+}

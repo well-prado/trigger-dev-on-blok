@@ -1,0 +1,179 @@
+{
+  "node": "sessions/prepare@1",
+  "cases": [
+    {
+      "name": "the options of its runs are read and its configuration kept",
+      "input": {
+        "id": "session_1",
+        "externalId": " chat-1 ",
+        "tags": [
+          "a"
+        ],
+        "metadata": {
+          "m": 1
+        },
+        "triggerConfig": {
+          "basePayload": {
+            "chatId": "chat-1"
+          },
+          "queue": "q",
+          "maxDuration": 60
+        }
+      },
+      "expect": {
+        "output": {
+          "externalId": "chat-1",
+          "key": "chat-1",
+          "metadata": "{\"m\":1}",
+          "tags": "[\"a\"]",
+          "triggerConfig": "{\"basePayload\":{\"chatId\":\"chat-1\"},\"maxDuration\":60,\"queue\":\"q\"}",
+          "region": null
+        }
+      }
+    },
+    {
+      "name": "one with no name goes by its id",
+      "input": {
+        "id": "session_1",
+        "triggerConfig": {
+          "basePayload": {}
+        }
+      },
+      "expect": {
+        "output": {
+          "externalId": null,
+          "key": "session_1"
+        }
+      }
+    },
+    {
+      "name": "an empty name of a deployment is left out",
+      "input": {
+        "id": "session_1",
+        "triggerConfig": {
+          "basePayload": {},
+          "externalDeploymentId": " "
+        }
+      },
+      "expect": {
+        "output": {
+          "triggerConfig": "{\"basePayload\":{}}"
+        }
+      }
+    },
+    {
+      "name": "a caller cannot say that a webhook sent it",
+      "input": {
+        "id": "session_1",
+        "triggerConfig": {
+          "basePayload": {
+            "a": 1,
+            "actionSource": "webhook",
+            "channelEvent": {}
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "triggerConfig": "{\"basePayload\":{\"a\":1}}"
+        }
+      }
+    },
+    {
+      "name": "another source is only data",
+      "input": {
+        "id": "session_1",
+        "triggerConfig": {
+          "basePayload": {
+            "actionSource": "me"
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "triggerConfig": "{\"basePayload\":{\"actionSource\":\"me\"}}"
+        }
+      }
+    },
+    {
+      "name": "a name that reads like an id",
+      "input": {
+        "id": "session_1",
+        "externalId": "session_a",
+        "triggerConfig": {
+          "basePayload": {}
+        }
+      },
+      "expect": {
+        "error": "reserved_name"
+      }
+    },
+    {
+      "name": "a name that reads like a channel",
+      "input": {
+        "id": "session_1",
+        "externalId": "a:out",
+        "triggerConfig": {
+          "basePayload": {}
+        }
+      },
+      "expect": {
+        "error": "unsafe_name"
+      }
+    },
+    {
+      "name": "metadata only the server sets",
+      "input": {
+        "id": "session_1",
+        "metadata": {
+          "mcpBinding": 1
+        },
+        "triggerConfig": {
+          "basePayload": {}
+        }
+      },
+      "expect": {
+        "error": "reserved_metadata"
+      }
+    },
+    {
+      "name": "a zero character",
+      "input": {
+        "id": "session_1",
+        "triggerConfig": {
+          "basePayload": {
+            "a": "\u0000"
+          }
+        }
+      },
+      "expect": {
+        "error": "unstorable_text"
+      }
+    },
+    {
+      "name": "too many tags",
+      "input": {
+        "id": "session_1",
+        "triggerConfig": {
+          "basePayload": {},
+          "tags": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ]
+        }
+      },
+      "expect": {
+        "error": "too_many_tags"
+      }
+    }
+  ]
+}

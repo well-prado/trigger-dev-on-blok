@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "environments/start-deploy",
+  "description": "Gives `trigger deploy` a key of its own to work with, for two hours.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/:environment/deploy-key",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-personal@1",
+        "access": "person"
+      },
+      "errors": {
+        "invalid_params": 400,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_params",
+      "if": "${request.params.environment} != 'staging' && ${request.params.environment} != 'preview' && ${request.params.environment} != 'prod'",
+      "message": "Invalid Params"
+    },
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/key",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${request.params.environment}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0} == null",
+      "message": "Project not found"
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.noBranch} == true",
+      "message": "Branch not found"
+    },
+    {
+      "name": "key",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "${environment.rows.0.sessionPrefix}"
+        ],
+        "length": 24
+      }
+    },
+    {
+      "name": "session",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "environments/open-session",
+        "params": {
+          "minutes": 120,
+          "environmentId": "${environment.rows.0.id}",
+          "keyHash": "${key.tokens.0.hash}",
+          "scopes": "read:deployments write:deployments read:envvars write:envvars write:branches"
+        }
+      }
+    }
+  ],
+  "result": {
+    "apiKey": "${key.tokens.0.token}",
+    "name": "${session.rows.0.name}",
+    "apiUrl": "${env.BLOK_PUBLIC_APP_URL}",
+    "projectId": "${environment.rows.0.projectId}",
+    "defaultRuntime": "${environment.rows.0.defaultRuntime}"
+  },
+  "response": {
+    "headers": {
+      "cache-control": "no-store"
+    }
+  }
+}

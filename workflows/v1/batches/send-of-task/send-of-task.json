@@ -1,0 +1,112 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "batches/send-of-task",
+  "description": "Makes a batch of one task in one call, as the first SDKs do.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/tasks/:task/batch",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "batch-items"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "payload": {},
+                "context": {},
+                "options": {
+                  "$ref": "../../../../schemas/trigger-options.json"
+                }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "invalid_json": 500,
+        "too_many_runs": 400,
+        "random_unavailable": 503,
+        "parent_not_executing": 409,
+        "not_found": 500,
+        "token_used": 422,
+        "invalid_input": 500,
+        "invalid_item": 422,
+        "not_allowed": 403,
+        "too_many_items": 400,
+        "no_items": 400
+      },
+      "maxBodyBytes": 1000000
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "tokens/read-public@1",
+      "inputs": {
+        "authorization": "${request.headers.authorization}"
+      }
+    },
+    {
+      "fail": "no_items",
+      "if": "${request.body.items.0} == null",
+      "message": "No items to trigger"
+    },
+    {
+      "fail": "too_many_items",
+      "if": "${request.body.items.100} != null",
+      "message": "Too many items. Maximum allowed batch size is 100."
+    },
+    {
+      "name": "read",
+      "node": "batches/read-items@1",
+      "inputs": {
+        "items": "${request.body.items}",
+        "task": "${request.params.task}",
+        "runCount": 100,
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}"
+      }
+    },
+    {
+      "name": "made",
+      "node": "workflows/batches/make@1",
+      "inputs": {
+        "environmentId": "${auth.subject}",
+        "items": "${read.items}",
+        "count": "${read.count}",
+        "onceKey": "${asked.onceKey}",
+        "traceparent": "${request.headers.traceparent}",
+        "fromWorker": "${request.headers.x-trigger-worker}",
+        "clientSource": "${request.headers.x-trigger-source}",
+        "asLink": "${request.headers.x-trigger-span-parent-as-link}"
+      }
+    }
+  ],
+  "result": {
+    "batchId": "${made.id}",
+    "runs": "${made.runs}"
+  },
+  "response": {
+    "headers": {
+      "x-trigger-jwt-claims": "${made.claims}",
+      "x-trigger-jwt": "${made.token}"
+    }
+  }
+}

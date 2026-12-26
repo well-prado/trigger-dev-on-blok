@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/complete-waitpoint",
+  "description": "Ends a wait from the dashboard: with an answer, as timed out, or as if its time had come.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/waitpoints/:waitpointParam/complete",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_payload": 422
+      },
+      "body": {
+        "type": "object"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/complete-waitpoint",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.waitpointParam}",
+          "payload": "${request.body.payload}",
+          "isTimeout": "${request.body.isTimeout}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0} == null",
+      "message": "No waitpoint found"
+    },
+    {
+      "fail": "invalid_payload",
+      "if": "${done.rows.0.valid} == false",
+      "message": "Invalid payload, must be valid JSON"
+    },
+    {
+      "name": "next",
+      "node": "dashboard/local-path@1",
+      "inputs": {
+        "path": "${request.body.successRedirect}"
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${done.rows.0.said}",
+      "type": "success"
+    },
+    "redirectTo": "${next.path}"
+  }
+}

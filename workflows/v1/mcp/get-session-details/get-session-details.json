@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-session-details",
+  "description": "One session, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_session_details",
+      "title": "Get Session Details",
+      "description": "Get one session, like its page in the dashboard: status, agent, type, externalId, tags, metadata, trigger config, timing, its current run, the runs behind it (newest 50) and the names of its side channels. Read a channel with read_session_channel and the saved conversation with read_session_transcript.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.sessionId}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sessions/get",
+        "params": {
+          "environmentId": "${access.id}",
+          "session": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Session not found"
+    }
+  ],
+  "result": "${found.rows.0.session}"
+}

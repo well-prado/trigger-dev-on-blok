@@ -1,0 +1,113 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "prompts/fill-in",
+  "description": "The text of a prompt with the caller's variables in it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/prompts/:slug",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-target@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-project-ref",
+            "x-trigger-environment",
+            "x-trigger-branch"
+          ]
+        },
+        "access": "prompt-read"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "variables": {
+            "type": "object"
+          },
+          "label": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "prompts/get",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "slug": "${request.params.slug}",
+          "version": "${request.body.version}",
+          "label": "${request.body.label}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Prompt not found"
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.version} == null",
+      "message": "No version found"
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.text} == ''",
+      "message": "Prompt has no content"
+    },
+    {
+      "name": "filled",
+      "node": "prompts/compile@1",
+      "inputs": {
+        "template": "${found.rows.0.text}",
+        "variables": "${request.body.variables}"
+      }
+    }
+  ],
+  "result": {
+    "data": {
+      "promptId": "${found.rows.0.id}",
+      "slug": "${found.rows.0.slug}",
+      "version": "${found.rows.0.version}",
+      "labels": "${found.rows.0.labels}",
+      "template": "${found.rows.0.text}",
+      "text": "${filled.text}",
+      "model": "${found.rows.0.usedModel}",
+      "config": "${found.rows.0.usedConfig}"
+    }
+  }
+}

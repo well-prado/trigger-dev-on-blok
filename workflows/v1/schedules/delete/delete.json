@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "schedules/delete",
+  "description": "Deletes a schedule; the runs it started stay.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/v1/schedules/:scheduleId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "secret-key"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "deleted",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "schedules/delete",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "wanted": "${request.params.scheduleId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "message": "Schedule not found",
+      "if": "${deleted.rows.0} == null"
+    }
+  ],
+  "result": {
+    "id": "${deleted.rows.0.id}"
+  }
+}

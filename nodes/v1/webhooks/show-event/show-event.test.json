@@ -1,0 +1,69 @@
+{
+  "node": "webhooks/show-event@1",
+  "cases": [
+    {
+      "name": "an event and its headers",
+      "input": {
+        "event": "{\"b\":1}",
+        "headers": {
+          "X-Event": "a",
+          "x-sig": "1",
+          "user-agent": "u",
+          "sec-x": "1",
+          "x-time": "2"
+        },
+        "verifier": {
+          "kind": "config",
+          "config": {
+            "scheme": "hmac",
+            "signatureHeader": "X-Sig",
+            "timestamp": {
+              "source": {
+                "from": "header",
+                "name": "x-time"
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "json": "{\n  \"b\": 1\n}",
+          "bytes": 12,
+          "isCut": false,
+          "headers": {
+            "X-Event": "a"
+          }
+        }
+      }
+    },
+    {
+      "name": "a long one is cut",
+      "input": {
+        "event": "\"éééé\"",
+        "most": 3
+      },
+      "expect": {
+        "output": {
+          "json": "\"éé",
+          "bytes": 10,
+          "isCut": true,
+          "headers": {}
+        }
+      }
+    },
+    {
+      "name": "none",
+      "input": {
+        "event": null
+      },
+      "expect": {
+        "output": {
+          "json": null,
+          "bytes": 0,
+          "isCut": false
+        }
+      }
+    }
+  ]
+}

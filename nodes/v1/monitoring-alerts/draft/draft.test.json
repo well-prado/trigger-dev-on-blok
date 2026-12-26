@@ -1,0 +1,385 @@
+{
+  "node": "monitoring-alerts/draft@1",
+  "cases": [
+    {
+      "name": "an alert on a number",
+      "input": {
+        "body": {
+          "environment": "prod",
+          "capabilityKey": "runs.volume",
+          "params": {
+            "windowSec": 600
+          },
+          "condition": {
+            "kind": "threshold",
+            "operator": ">",
+            "value": 1,
+            "windowSec": 600
+          },
+          "behavior": {},
+          "notifiers": [
+            {
+              "type": "channel",
+              "channelId": "c"
+            }
+          ]
+        },
+        "project": {
+          "id": "p",
+          "organizationId": "o"
+        },
+        "environment": {
+          "id": "e",
+          "type": "PRODUCTION"
+        },
+        "channels": [
+          "c"
+        ],
+        "person": "u"
+      },
+      "expect": {
+        "output": {
+          "drafted": {
+            "refusal": null,
+            "group": null,
+            "alerts": [
+              {
+                "capabilityKey": "runs.volume",
+                "params": {
+                  "environmentId": "e",
+                  "scope": {
+                    "type": "all"
+                  },
+                  "windowSec": 600
+                },
+                "name": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a query gives its name",
+      "input": {
+        "body": {
+          "environment": "prod",
+          "capabilityKey": "custom.query",
+          "params": {
+            "windowSec": 600
+          },
+          "condition": {
+            "kind": "threshold",
+            "operator": ">",
+            "value": 1,
+            "windowSec": 600
+          },
+          "behavior": {},
+          "notifiers": [
+            {
+              "type": "channel",
+              "channelId": "c"
+            }
+          ],
+          "query": "SELECT count() AS n FROM runs",
+          "signal": {
+            "mode": "threshold",
+            "measure": "n"
+          }
+        },
+        "project": {
+          "id": "p",
+          "organizationId": "o"
+        },
+        "environment": {
+          "id": "e",
+          "type": "PRODUCTION"
+        },
+        "channels": [
+          "c"
+        ],
+        "person": "u"
+      },
+      "expect": {
+        "output": {
+          "drafted": {
+            "refusal": null,
+            "alerts": [
+              {
+                "name": "n on runs"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a group with its own alerts",
+      "input": {
+        "body": {
+          "environment": "prod",
+          "capabilityKey": "alerts.group",
+          "params": {},
+          "condition": {
+            "kind": "state",
+            "stateKey": "group"
+          },
+          "behavior": {},
+          "notifiers": [
+            {
+              "type": "channel",
+              "channelId": "c"
+            }
+          ],
+          "members": [
+            {
+              "capabilityKey": "runs.volume",
+              "params": {
+                "windowSec": 600
+              },
+              "condition": {
+                "kind": "threshold",
+                "operator": ">",
+                "value": 1,
+                "windowSec": 600
+              },
+              "behavior": {},
+              "notifiers": [
+                {
+                  "type": "channel",
+                  "channelId": "c"
+                }
+              ]
+            },
+            {
+              "capabilityKey": "runs.volume",
+              "params": {
+                "windowSec": 600
+              },
+              "condition": {
+                "kind": "threshold",
+                "operator": ">",
+                "value": 1,
+                "windowSec": 600
+              },
+              "behavior": {},
+              "notifiers": [
+                {
+                  "type": "channel",
+                  "channelId": "c"
+                }
+              ]
+            }
+          ]
+        },
+        "project": {
+          "id": "p",
+          "organizationId": "o"
+        },
+        "environment": {
+          "id": "e",
+          "type": "PRODUCTION"
+        },
+        "channels": [
+          "c"
+        ],
+        "person": "u"
+      },
+      "expect": {
+        "output": {
+          "drafted": {
+            "refusal": null,
+            "alerts": [
+              {},
+              {}
+            ],
+            "group": {
+              "memberAlertIds": [],
+              "alert": {
+                "name": "Group of 2 alerts",
+                "condition": {
+                  "kind": "state",
+                  "stateKey": "group",
+                  "compositeMode": "any"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "not a body",
+      "input": {
+        "body": null,
+        "project": {
+          "id": "p",
+          "organizationId": "o"
+        },
+        "environment": {
+          "id": "e",
+          "type": "PRODUCTION"
+        },
+        "channels": [
+          "c"
+        ],
+        "person": "u"
+      },
+      "expect": {
+        "output": {
+          "drafted": {
+            "refusal": {
+              "status": 400,
+              "body": {
+                "error": "Invalid request body"
+              }
+            },
+            "alerts": []
+          }
+        }
+      }
+    },
+    {
+      "name": "no such project",
+      "input": {
+        "body": {
+          "environment": "prod",
+          "capabilityKey": "runs.volume",
+          "params": {
+            "windowSec": 600
+          },
+          "condition": {
+            "kind": "threshold",
+            "operator": ">",
+            "value": 1,
+            "windowSec": 600
+          },
+          "behavior": {},
+          "notifiers": [
+            {
+              "type": "channel",
+              "channelId": "c"
+            }
+          ]
+        },
+        "project": null,
+        "environment": {
+          "id": "e",
+          "type": "PRODUCTION"
+        },
+        "channels": [
+          "c"
+        ],
+        "person": "u"
+      },
+      "expect": {
+        "output": {
+          "drafted": {
+            "refusal": {
+              "status": 404,
+              "body": {
+                "error": "Project not found"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a channel of another",
+      "input": {
+        "body": {
+          "environment": "prod",
+          "capabilityKey": "runs.volume",
+          "params": {
+            "windowSec": 600
+          },
+          "condition": {
+            "kind": "threshold",
+            "operator": ">",
+            "value": 1,
+            "windowSec": 600
+          },
+          "behavior": {},
+          "notifiers": [
+            {
+              "type": "channel",
+              "channelId": "c"
+            }
+          ]
+        },
+        "project": {
+          "id": "p",
+          "organizationId": "o"
+        },
+        "environment": {
+          "id": "e",
+          "type": "PRODUCTION"
+        },
+        "channels": [],
+        "person": "u"
+      },
+      "expect": {
+        "output": {
+          "drafted": {
+            "refusal": {
+              "status": 422,
+              "body": {
+                "error": "notifier channel(s) not found on this project: c"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a scope it does not have",
+      "input": {
+        "body": {
+          "environment": "prod",
+          "capabilityKey": "runs.volume",
+          "params": {
+            "scope": {
+              "type": "queue",
+              "queue": "q"
+            }
+          },
+          "condition": {
+            "kind": "threshold",
+            "operator": ">",
+            "value": 1,
+            "windowSec": 600
+          },
+          "behavior": {},
+          "notifiers": [
+            {
+              "type": "channel",
+              "channelId": "c"
+            }
+          ]
+        },
+        "project": {
+          "id": "p",
+          "organizationId": "o"
+        },
+        "environment": {
+          "id": "e",
+          "type": "PRODUCTION"
+        },
+        "channels": [
+          "c"
+        ],
+        "person": "u"
+      },
+      "expect": {
+        "output": {
+          "drafted": {
+            "refusal": {
+              "status": 400
+            }
+          }
+        }
+      }
+    }
+  ]
+}

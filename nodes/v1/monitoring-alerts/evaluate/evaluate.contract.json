@@ -1,0 +1,166 @@
+{
+  "id": "monitoring-alerts/evaluate@1",
+  "description": "Asks once whether what an alert watches is so, and says what that changes and whom to tell. Writes nothing.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "alert",
+      "environment",
+      "members"
+    ],
+    "properties": {
+      "alert": {
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "projectId",
+          "environmentId",
+          "capabilityKey",
+          "params",
+          "condition",
+          "createdAt"
+        ],
+        "description": "The alert as it is kept."
+      },
+      "environment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "slug",
+          "projectId",
+          "projectRef",
+          "organizationId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectRef": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        }
+      },
+      "members": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "capabilityKey"
+          ]
+        },
+        "description": "The alerts a group speaks for."
+      },
+      "mostSeconds": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Never later again than this; 60 unless told."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "outcome"
+    ],
+    "properties": {
+      "outcome": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nextEvaluationAt"
+        ],
+        "properties": {
+          "attention": {
+            "type": "string"
+          },
+          "observedCondition": {
+            "type": "string"
+          },
+          "observedConditionChangedAt": {
+            "type": "string"
+          },
+          "pendingMetSince": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evaluatorState": {
+            "type": "object"
+          },
+          "lifecycle": {
+            "type": "string"
+          },
+          "nextEvaluationAt": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "notify": {
+            "type": "boolean"
+          },
+          "occurrences": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "latestAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "effects": [
+    "http.read",
+    "db.read"
+  ],
+  "uses": {
+    "modules": [
+      "monitoring-alerts/lib@1",
+      "trql/lib@1",
+      "clickhouse/lib@1"
+    ],
+    "packages": {
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "trql/query@1",
+      "blok-alerting's rules, which read only the server's own metrics"
+    ],
+    "why": "What is met, held, raised or seen before is the original's own code; it asks its questions with the server's own TRQL."
+  },
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "timeoutMs": 90000
+}

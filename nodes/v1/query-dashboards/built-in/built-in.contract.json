@@ -1,0 +1,107 @@
+{
+  "id": "query-dashboards/built-in@1",
+  "description": "Lists the dashboards that come with the server, and after them the ones people made.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "custom"
+    ],
+    "properties": {
+      "custom": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        },
+        "description": "The ones people made, as dashboard_summary() gives them."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "required": [
+      "dashboards"
+    ],
+    "properties": {
+      "dashboards": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "key",
+            "title",
+            "type",
+            "widgets"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "builtIn",
+                "custom"
+              ]
+            },
+            "widgets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "title",
+                  "query",
+                  "type"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "query": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "table",
+                      "chart",
+                      "bignumber"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "description": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "additionalProperties": false
+  },
+  "errors": [],
+  "errorMeanings": {},
+  "effects": [],
+  "uses": {
+    "modules": [
+      "query-dashboards/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "db/query@1"
+    ],
+    "why": "They are the original's own file, which the dashboard draws too."
+  }
+}

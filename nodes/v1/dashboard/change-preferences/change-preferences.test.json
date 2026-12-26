@@ -1,0 +1,387 @@
+{
+  "node": "dashboard/change-preferences@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO blok_auth_users (id, email, password_hash, adapter, created_at) VALUES ('u1', 'ana@example.com', '!', 'sql', '2026-01-01')"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "userId",
+      "part",
+      "change"
+    ],
+    "properties": {
+      "userId": {
+        "enum": [
+          "u1"
+        ]
+      },
+      "part": {
+        "enum": [
+          "settings",
+          "favorites",
+          "menu"
+        ]
+      },
+      "change": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "theme": {
+            "enum": [
+              "dark",
+              "pink"
+            ]
+          },
+          "contrast": {
+            "enum": [
+              "10",
+              "101"
+            ]
+          },
+          "intent": {
+            "enum": [
+              "add",
+              "remove",
+              "rename"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 70
+          },
+          "url": {
+            "enum": [
+              "/a",
+              "//b"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 70
+          },
+          "width": {
+            "enum": [
+              "10",
+              "x"
+            ]
+          },
+          "isCollapsed": {
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "customization": {
+            "enum": [
+              "{}",
+              "{",
+              "{\"favorites\":[]}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "the first choice of a person",
+      "input": {
+        "userId": "u1",
+        "part": "settings",
+        "change": {
+          "theme": "light"
+        }
+      },
+      "expect": {
+        "output": {
+          "success": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT preferences ->> 'theme' AS v FROM dashboard_people WHERE user_id = 'u1'",
+            "params": [],
+            "rows": [
+              {
+                "v": "light"
+              }
+            ]
+          }
+        ]
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM dashboard_people"
+        }
+      ]
+    },
+    {
+      "name": "a choice leaves the others as they were",
+      "setup": [
+        {
+          "sql": "DELETE FROM dashboard_people"
+        },
+        {
+          "sql": "INSERT INTO dashboard_people (user_id, preferences) VALUES ('u1', '{\"version\":\"1\",\"projects\":{},\"currentProjectId\":\"p1\",\"theme\":\"dark\",\"sideMenu\":{\"isCollapsed\":true,\"favorites\":[{\"id\":\"f1\",\"url\":\"/a\",\"label\":\"A\"}],\"hiddenItems\":{\"old\":true}}}')",
+          "params": []
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "part": "settings",
+        "change": {
+          "contrast": "40"
+        }
+      },
+      "expect": {
+        "output": {
+          "success": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT concat_ws(' ', preferences ->> 'contrast', preferences ->> 'theme', preferences ->> 'currentProjectId') AS v FROM dashboard_people WHERE user_id = 'u1'",
+            "params": [],
+            "rows": [
+              {
+                "v": "40 dark p1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a new favorite comes first",
+      "setup": [
+        {
+          "sql": "DELETE FROM dashboard_people"
+        },
+        {
+          "sql": "INSERT INTO dashboard_people (user_id, preferences) VALUES ('u1', '{\"version\":\"1\",\"projects\":{},\"currentProjectId\":\"p1\",\"theme\":\"dark\",\"sideMenu\":{\"isCollapsed\":true,\"favorites\":[{\"id\":\"f1\",\"url\":\"/a\",\"label\":\"A\"}],\"hiddenItems\":{\"old\":true}}}')",
+          "params": []
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "part": "favorites",
+        "change": {
+          "intent": "add",
+          "id": "f2",
+          "url": "/b",
+          "label": " B "
+        }
+      },
+      "expect": {
+        "output": {
+          "success": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT preferences #>> '{sideMenu,favorites,0,label}' AS v FROM dashboard_people WHERE user_id = 'u1'",
+            "params": [],
+            "rows": [
+              {
+                "v": "B"
+              }
+            ]
+          },
+          {
+            "sql": "SELECT preferences #>> '{sideMenu,favorites,1,id}' AS v FROM dashboard_people WHERE user_id = 'u1'",
+            "params": [],
+            "rows": [
+              {
+                "v": "f1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the last favorite goes",
+      "setup": [
+        {
+          "sql": "DELETE FROM dashboard_people"
+        },
+        {
+          "sql": "INSERT INTO dashboard_people (user_id, preferences) VALUES ('u1', '{\"version\":\"1\",\"projects\":{},\"currentProjectId\":\"p1\",\"theme\":\"dark\",\"sideMenu\":{\"isCollapsed\":true,\"favorites\":[{\"id\":\"f1\",\"url\":\"/a\",\"label\":\"A\"}],\"hiddenItems\":{\"old\":true}}}')",
+          "params": []
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "part": "favorites",
+        "change": {
+          "intent": "remove",
+          "id": "f1"
+        }
+      },
+      "expect": {
+        "output": {
+          "success": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT preferences #> '{sideMenu,favorites}' IS NULL AS v FROM dashboard_people WHERE user_id = 'u1'",
+            "params": [],
+            "rows": [
+              {
+                "v": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a new name",
+      "setup": [
+        {
+          "sql": "DELETE FROM dashboard_people"
+        },
+        {
+          "sql": "INSERT INTO dashboard_people (user_id, preferences) VALUES ('u1', '{\"version\":\"1\",\"projects\":{},\"currentProjectId\":\"p1\",\"theme\":\"dark\",\"sideMenu\":{\"isCollapsed\":true,\"favorites\":[{\"id\":\"f1\",\"url\":\"/a\",\"label\":\"A\"}],\"hiddenItems\":{\"old\":true}}}')",
+          "params": []
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "part": "favorites",
+        "change": {
+          "intent": "rename",
+          "id": "f1",
+          "label": "Z"
+        }
+      },
+      "expect": {
+        "output": {
+          "success": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT preferences #>> '{sideMenu,favorites,0,label}' AS v FROM dashboard_people WHERE user_id = 'u1'",
+            "params": [],
+            "rows": [
+              {
+                "v": "Z"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a favorite on another site",
+      "input": {
+        "userId": "u1",
+        "part": "favorites",
+        "change": {
+          "intent": "add",
+          "id": "f2",
+          "url": "//evil.example",
+          "label": "B"
+        }
+      },
+      "expect": {
+        "error": "invalid_preference"
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM dashboard_people"
+        }
+      ]
+    },
+    {
+      "name": "the width of the menu",
+      "setup": [
+        {
+          "sql": "DELETE FROM dashboard_people"
+        },
+        {
+          "sql": "INSERT INTO dashboard_people (user_id, preferences) VALUES ('u1', '{\"version\":\"1\",\"projects\":{},\"currentProjectId\":\"p1\",\"theme\":\"dark\",\"sideMenu\":{\"isCollapsed\":true,\"favorites\":[{\"id\":\"f1\",\"url\":\"/a\",\"label\":\"A\"}],\"hiddenItems\":{\"old\":true}}}')",
+          "params": []
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "part": "menu",
+        "change": {
+          "width": "300"
+        }
+      },
+      "expect": {
+        "output": {
+          "success": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT concat_ws(' ', preferences #>> '{sideMenu,width}', preferences #>> '{sideMenu,isCollapsed}') AS v FROM dashboard_people WHERE user_id = 'u1'",
+            "params": [],
+            "rows": [
+              {
+                "v": "300 true"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the menu as the window left it: what it did not show stays",
+      "setup": [
+        {
+          "sql": "DELETE FROM dashboard_people"
+        },
+        {
+          "sql": "INSERT INTO dashboard_people (user_id, preferences) VALUES ('u1', '{\"version\":\"1\",\"projects\":{},\"currentProjectId\":\"p1\",\"theme\":\"dark\",\"sideMenu\":{\"isCollapsed\":true,\"favorites\":[{\"id\":\"f1\",\"url\":\"/a\",\"label\":\"A\"}],\"hiddenItems\":{\"old\":true}}}')",
+          "params": []
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "part": "menu",
+        "change": {
+          "customization": "{\"hiddenItems\":{\"new\":true},\"knownItemIds\":[\"new\"],\"sectionOrder\":[\"b\",\"a\"]}"
+        }
+      },
+      "expect": {
+        "output": {
+          "success": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT concat_ws(' ', preferences #>> '{sideMenu,hiddenItems,old}', preferences #>> '{sideMenu,hiddenItems,new}', preferences #>> '{sideMenu,sectionOrder,0}') AS v FROM dashboard_people WHERE user_id = 'u1'",
+            "params": [],
+            "rows": [
+              {
+                "v": "true true b"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a theme that is none",
+      "input": {
+        "userId": "u1",
+        "part": "settings",
+        "change": {
+          "theme": "pink"
+        }
+      },
+      "expect": {
+        "error": "invalid_preference"
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM dashboard_people"
+        }
+      ]
+    }
+  ]
+}

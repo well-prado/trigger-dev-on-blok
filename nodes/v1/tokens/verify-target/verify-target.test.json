@@ -1,0 +1,222 @@
+{
+  "node": "tokens/verify-target@1",
+  "now": "2026-01-01T00:00:00Z",
+  "connections": {
+    "key": {
+      "secret": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  },
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'k1.AAAAAAAAAAAAAAAAsLhBA4TZwthAW_xEmrObzrAhzt-55R-tOKQC2kUc0Q-ahZVznVPZ55uv-t6zKJw')"
+    },
+    {
+      "sql": "INSERT INTO organization_members (id, organization_id, user_id, role) VALUES ('m_1', 'org_1', 'u_1', 'ADMIN')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_prod', 'org_1', 'p_1', 'prod', 'PRODUCTION', 'other', 'sealed')"
+    },
+    {
+      "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint, idle_timeout_seconds) VALUES ('t_1', 'u_1', 'cli', '1570174afbb8ef81bbab49c11a2575be6cd387caeb6e2666b05afba3553987fd', 'aaaa', 60)"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string",
+        "enum": [
+          "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA",
+          "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI5MjAwLCJzY29wZXMiOlsicmVhZDpydW5zOnJ1bl8xIl19.R0QubV0y2Kp0KsPknKeBmX6fsP50MJC5oITS_sjXs0E"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a secret key opens everything",
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "tenantId": "org_1",
+          "roles": [
+            "environment"
+          ],
+          "scopes": [
+            "admin"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a token signed with the key itself opens its scopes",
+      "input": {
+        "credential": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI5MjAwLCJzY29wZXMiOlsicmVhZDpydW5zOnJ1bl8xIl19.R0QubV0y2Kp0KsPknKeBmX6fsP50MJC5oITS_sjXs0E"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "tenantId": "org_1",
+          "roles": [
+            "public"
+          ],
+          "scopes": [
+            "read:runs:run_1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "one signed with another key is refused",
+      "input": {
+        "credential": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI5MjAwLCJzY29wZXMiOlsicmVhZDpydW5zOnJ1bl8xIl19.yVnt08Payc0t98dKbAnFsu13kgtV1aMbDS27NTFvOt4"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a personal token opens the environment its headers name",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headers": {
+          "x-trigger-project-ref": "proj_a",
+          "x-trigger-environment": "prod"
+        }
+      },
+      "expect": {
+        "output": {
+          "subject": "env_prod",
+          "tenantId": "org_1",
+          "roles": [
+            "environment"
+          ],
+          "scopes": [
+            "admin"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a personal token without a project",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headers": {
+          "x-trigger-environment": "prod"
+        }
+      },
+      "expect": {
+        "error": "target_required"
+      }
+    },
+    {
+      "name": "a branch of an environment that has none",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headers": {
+          "x-trigger-project-ref": "proj_a",
+          "x-trigger-environment": "prod",
+          "x-trigger-branch": "x"
+        }
+      },
+      "expect": {
+        "error": "invalid_branch"
+      }
+    },
+    {
+      "name": "a preview without its branch",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headers": {
+          "x-trigger-project-ref": "proj_a",
+          "x-trigger-environment": "preview"
+        }
+      },
+      "expect": {
+        "error": "invalid_branch"
+      }
+    },
+    {
+      "name": "a project nobody has",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headers": {
+          "x-trigger-project-ref": "proj_b",
+          "x-trigger-environment": "prod"
+        }
+      },
+      "expect": {
+        "error": "project_not_found"
+      }
+    },
+    {
+      "name": "a stage the project lacks",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "headers": {
+          "x-trigger-project-ref": "proj_a",
+          "x-trigger-environment": "staging"
+        }
+      },
+      "expect": {
+        "error": "environment_not_found"
+      }
+    },
+    {
+      "name": "a route that names no headers takes no personal token",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "an unknown personal token",
+      "input": {
+        "credential": "tr_pat_0000000000000000000000000000000000000000",
+        "headers": {
+          "x-trigger-project-ref": "proj_a",
+          "x-trigger-environment": "prod"
+        }
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a secret key opens the branch beside it",
+      "setup": [
+        {
+          "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed, parent_id, branch_name) VALUES ('env_mine', 'org_1', 'p_1', 'dev-mine', 'DEVELOPMENT', '60f62ae334ad53a2ae664a445f62167bb057de0647dfd01e320e4414e2a479f7', 'sealed', 'env_1', 'mine')"
+        }
+      ],
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA",
+        "headers": {
+          "x-trigger-branch": "mine"
+        }
+      },
+      "expect": {
+        "output": {
+          "subject": "env_mine",
+          "roles": [
+            "environment"
+          ]
+        }
+      }
+    }
+  ]
+}

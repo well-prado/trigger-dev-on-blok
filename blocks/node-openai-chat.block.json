@@ -1,0 +1,14 @@
+{
+  "name": "openai/chat@1",
+  "slug": "node-openai-chat",
+  "version": "0.5.0",
+  "adapter": "node",
+  "files": {
+    "nodes/v1/openai/chat/chat.contract.json": "sha256:2da51b611d4fa2de590af422ca02b37c9587cd337e3b268a2ff1f798012ec61d",
+    "nodes/v1/openai/chat/chat.test.json": "sha256:bbe6b9e43be2e6db46fcbba5f98542d06896888a1d143ecc5bd722ee2110ac2b",
+    "nodes/v1/openai/chat/chat.ts": "sha256:94fae09fcfbf92897cc120745a8883324b204b3538657b006ca8ac3823cf95fe",
+    "nodes/v1/openai/lib/client.ts": "sha256:ad09a412a16d9d524ce353720a01b0814ae2f703ad25802770eb0712afc36eea",
+    "nodes/v1/openai/lib/module.json": "sha256:58daf731108021e2fe30bc157507cd1c76c111e5d6c3cdb116c21b1342d47645",
+    "nodes/v1/openai/lib/tools.ts": "sha256:750b2751f158e899e8d374a130020b36cc0ba51aa7d11ebde7075b542e705871"
+  }
+}

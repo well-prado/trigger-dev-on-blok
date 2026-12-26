@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/search-docs",
+  "description": "Searches the documentation of Trigger.dev for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "search_docs",
+      "title": "Search Docs",
+      "description": "Search across the Trigger.dev documentation for information, code examples, API references and guides. The words go to the search of trigger.dev, and what comes back is text with titles and links to the pages.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-docs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.query}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "http/request@1",
+      "retries": 0,
+      "inputs": {
+        "method": "POST",
+        "url": "https://trigger.dev/docs/mcp",
+        "timeoutMs": 10000,
+        "headers": {
+          "accept": "application/json, text/event-stream",
+          "mcp-protocol-version": "2025-06-18"
+        },
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/call",
+          "params": {
+            "name": "search_trigger_dev",
+            "arguments": {
+              "query": "${request.body.query}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "fail": "upstream_unavailable",
+      "if": "${found.body.result.content} == null",
+      "message": "The docs search returned no result. Try again with different search words."
+    }
+  ],
+  "result": {
+    "content": "${found.body.result.content}"
+  }
+}

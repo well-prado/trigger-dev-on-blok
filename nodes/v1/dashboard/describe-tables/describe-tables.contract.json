@@ -1,0 +1,37 @@
+{
+  "id": "dashboard/describe-tables@1",
+  "description": "Describes the tables TRQL knows in words, for a model that writes questions.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {}
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tables"
+    ],
+    "properties": {
+      "tables": {
+        "type": "string"
+      }
+    }
+  },
+  "errors": [],
+  "errorMeanings": {},
+  "effects": [],
+  "uses": {
+    "modules": [
+      "trql/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "trql/tables@1",
+      "text/template@1"
+    ],
+    "why": "trql/tables@1 gives the same tables as JSON for programs; a model takes a third of the tokens in words, with few of the allowed values."
+  }
+}

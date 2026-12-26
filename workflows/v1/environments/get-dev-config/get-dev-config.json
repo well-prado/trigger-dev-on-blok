@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "environments/get-dev-config",
+  "description": "How often `trigger dev` asks for runs, and how many it may have at once.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/engine/v1/dev/config",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "dev-worker"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/dev-config",
+        "params": {
+          "environmentId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "environmentId": "${found.rows.0.id}",
+    "projectRef": "${found.rows.0.projectRef}",
+    "dequeueIntervalWithRun": 250,
+    "dequeueIntervalWithoutRun": 1000,
+    "maxConcurrentRuns": "${found.rows.0.maxConcurrency}",
+    "engineUrl": "${env.BLOK_PUBLIC_APP_URL}",
+    "requiresRunToken": true
+  }
+}

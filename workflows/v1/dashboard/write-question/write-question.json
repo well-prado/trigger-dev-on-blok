@@ -1,0 +1,102 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/write-question",
+  "description": "Writes a question in TRQL from what a person says they want to know.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/query/ai-generate",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "rateLimit": {
+        "limit": 30,
+        "per": "10m"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "new",
+              "edit"
+            ]
+          },
+          "currentQuery": {
+            "type": "string",
+            "maxLength": 50000
+          }
+        }
+      },
+      "errors": {
+        "no_model": 400,
+        "model_failed": 502,
+        "forbidden": 404,
+        "conflict": 502,
+        "invalid_input": 502,
+        "not_found": 502,
+        "quota_exceeded": 502,
+        "rate_limited": 429,
+        "timeout": 504,
+        "unauthorized": 502,
+        "upstream_unavailable": 502
+      },
+      "errorBody": {
+        "body": {
+          "type": "result",
+          "success": false,
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400
+          },
+          "rate_limited": {
+            "status": 429
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "drafts",
+      "node": "workflows/dashboard/draft-question@1",
+      "inputs": {
+        "prompt": "${request.body.prompt}",
+        "current": "${request.body.currentQuery}"
+      }
+    },
+    {
+      "name": "told",
+      "node": "dashboard/check-question@1",
+      "inputs": {
+        "answers": [
+          "${drafts.first}",
+          "${drafts.second}"
+        ]
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "text/event-stream",
+        "cache-control": "no-cache"
+      },
+      "rawText": "${told.events}"
+    }
+  }
+}

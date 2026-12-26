@@ -1,0 +1,94 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workers/get",
+  "description": "A version of the code of an environment, with its tasks and the files they are in.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/background-workers/:environment/:version",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-any@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "environment-read"
+      },
+      "errors": {
+        "not_found": 404,
+        "wrong_project": 400,
+        "too_large": 413,
+        "invalid_source": 500
+      },
+      "errorBody": {
+        "codes": {
+          "unauthorized": {
+            "body": {
+              "error": "Invalid or Missing API key"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${request.params.environment}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "wrong_project",
+      "if": "${environment.rows.0.wrongProject} == true",
+      "message": "Invalid project ref for this API key. Make sure you are using an API key associated with that project."
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "${environment.rows.0.missing}"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "workers/get",
+        "params": {
+          "environmentId": "${environment.rows.0.id}",
+          "version": "${request.params.version}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Background worker not found"
+    },
+    {
+      "name": "opened",
+      "node": "workers/open-files@1",
+      "inputs": {
+        "worker": "${found.rows.0.worker}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${opened.worker}"
+    }
+  }
+}

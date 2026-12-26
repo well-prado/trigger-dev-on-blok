@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhooks/prove",
+  "description": "Answers a provider that checks an address before it sends events there, and refuses what is no event.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/webhooks/v1/ingest/:opaqueId",
+      "aliases": [
+        {
+          "method": "PUT"
+        },
+        {
+          "method": "PATCH"
+        },
+        {
+          "method": "DELETE"
+        }
+      ],
+      "auth": {
+        "mode": "optional",
+        "access": "provider"
+      },
+      "errors": {
+        "key_missing": 500,
+        "key_invalid": 500,
+        "decrypt_failed": 500,
+        "key_unknown": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/to-check",
+        "params": {
+          "opaqueId": "${request.params.opaqueId}"
+        }
+      }
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "inputs": {
+        "ciphertext": "${item}",
+        "aad": "webhook-token/${found.rows.0.id}"
+      },
+      "each": "${found.rows.0.sealed}",
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "said",
+      "node": "webhooks/prove@1",
+      "inputs": {
+        "method": "${request.method}",
+        "isActive": "${found.rows.0.isActive}",
+        "handshake": "${found.rows.0.handshake}",
+        "rejectedStatus": "${found.rows.0.rejectedStatus}",
+        "tokens": "${opened}",
+        "query": "${request.query}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${said.status}",
+      "headers": {
+        "content-type": "${said.type}",
+        "cache-control": "no-store",
+        "allow": "${said.allow}"
+      },
+      "rawText": "${said.body}"
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/send-link",
+  "description": "Sends a link to sign in with, or goes back to asking for the address.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/login/magic",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_input": 422,
+        "mail_not_configured": 503,
+        "missing_param": 500,
+        "invalid_pattern": 500
+      },
+      "body": {
+        "type": "object"
+      },
+      "rateLimit": {
+        "limit": 10,
+        "per": "1m",
+        "by": "ip"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "post",
+      "node": "mail/ready@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
+      "name": "person",
+      "node": "people/check-email@1",
+      "inputs": {
+        "email": "${request.body.email}",
+        "allowed": "${env.WHITELISTED_EMAILS}",
+        "admins": "${env.ADMIN_EMAILS}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/login-asked",
+        "params": {
+          "action": "${request.body.action}",
+          "email": "${request.body.email}",
+          "permitted": "${person.allowed}",
+          "mail": "${post.ready}"
+        }
+      }
+    },
+    {
+      "name": "allowed",
+      "node": "limit/check@1",
+      "each": "${asked.rows.0.send}",
+      "inputs": {
+        "key": "auth-link:send:${item}",
+        "limit": 3,
+        "windowMs": 600000
+      }
+    },
+    {
+      "name": "next",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/login-sent",
+        "params": {
+          "action": "${request.body.action}",
+          "send": "${asked.rows.0.send}",
+          "allowed": "${allowed}",
+          "permitted": "${person.allowed}",
+          "mail": "${post.ready}"
+        }
+      }
+    },
+    {
+      "name": "links",
+      "node": "auth/magic-link@1",
+      "each": "${next.rows.0.send}",
+      "inputs": {
+        "email": "${item}",
+        "ttlSeconds": 900
+      }
+    },
+    {
+      "name": "mails",
+      "node": "workflows/auth/deliver-link@1",
+      "each": "${links}",
+      "inputs": {
+        "email": "${item.email}",
+        "token": "${item.token}",
+        "expiresIn": "${item.expiresIn}"
+      }
+    }
+  ],
+  "result": {
+    "sent": "${next.rows.0.sent}"
+  },
+  "response": {
+    "redirect": "${next.rows.0.goesTo}",
+    "cookies": {
+      "login_email": {
+        "value": "${next.rows.0.email}",
+        "maxAge": 900
+      },
+      "login_error": {
+        "value": "${next.rows.0.error}",
+        "maxAge": 60
+      }
+    }
+  }
+}

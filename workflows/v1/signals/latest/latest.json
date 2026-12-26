@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "signals/latest",
+  "description": "The latest signal of a name, without listening for it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/signals/latest",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "signals-read"
+      },
+      "query": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "includeUntasked": {
+            "enum": [
+              "true",
+              "false"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "signals/latest",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "name": "${request.query.name}",
+          "task": "${request.query.task}",
+          "includeUntasked": "${request.query.includeUntasked}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${found.rows.0.status}",
+      "headers": {
+        "content-type": "${found.rows.0.type}"
+      },
+      "rawText": "${found.rows.0.body}"
+    }
+  }
+}

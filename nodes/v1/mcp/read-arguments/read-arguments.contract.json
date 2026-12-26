@@ -1,0 +1,375 @@
+{
+  "id": "mcp/read-arguments@1",
+  "description": "The arguments of a tool of the MCP server, as the query of the API route that answers the same: what was not given is left out and a list becomes a text with commas.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "arguments"
+    ],
+    "properties": {
+      "arguments": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "description": "How many to list in one page, from 1 to 100 (default 25)."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "The next cursor of the page before, exactly as returned, to list the next page."
+          },
+          "before": {
+            "type": "string",
+            "description": "The previous cursor of a page, exactly as returned, to list the page before it. Do not combine with cursor."
+          },
+          "after": {
+            "type": "string",
+            "description": "The next cursor of the page before, exactly as returned, to list the next page."
+          },
+          "status": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Only those with this status, or with one of these."
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only those with one of these statuses."
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only those of these task identifiers."
+          },
+          "taskIdentifier": {
+            "type": "string",
+            "description": "Only those of this task identifier."
+          },
+          "taskIdentifiers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only those of this task identifier."
+          },
+          "version": {
+            "type": "string",
+            "description": "Only those of this version, e.g. 20250808.3. Separate several versions with commas."
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "integer"
+              ]
+            },
+            "description": "Only those of these task versions, e.g. 20250101.1."
+          },
+          "tag": {
+            "type": "string",
+            "description": "Only those that include this tag."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only those with one of these tags."
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only those of this type."
+          },
+          "search": {
+            "type": "string",
+            "description": "Only those whose name, type or message contains this text."
+          },
+          "externalId": {
+            "type": "string",
+            "description": "Only the one with this external ID."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Only the one with this idempotency key."
+          },
+          "endpointId": {
+            "type": "string",
+            "description": "Only those that came to this webhook endpoint."
+          },
+          "machine": {
+            "type": "string",
+            "description": "Only those on this machine preset, e.g. small-1x."
+          },
+          "region": {
+            "type": "string",
+            "description": "Only those of this region."
+          },
+          "queue": {
+            "type": "string",
+            "description": "Only those of this queue. A task's own queue is task/<task identifier>."
+          },
+          "batch": {
+            "type": "string",
+            "description": "Only those of this batch, starts with batch_."
+          },
+          "schedule": {
+            "type": "string",
+            "description": "Only those of this schedule, starts with sched_."
+          },
+          "bulkAction": {
+            "type": "string",
+            "description": "Only those that this bulk action changed, starts with bulk_."
+          },
+          "period": {
+            "type": "string",
+            "description": "Only the last period of time, e.g. 1h, 1d, 7d. Overrides from and to."
+          },
+          "from": {
+            "type": "string",
+            "description": "Only after this ISO 8601 timestamp."
+          },
+          "to": {
+            "type": "string",
+            "description": "Only before this ISO 8601 timestamp."
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page to return, from 1 (default 1)."
+          },
+          "maxTraceLines": {
+            "type": "integer",
+            "description": "The most events to return in one page (default 200, at most 1000)."
+          },
+          "organization": {
+            "type": "string",
+            "description": "Organization slug, exact match."
+          },
+          "chatId": {
+            "type": "string",
+            "description": "The chat ID from start_agent_chat."
+          },
+          "message": {
+            "type": "string",
+            "description": "What to say: the message for the agent, or the report, of at most 4000 characters, for submit_feedback."
+          },
+          "type": {
+            "type": "string",
+            "description": "The kind of report: missing_capability, confusing_error, docs_discrepancy, workaround or other. Use missing_capability when a tool or capability you needed does not exist."
+          },
+          "toolName": {
+            "type": "string",
+            "description": "The MCP tool the problem happened in, if it was one tool in particular."
+          },
+          "projectRef": {
+            "type": "string",
+            "description": "The project ref, starts with proj_."
+          },
+          "name": {
+            "type": "string",
+            "description": "Only those that contain this text."
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only those at these levels: TRACE, DEBUG, INFO, WARN, ERROR."
+          },
+          "runId": {
+            "type": "string",
+            "description": "Only those of this run, starts with run_."
+          },
+          "query": {
+            "type": "string",
+            "description": "The words to look for: in the name of a queue, or in the documentation."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only those from these provider sources, e.g. [\"stripe\"]."
+          },
+          "subscribers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only those one of these subscribers (task or agent ids) subscribes to."
+          },
+          "direction": {
+            "type": "string",
+            "description": "forward (default) pages to older ones, backward to newer ones."
+          },
+          "sort": {
+            "type": "string",
+            "description": "Order: busiest (default, most recent activity first), queued (largest backlog first) or name."
+          },
+          "includeArchived": {
+            "type": "boolean",
+            "description": "Also list archived ones."
+          },
+          "showArchived": {
+            "type": "boolean",
+            "description": "Also list archived ones."
+          },
+          "area": {
+            "type": "string",
+            "description": "Only what is of this area: queues, runs or health."
+          },
+          "lifecycle": {
+            "type": "string",
+            "description": "Only those in this state: active, completed, expired or stopped."
+          },
+          "attention": {
+            "type": "string",
+            "description": "Only those that need attention now, or not: needs_attention or clear."
+          },
+          "maxMessages": {
+            "type": "integer",
+            "description": "The most messages to return, from 1 to 100 (default 20)."
+          },
+          "runsLimit": {
+            "type": "integer",
+            "description": "How many recent runs with this error to list, up to 25 (default 10)."
+          },
+          "runsCursor": {
+            "type": "string",
+            "description": "The cursor of the runs from a previous call, to list older ones."
+          },
+          "label": {
+            "type": "string",
+            "description": "The version this label points to, e.g. current (the default). An active override always wins over a label."
+          },
+          "promptVersion": {
+            "type": "integer",
+            "description": "This exact version number instead of a label."
+          },
+          "table": {
+            "type": "string",
+            "description": "The table: runs, metrics or llm_metrics."
+          },
+          "trql": {
+            "type": "string",
+            "description": "The TRQL query. Call get_query_schema first for the tables and columns."
+          },
+          "scope": {
+            "type": "string",
+            "description": "Only environment is supported, which is the default."
+          },
+          "color": {
+            "type": "boolean",
+            "description": "Return the report as text with ANSI colours instead of markdown."
+          },
+          "format": {
+            "type": "string",
+            "description": "The format of the file: log (default, plain text lines), jsonl (one JSON object per line) or markdown (a table)."
+          },
+          "io": {
+            "type": "string",
+            "description": "Which side to read: out (default, what the producer wrote) or in (what clients sent)."
+          },
+          "channel": {
+            "type": "string",
+            "description": "The named side channel to read. Leave it out for the chat's own."
+          },
+          "streamKey": {
+            "type": "string",
+            "description": "The stream key to read. Leave it out with direction output to list the run's output streams."
+          },
+          "streamDirection": {
+            "type": "string",
+            "description": "output (default) for what the run streamed, input for what was sent to its input streams."
+          },
+          "variables": {
+            "type": "object",
+            "description": "Fill the prompt in with these values. A {{name}} with no value is filled with nothing."
+          }
+        }
+      },
+      "as": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "The name of the query's field for each argument that the tool takes."
+      },
+      "known": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": "The values that an argument may have."
+      },
+      "usual": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "What an argument that was not given is. A period is only there without from and to."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "query",
+      "text",
+      "page",
+      "limit"
+    ],
+    "properties": {
+      "query": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "text": {
+        "type": "string",
+        "description": "The query as JSON, for SQL."
+      },
+      "page": {
+        "type": "integer"
+      },
+      "limit": {
+        "type": "integer",
+        "description": "How many go in one page."
+      }
+    }
+  },
+  "errors": [
+    "invalid_params"
+  ],
+  "errorMeanings": {
+    "invalid_params": "An argument has a value that there is not, or a page is too large."
+  },
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "data/pick@1",
+      "json/stringify@1"
+    ],
+    "why": "An argument that was not given must be absent, not null, lists become texts with commas, and the contract is what tells an agent the type and the meaning of each argument."
+  }
+}

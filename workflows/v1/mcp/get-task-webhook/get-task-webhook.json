@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-task-webhook",
+  "description": "Shows a webhook task to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_task_webhook",
+      "title": "Get Task Webhook",
+      "description": "Get a webhook task (a task defined with webhook()) in the current version: its file path, and the endpoints it subscribes to, each with its status, source and the filter that decides which events reach the task. What a filter compares a header with is hidden.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-webhooks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.taskId}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/task-webhook",
+        "params": {
+          "environmentId": "${access.id}",
+          "task": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Task not found in the current version. Use list_tasks to find it."
+    }
+  ],
+  "result": "${found.rows.0.task}"
+}

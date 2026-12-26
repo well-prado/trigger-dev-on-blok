@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "alert-channels/connect-slack",
+  "description": "Sends a person from the new alert page to Slack, to connect their organization's workspace.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/alerts/new/connect-to-slack",
+      "auth": {
+        "mode": "required",
+        "access": "person"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "reinstall": {
+            "type": "string"
+          },
+          "returnTo": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "unknown_project": 404,
+        "slack_not_configured": 503,
+        "missing_param": 500,
+        "random_unavailable": 503
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "visit",
+      "node": "workflows/slack/connect@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}",
+        "page": "alerts/new?option=slack",
+        "returnTo": "${request.query.returnTo}",
+        "reinstall": "${request.query.reinstall}"
+      }
+    }
+  ],
+  "response": {
+    "location": "${visit.to}",
+    "cookies": {
+      "trigger_slack": {
+        "value": "${visit.browser}",
+        "maxAge": 600
+      }
+    },
+    "flash": {
+      "success": "${visit.said}"
+    }
+  }
+}

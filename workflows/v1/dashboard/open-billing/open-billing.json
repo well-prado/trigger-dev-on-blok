@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-billing",
+  "description": "Leads the addresses of plans and usage, which only the original's cloud has, to the organization.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/settings/billing",
+      "aliases": [
+        {
+          "path": "/orgs/:organizationSlug/billing"
+        },
+        {
+          "path": "/orgs/:organizationSlug/usage"
+        },
+        {
+          "path": "/orgs/:organizationSlug/select-plan"
+        },
+        {
+          "path": "/orgs/:organizationSlug/settings/usage"
+        },
+        {
+          "path": "/orgs/:organizationSlug/settings/billing-usage"
+        },
+        {
+          "path": "/orgs/:organizationSlug/settings/billing-limits"
+        },
+        {
+          "path": "/orgs/:organizationSlug/settings/billing-alerts"
+        }
+      ],
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [],
+  "result": {
+    "moved": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "/orgs/${request.params.organizationSlug}"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/answer-invite",
+  "description": "Accepts or declines an invite. Who joins gets a development environment in every project.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/invites",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422,
+        "random_unavailable": 503,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "too_large": 500
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "inviteId",
+          "intent"
+        ],
+        "properties": {
+          "inviteId": {
+            "type": "string"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "decline"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/answer-invite",
+        "params": {
+          "userId": "${auth.subject}",
+          "inviteId": "${request.body.inviteId}",
+          "intent": "${request.body.intent}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "if": "${request.body.intent} == \"accept\"",
+      "name": "environments",
+      "node": "workflows/dashboard/give-dev-environments@1",
+      "inputs": {
+        "organizationId": "${done.rows.0.organizationId}"
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${done.rows.0.said}",
+      "type": "success"
+    },
+    "redirectTo": "${done.rows.0.goesTo}"
+  }
+}

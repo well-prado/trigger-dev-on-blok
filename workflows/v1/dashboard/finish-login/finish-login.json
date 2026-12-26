@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/finish-login",
+  "description": "Signs in with the second factor.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/login/mfa",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_input": 400
+      },
+      "body": {
+        "type": "object"
+      },
+      "rateLimit": {
+        "limit": 10,
+        "per": "1m",
+        "by": "ip"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "code",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/one-code",
+        "params": {
+          "totpCode": "${request.body.mfaCode}",
+          "recoveryCode": "${request.body.recoveryCode}"
+        }
+      }
+    },
+    {
+      "name": "opened",
+      "node": "dashboard/sign-in@1",
+      "inputs": {
+        "pending": "${request.cookies.login_pending}",
+        "code": "${code.rows.0.code}",
+        "next": "${request.cookies.login_next}"
+      },
+      "connect": {
+        "jwt": "jwt",
+        "totp-key": "token-key"
+      }
+    }
+  ],
+  "result": {
+    "opened": true
+  },
+  "response": {
+    "redirect": "${opened.goesTo}",
+    "cookies": {
+      "blok_session": {
+        "value": "${opened.session}",
+        "maxAge": 31556952
+      },
+      "login_pending": {
+        "value": "${opened.pending}",
+        "maxAge": 300
+      },
+      "login_error": {
+        "value": "${opened.error}",
+        "maxAge": 60
+      }
+    }
+  }
+}

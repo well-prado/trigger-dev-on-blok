@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-mcp-confirmation",
+  "description": "Shows a signed-in person what an agent of theirs asks to change.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/mcp/confirm/:confirmationId",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "me",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root",
+        "params": {
+          "userId": "${auth.subject}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "timezone": "${request.cookies.timezone}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mcp-confirmation",
+        "params": {
+          "id": "${request.params.confirmationId}",
+          "userId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${me.rows.0.root}",
+    "mcpConfirmConfirmationId": "${shown.rows.0.page}"
+  },
+  "response": {
+    "page": "Mcp/Confirm",
+    "headers": {
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-frame-options": "DENY"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-shell",
+  "description": "Reads what is around every page, and remembers the environment it opens.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "shell",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/shell",
+        "params": {
+          "userId": "${request.body.userId}",
+          "organization": "${request.body.organization}",
+          "project": "${request.body.project}",
+          "environment": "${request.body.environment}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "timezone": "${request.body.timezone}",
+          "store": "${env.ANALYTICS_STORE}",
+          "agents": "${env.MCP_SERVER_ENABLED}"
+        }
+      }
+    },
+    {
+      "if": "${shell.rows.0.moved} == true",
+      "name": "remembered",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "dashboard/remember-environment",
+        "params": {
+          "userId": "${request.body.userId}",
+          "projectId": "${shell.rows.0.projectId}",
+          "environmentId": "${shell.rows.0.environmentId}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.rows.0.root}",
+    "organization": "${shell.rows.0.organization}",
+    "environment": "${shell.rows.0.environment}"
+  }
+}

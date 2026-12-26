@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/free-run-key",
+  "description": "Frees the idempotency key of a run, so that the next trigger with it starts another.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/:runParam/idempotencyKey/reset",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "no_key": 422
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "freed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/free-run-key",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.runParam}"
+        }
+      }
+    },
+    {
+      "fail": "no_key",
+      "if": "${freed.rows.0} == null",
+      "message": "This run does not have an idempotency key"
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "Idempotency key reset successfully",
+      "type": "success"
+    }
+  }
+}

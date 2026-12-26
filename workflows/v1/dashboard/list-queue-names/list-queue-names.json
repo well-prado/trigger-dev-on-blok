@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/list-queue-names",
+  "description": "Lists the queues of an environment to filter by.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/queues",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/queue-names",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "typed": "${request.query.query}",
+          "type": "${request.query.type}",
+          "page": "${request.query.page}",
+          "size": "${request.query.per_page}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "queues": "${found.rows.0.queues}",
+    "currentPage": "${found.rows.0.currentPage}",
+    "hasMore": "${found.rows.0.hasMore}",
+    "hasFilters": "${found.rows.0.hasFilters}"
+  }
+}

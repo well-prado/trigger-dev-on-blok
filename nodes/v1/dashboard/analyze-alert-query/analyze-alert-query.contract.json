@@ -1,0 +1,50 @@
+{
+  "id": "dashboard/analyze-alert-query@1",
+  "description": "Says which alerts a query can be watched with, and what each would be called.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "query"
+    ],
+    "properties": {
+      "query": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "answer",
+      "analysis"
+    ],
+    "properties": {
+      "answer": {
+        "type": "string",
+        "description": "The answer in JSON, as text."
+      },
+      "analysis": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "The same without the names; null for a query that cannot be read."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "dashboard/alert-lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "monitoring-alerts/read-query@1"
+    ],
+    "why": "monitoring-alerts/read-query@1 answers the API, in its own shape; the pages also need the names an alert would take and the choices left to a person."
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/update-alert",
+  "description": "Changes an alert for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "update_alert",
+      "title": "Update Monitoring Alert",
+      "description": "Change a monitoring alert's name, notifiers, expiry or, for an alert group, its composite mode. Only the fields you pass change.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-alerts"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "name": "${request.body.name}",
+          "notifiers": "${request.body.notifiers}",
+          "expiresAt": "${request.body.expiresAt}",
+          "compositeMode": "${request.body.compositeMode}"
+        }
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/alert-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "alertId": "${request.body.alertId}",
+          "action": "update",
+          "asked": "${said.text}",
+          "store": "${env.ANALYTICS_STORE}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "update_alert",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "alertId": "${request.body.alertId}",
+          "name": "${request.body.name}",
+          "notifiers": "${request.body.notifiers}",
+          "expiresAt": "${request.body.expiresAt}",
+          "compositeMode": "${request.body.compositeMode}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/change-alert",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "alertId": "${plan.rows.0.id}",
+          "change": "${plan.rows.0.change}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}; nothing changed."
+    }
+  ],
+  "result": {
+    "id": "${plan.rows.0.id}",
+    "message": "Alert ${plan.rows.0.shown} updated."
+  }
+}

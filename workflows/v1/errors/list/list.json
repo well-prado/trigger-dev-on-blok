@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "errors/list",
+  "description": "The errors of the environment's failed runs in groups, the most frequent first, filtered and in pages.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/errors",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "errors-list"
+      },
+      "errors": {
+        "invalid_query": 400,
+        "invalid_json": 500
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "filters",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.query}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "errors/list",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "query": "${filters.text}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_query",
+      "if": "${found.rows.0.problem} != null",
+      "message": "${found.rows.0.problem}"
+    },
+    {
+      "name": "page",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.page}"
+      }
+    }
+  ],
+  "result": "${page.value}"
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "organizations/create",
+  "description": "Creates an organization whose first member is the person who asked for it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/orgs",
+      "status": 201,
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "organization-manage"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 50
+          },
+          "companyUrl": {
+            "type": "string"
+          },
+          "companySize": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "random_unavailable": 503,
+        "organization_limit": 403
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "workflows/organizations/make@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "title": "${request.body.title}",
+        "companyUrl": "${request.body.companyUrl}",
+        "companySize": "${request.body.companySize}",
+        "most": 25
+      }
+    }
+  ],
+  "result": "${made}"
+}

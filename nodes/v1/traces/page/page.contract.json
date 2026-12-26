@@ -1,0 +1,110 @@
+{
+  "id": "traces/page@1",
+  "description": "Writes a page of a trace: its spans as they were sent, and the attempts that were lost, with which the client ends the spans left open.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "spans": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The rows of span_message as JSON text; null when there is none."
+      },
+      "next": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "s"
+        ],
+        "properties": {
+          "t": {
+            "type": "string"
+          },
+          "s": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "page"
+    ],
+    "properties": {
+      "page": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "attemptFailures",
+          "pagination"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "attemptFailures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "spanId",
+                "attemptNumber",
+                "runId"
+              ],
+              "properties": {
+                "spanId": {
+                  "type": "string"
+                },
+                "attemptNumber": {
+                  "type": "integer"
+                },
+                "runId": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+              "next": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "traces/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/page@1",
+      "data/map@1"
+    ],
+    "why": "Joins the rows of a span as Trigger.dev does, and its cursor is Trigger.dev's own."
+  }
+}

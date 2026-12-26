@@ -1,0 +1,92 @@
+{
+  "id": "tokens/verify-runner@1",
+  "description": "Checks who runs tasks: `trigger dev`, with a key of its environment, or a supervisor, with the token of its group.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string"
+      },
+      "headers": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Which branch of its environment a key means.",
+        "properties": {
+          "x-trigger-branch": {
+            "type": "string"
+          }
+        }
+      },
+      "ip": {
+        "type": "string",
+        "description": "Where the request comes from, for a key that works from some addresses only."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "subject",
+      "tenantId",
+      "roles"
+    ],
+    "properties": {
+      "subject": {
+        "type": "string",
+        "description": "The environment's id, or the group's."
+      },
+      "tenantId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The environment's organization; null for a supervisor."
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "environment",
+            "supervisor",
+            "child-supervisor"
+          ]
+        },
+        "description": "A child supervisor speaks for runs and takes none."
+      }
+    }
+  },
+  "errors": [
+    "unauthorized"
+  ],
+  "errorMeanings": {
+    "unauthorized": "The credential is of another kind, unknown, revoked or expired."
+  },
+  "effects": [
+    "db.read",
+    "db.touch"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "auth/api-key-verify@1",
+      "jwt/verify@1"
+    ],
+    "why": "The official supervisor fixes the token's format (tr_wgt_), which names a group of this app's own table; @blok/auth keys are bk_ and name a user only."
+  },
+  "properties": [
+    {
+      "name": "a caller has exactly one kind",
+      "holds": "len(output.roles) == 1"
+    }
+  ]
+}

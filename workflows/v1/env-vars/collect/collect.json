@@ -1,0 +1,134 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "env-vars/collect",
+  "description": "Reads and opens every variable a run or a build of an environment starts with.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${request.body.environmentId}",
+          "projectRef": "${request.body.projectRef}",
+          "stage": "",
+          "branch": null
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.missing} != null",
+      "message": "Project not found"
+    },
+    {
+      "name": "ownKey",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/key",
+        "params": {
+          "caller": "${request.body.environmentId}",
+          "projectRef": "${request.body.projectRef}",
+          "stage": "",
+          "branch": null
+        }
+      }
+    },
+    {
+      "name": "secret",
+      "node": "crypto/decrypt@1",
+      "inputs": {
+        "ciphertext": "${ownKey.rows.0.sealedKey}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "stored",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "env-vars/list",
+        "params": {
+          "environmentId": "${request.body.environmentId}",
+          "name": null
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "sealed",
+                "aad",
+                "isSecret",
+                "inRuns",
+                "inBuilds"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "sealed": {
+                  "type": "string"
+                },
+                "aad": {
+                  "type": "string"
+                },
+                "isSecret": {
+                  "type": "boolean"
+                },
+                "inRuns": {
+                  "type": "boolean"
+                },
+                "inBuilds": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "each": "${stored.rows}",
+      "inputs": {
+        "ciphertext": "${item.sealed}",
+        "aad": "${item.aad}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "all",
+      "node": "env-vars/for-run@1",
+      "inputs": {
+        "environmentType": "${found.rows.0.type}",
+        "organizationId": "${found.rows.0.organizationId}",
+        "secretKey": "${secret.plaintext}",
+        "appUrl": "${env.BLOK_PUBLIC_APP_URL}",
+        "variables": "${stored.rows}",
+        "opened": "${opened}",
+        "authorization": "${request.body.authorization}",
+        "forBuild": "${request.body.forBuild}",
+        "branchName": "${found.rows.0.branchName}"
+      }
+    }
+  ],
+  "result": {
+    "variables": "${all.variables}"
+  }
+}

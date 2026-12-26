@@ -1,0 +1,64 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-run-tags",
+  "description": "Lists the tags of the runs of an environment for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_run_tags",
+      "title": "List Run Tags",
+      "description": "List the tags used on runs in an environment, in alphabetical order. Only tags on runs created in the period (default 7d) are included. Use a returned tag with the tag filter of list_runs.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "name": "${request.body.name}",
+          "period": "${request.body.period}",
+          "limit": "${request.body.limit}"
+        },
+        "as": {
+          "period": "period"
+        },
+        "usual": {
+          "period": "7d"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/run-tags",
+        "params": {
+          "environmentId": "${access.id}",
+          "asked": {
+            "name": "${request.body.name}",
+            "period": "${asked.query.period}",
+            "limit": "${asked.limit}"
+          }
+        }
+      }
+    }
+  ],
+  "result": {
+    "tags": "${found.rows.0.tags}",
+    "hasMore": "${found.rows.0.hasMore}"
+  }
+}

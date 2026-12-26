@@ -1,0 +1,4 @@
+{
+  "id": "dashboard/variables@1",
+  "description": "How the environment variables pages read the stored values: which environments they show, and a value as a row."
+}

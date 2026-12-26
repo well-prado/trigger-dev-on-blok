@@ -1,0 +1,663 @@
+{
+  "node": "webhooks/receive@1",
+  "generate": {
+    "type": "object",
+    "properties": {
+      "endpoint": {
+        "enum": [
+          null,
+          {
+            "id": "wh_1",
+            "declaredId": "shop",
+            "source": "custom",
+            "metadata": {},
+            "targets": [],
+            "isActive": true,
+            "verifier": {
+              "kind": "config",
+              "config": {
+                "scheme": "shared-secret",
+                "placement": "header",
+                "fieldName": "x-token"
+              }
+            },
+            "shapes": [],
+            "waiter": null
+          },
+          {
+            "id": "wh_1",
+            "declaredId": "shop",
+            "source": "custom",
+            "metadata": {},
+            "targets": [],
+            "isActive": true,
+            "verifier": {
+              "kind": "config",
+              "config": {
+                "scheme": "shared-secret",
+                "placement": "header",
+                "fieldName": "x-token"
+              },
+              "secretCapture": {
+                "bodyPath": "token"
+              }
+            },
+            "shapes": [],
+            "waiter": null
+          },
+          {
+            "id": "wh_1",
+            "declaredId": "shop",
+            "source": "custom",
+            "metadata": {},
+            "targets": [],
+            "isActive": true,
+            "verifier": {
+              "kind": "config",
+              "config": {
+                "scheme": "shared-secret",
+                "placement": "header",
+                "fieldName": "x-token"
+              },
+              "handshake": {
+                "matchPath": "type",
+                "matchValue": "ask",
+                "respondPath": "challenge"
+              }
+            },
+            "shapes": [],
+            "waiter": null
+          },
+          {
+            "id": "wh_1",
+            "declaredId": "shop",
+            "source": "custom",
+            "metadata": {},
+            "targets": [],
+            "isActive": false,
+            "verifier": {
+              "kind": "config",
+              "config": {
+                "scheme": "shared-secret",
+                "placement": "header",
+                "fieldName": "x-token"
+              }
+            },
+            "shapes": [],
+            "waiter": null
+          }
+        ]
+      },
+      "secrets": {
+        "enum": [
+          [],
+          [
+            {
+              "plaintext": "s"
+            }
+          ]
+        ]
+      },
+      "headers": {
+        "enum": [
+          {},
+          {
+            "x-token": "s"
+          }
+        ]
+      },
+      "query": {
+        "enum": [
+          {}
+        ]
+      },
+      "path": {
+        "enum": [
+          "http://x/a"
+        ]
+      },
+      "rawBody": {
+        "enum": [
+          "e30=",
+          "eyJ0b2tlbiI6InNlbnQifQ==",
+          "bm90IGpzb24=",
+          ""
+        ]
+      },
+      "waiter": {
+        "enum": [
+          null
+        ]
+      }
+    },
+    "required": [
+      "endpoint",
+      "secrets",
+      "headers",
+      "query",
+      "path",
+      "rawBody",
+      "waiter"
+    ]
+  },
+  "cases": [
+    {
+      "name": "an address that is not there takes nothing",
+      "input": {
+        "endpoint": null,
+        "secrets": [
+          {
+            "plaintext": "s"
+          }
+        ],
+        "headers": {
+          "x-token": "s"
+        },
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "e30="
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":404,\"type\":\"application/json\",\"body\":\"{\\\"error\\\":\\\"Not found\\\"}\"}}",
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "one that is off says no more than that",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": false,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            }
+          },
+          "shapes": [],
+          "waiter": null
+        },
+        "secrets": [
+          {
+            "plaintext": "s"
+          }
+        ],
+        "headers": {
+          "x-token": "s"
+        },
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "e30="
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":404,\"type\":\"application/json\",\"body\":\"{\\\"error\\\":\\\"Not found\\\"}\"}}",
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "one without a secret takes nothing",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            }
+          },
+          "shapes": [],
+          "waiter": null
+        },
+        "secrets": [],
+        "headers": {
+          "x-token": "s"
+        },
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "e30="
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":400,\"type\":\"application/json\",\"body\":\"{\\\"error\\\":\\\"Bad request\\\"}\"}}",
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "the wrong secret is refused",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            }
+          },
+          "shapes": [],
+          "waiter": null
+        },
+        "secrets": [
+          {
+            "plaintext": "s"
+          }
+        ],
+        "headers": {
+          "x-token": "t"
+        },
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "e30="
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":400,\"type\":\"application/json\",\"body\":\"{\\\"error\\\":\\\"Bad request\\\"}\"}}",
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "a provider may ask for another refusal",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            },
+            "response": {
+              "rejectedStatus": 401
+            }
+          },
+          "shapes": [],
+          "waiter": null
+        },
+        "secrets": [
+          {
+            "plaintext": "s"
+          }
+        ],
+        "headers": {},
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "e30="
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":401,\"type\":\"application/json\",\"body\":\"{\\\"error\\\":\\\"Bad request\\\"}\"}}",
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "a signed question gets its answer",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            },
+            "handshake": {
+              "matchPath": "type",
+              "matchValue": "ask",
+              "respondPath": "challenge"
+            }
+          },
+          "shapes": [],
+          "waiter": null
+        },
+        "secrets": [
+          {
+            "plaintext": "s"
+          }
+        ],
+        "headers": {
+          "x-token": "s"
+        },
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "eyJ0eXBlIjoiYXNrIiwiY2hhbGxlbmdlIjoiYWJjIn0="
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":200,\"type\":\"text/plain\",\"body\":\"abc\"}}",
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "an unsigned question gets none",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            },
+            "handshake": {
+              "matchPath": "type",
+              "matchValue": "ask",
+              "respondPath": "challenge"
+            }
+          },
+          "shapes": [],
+          "waiter": null
+        },
+        "secrets": [
+          {
+            "plaintext": "s"
+          }
+        ],
+        "headers": {},
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "eyJ0eXBlIjoiYXNrIiwiY2hhbGxlbmdlIjoiYWJjIn0="
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":400,\"type\":\"application/json\",\"body\":\"{\\\"error\\\":\\\"Bad request\\\"}\"}}",
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "the secret a provider sends unsigned is kept once there is none",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            },
+            "secretCapture": {
+              "bodyPath": "token"
+            }
+          },
+          "shapes": [],
+          "waiter": null
+        },
+        "secrets": [],
+        "headers": {
+          "x-token": "s"
+        },
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "eyJ0b2tlbiI6InNlbnQifQ=="
+      },
+      "expect": {
+        "output": {
+          "captured": [
+            "sent"
+          ]
+        }
+      }
+    },
+    {
+      "name": "and not once there is one",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            },
+            "secretCapture": {
+              "bodyPath": "token"
+            }
+          },
+          "shapes": [],
+          "waiter": null
+        },
+        "secrets": [
+          {
+            "plaintext": "s"
+          }
+        ],
+        "headers": {},
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "eyJ0b2tlbiI6InNlbnQifQ=="
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":400,\"type\":\"application/json\",\"body\":\"{\\\"error\\\":\\\"Bad request\\\"}\"}}",
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "a secret before is still good",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            }
+          },
+          "shapes": [],
+          "waiter": null
+        },
+        "secrets": [
+          {
+            "plaintext": "new"
+          },
+          {
+            "plaintext": "old"
+          }
+        ],
+        "headers": {
+          "x-token": "old"
+        },
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "e30="
+      },
+      "expect": {
+        "output": {
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "a secret in the address is read from its query",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "url-secret",
+              "placement": "query",
+              "paramName": "key"
+            }
+          },
+          "shapes": [],
+          "waiter": null
+        },
+        "secrets": [
+          {
+            "plaintext": "s"
+          }
+        ],
+        "headers": {},
+        "query": {
+          "key": "t"
+        },
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "e30="
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":400,\"type\":\"application/json\",\"body\":\"{\\\"error\\\":\\\"Bad request\\\"}\"}}",
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "the address of a waiter needs its own signature",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            }
+          },
+          "shapes": [],
+          "waiter": {
+            "id": "waitpoint_1",
+            "signature": "abc"
+          }
+        },
+        "secrets": [
+          {
+            "plaintext": "s"
+          }
+        ],
+        "headers": {
+          "x-token": "s"
+        },
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "e30=",
+        "waiter": "waitpoint_1.abd"
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":404,\"type\":\"application/json\",\"body\":\"{\\\"error\\\":\\\"Not found\\\"}\"}}",
+          "captured": []
+        }
+      }
+    },
+    {
+      "name": "the address of a waiter captures no secret",
+      "input": {
+        "endpoint": {
+          "id": "wh_1",
+          "declaredId": "shop",
+          "source": "custom",
+          "metadata": {},
+          "targets": [],
+          "isActive": true,
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            },
+            "secretCapture": {
+              "bodyPath": "token"
+            }
+          },
+          "shapes": [],
+          "waiter": {
+            "id": "waitpoint_1",
+            "signature": "abc"
+          }
+        },
+        "secrets": [],
+        "headers": {
+          "x-token": "s"
+        },
+        "query": {},
+        "path": "http://x/webhooks/v1/ingest/o",
+        "rawBody": "eyJ0b2tlbiI6InNlbnQifQ==",
+        "waiter": "waitpoint_1.abc"
+      },
+      "expect": {
+        "output": {
+          "came": "{\"answer\":{\"status\":400,\"type\":\"application/json\",\"body\":\"{\\\"error\\\":\\\"Bad request\\\"}\"}}",
+          "captured": []
+        }
+      }
+    }
+  ]
+}

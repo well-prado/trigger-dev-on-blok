@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/list-prompt-calls",
+  "description": "Reads one page of the calls to models made with a prompt.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/prompts/:promptSlug/generations",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/prompt-generations",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "slug": "${request.params.promptSlug}",
+          "asked": "${request.query}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "generations": "${made.rows.0.generations}",
+    "pagination": "${made.rows.0.pagination}"
+  }
+}

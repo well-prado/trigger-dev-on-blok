@@ -1,0 +1,95 @@
+{
+  "node": "dashboard/preview-alert-query@1",
+  "now": "2026-01-08T00:00:00Z",
+  "connections": {
+    "clickhouse": {
+      "url": "{{http}}",
+      "user": "default",
+      "password": "x"
+    }
+  },
+  "http": [
+    {
+      "method": "POST",
+      "path": "/",
+      "body": {
+        "n": 7
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "a number over its limit",
+      "input": {
+        "asked": {
+          "query": "SELECT count() AS n FROM runs",
+          "mode": "threshold",
+          "measure": "n",
+          "windowMinutes": 60,
+          "threshold": 3,
+          "operator": ">"
+        },
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        }
+      },
+      "expect": {
+        "output": {
+          "status": 200
+        }
+      }
+    },
+    {
+      "name": "a body that asks nothing",
+      "input": {
+        "asked": {},
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        }
+      },
+      "expect": {
+        "output": {
+          "status": 400
+        }
+      }
+    },
+    {
+      "name": "a store that is away",
+      "connections": {
+        "clickhouse": {
+          "url": "http://127.0.0.1:9",
+          "user": "default",
+          "password": "x"
+        }
+      },
+      "input": {
+        "asked": {
+          "query": "SELECT count() AS n FROM runs",
+          "mode": "threshold",
+          "measure": "n",
+          "windowMinutes": 60,
+          "threshold": 3,
+          "operator": ">"
+        },
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        }
+      },
+      "expect": {
+        "error": "upstream_unavailable"
+      }
+    }
+  ]
+}

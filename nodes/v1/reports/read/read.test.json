@@ -1,0 +1,138 @@
+{
+  "node": "reports/read@1",
+  "now": "2026-01-08T00:00:10Z",
+  "connections": {
+    "clickhouse": {
+      "url": "{{http}}",
+      "user": "default",
+      "password": "x"
+    }
+  },
+  "http": [
+    {
+      "method": "POST",
+      "path": "/",
+      "body": {
+        "start_latency_p95": 100,
+        "dur_p95": 5000,
+        "failures": 0,
+        "completed": 60,
+        "finished": 60,
+        "triggered": 60,
+        "last_activity": "2026-01-08 00:00:00",
+        "t": "2026-01-07 23:59:00",
+        "queued": 0,
+        "running": 1,
+        "throttled": 0,
+        "wait_p95": 100,
+        "avg_queued": 0,
+        "env_limit": 10,
+        "last_bucket": "2026-01-08 00:00:00",
+        "latest_queued": 0,
+        "dlq_total": 0,
+        "total_queued": 0
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "a period that is none",
+      "input": {
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        },
+        "waiting": 0,
+        "period": "0h"
+      },
+      "expect": {
+        "output": {
+          "status": 400
+        }
+      }
+    },
+    {
+      "name": "a period too long",
+      "input": {
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        },
+        "waiting": 0,
+        "period": "100d"
+      },
+      "expect": {
+        "output": {
+          "status": 400,
+          "text": "{\"error\":\"Query Error\",\"details\":[{\"code\":\"custom\",\"path\":[\"period\"],\"message\":\"period is too large (max 90d)\"}]}"
+        }
+      }
+    },
+    {
+      "name": "a format it does not know",
+      "input": {
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        },
+        "waiting": 0,
+        "format": "xml"
+      },
+      "expect": {
+        "output": {
+          "status": 400,
+          "text": "{\"error\":\"Query Error\",\"details\":[{\"code\":\"invalid_value\",\"values\":[\"markdown\",\"json\",\"ansi\"],\"path\":[\"format\"],\"message\":\"Invalid option: expected one of \\\"markdown\\\"|\\\"json\\\"|\\\"ansi\\\"\"}]}"
+        }
+      }
+    },
+    {
+      "name": "ClickHouse is away",
+      "input": {
+        "environment": {
+          "id": "away",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        },
+        "waiting": 0
+      },
+      "connections": {
+        "clickhouse": {
+          "url": "http://127.0.0.1:9"
+        }
+      },
+      "expect": {
+        "error": "upstream_unavailable"
+      }
+    },
+    {
+      "name": "all is well",
+      "input": {
+        "environment": {
+          "id": "e",
+          "slug": "dev",
+          "projectId": "p",
+          "projectRef": "proj_a",
+          "organizationId": "o"
+        },
+        "waiting": 2
+      },
+      "expect": {
+        "output": {
+          "status": 200,
+          "type": "text/markdown; charset=utf-8"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "s2/read-append@1",
+  "description": "Reads the records a writer of the S2 protocol sends, in JSON, in protobuf or as one message of an open request, as [{ body, headers }].",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "frame": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "A message of an open request, in base64: a byte of flags and its protobuf."
+      },
+      "body": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The body of an ordinary request, in base64."
+      },
+      "contentType": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "format": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "base64 when the texts of a JSON body are written so."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "records",
+      "format"
+    ],
+    "properties": {
+      "records": {
+        "type": "string",
+        "description": "The list, as JSON."
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "raw",
+          "base64"
+        ]
+      }
+    }
+  },
+  "errors": [
+    "invalid_records"
+  ],
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "json/parse@1",
+      "otlp/decode@1",
+      "encode/base64@1"
+    ],
+    "why": "No node reads protobuf other than that of OTLP, and the SDK of a task writes to a chat only in this protocol."
+  }
+}

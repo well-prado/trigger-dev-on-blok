@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-prompt",
+  "description": "Writes, changes, removes or brings back the version of a prompt that wins over the one of the code, or makes another version current.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/prompts/:promptSlug",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 400
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "promote",
+              "saveVersion",
+              "updateOverride",
+              "removeOverride",
+              "reactivateOverride"
+            ]
+          },
+          "versionId": {
+            "type": "string"
+          },
+          "textContent": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "commitMessage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-prompt",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "slug": "${request.params.promptSlug}",
+          "said": "${request.body}",
+          "userId": "${auth.subject}",
+          "asked": "${request.query}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/prompts/${request.params.promptSlug}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.missing} != null",
+      "message": "${done.rows.0.missing}"
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "ok": true,
+    "redirectTo": "${done.rows.0.path}"
+  }
+}

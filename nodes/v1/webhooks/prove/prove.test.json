@@ -1,0 +1,287 @@
+{
+  "node": "webhooks/prove@1",
+  "cases": [
+    {
+      "name": "no such address",
+      "input": {
+        "method": "GET",
+        "isActive": null,
+        "handshake": {
+          "matchParam": "mode",
+          "matchValue": "subscribe",
+          "tokenParam": "token",
+          "challengeParam": "challenge"
+        },
+        "rejectedStatus": 400,
+        "tokens": [
+          {
+            "plaintext": "t"
+          }
+        ],
+        "query": {}
+      },
+      "expect": {
+        "output": {
+          "status": 404,
+          "type": "application/json",
+          "body": "{\"error\":\"Not found\"}",
+          "allow": null
+        }
+      }
+    },
+    {
+      "name": "one that is off",
+      "input": {
+        "method": "HEAD",
+        "isActive": false,
+        "handshake": {
+          "matchParam": "mode",
+          "matchValue": "subscribe",
+          "tokenParam": "token",
+          "challengeParam": "challenge"
+        },
+        "rejectedStatus": 400,
+        "tokens": [
+          {
+            "plaintext": "t"
+          }
+        ],
+        "query": {}
+      },
+      "expect": {
+        "output": {
+          "status": 404,
+          "type": "application/json",
+          "body": "{\"error\":\"Not found\"}",
+          "allow": null
+        }
+      }
+    },
+    {
+      "name": "a look at whether it is there",
+      "input": {
+        "method": "HEAD",
+        "isActive": true,
+        "handshake": {
+          "matchParam": "mode",
+          "matchValue": "subscribe",
+          "tokenParam": "token",
+          "challengeParam": "challenge"
+        },
+        "rejectedStatus": 400,
+        "tokens": [
+          {
+            "plaintext": "t"
+          }
+        ],
+        "query": {}
+      },
+      "expect": {
+        "output": {
+          "status": 200,
+          "type": "text/plain",
+          "body": "",
+          "allow": null
+        }
+      }
+    },
+    {
+      "name": "the right token gets the challenge back",
+      "input": {
+        "method": "GET",
+        "isActive": true,
+        "handshake": {
+          "matchParam": "mode",
+          "matchValue": "subscribe",
+          "tokenParam": "token",
+          "challengeParam": "challenge"
+        },
+        "rejectedStatus": 400,
+        "tokens": [
+          {
+            "plaintext": "t"
+          }
+        ],
+        "query": {
+          "mode": "subscribe",
+          "token": "t",
+          "challenge": "42"
+        }
+      },
+      "expect": {
+        "output": {
+          "status": 200,
+          "type": "text/plain",
+          "body": "42",
+          "allow": null
+        }
+      }
+    },
+    {
+      "name": "the wrong token does not",
+      "input": {
+        "method": "GET",
+        "isActive": true,
+        "handshake": {
+          "matchParam": "mode",
+          "matchValue": "subscribe",
+          "tokenParam": "token",
+          "challengeParam": "challenge"
+        },
+        "rejectedStatus": 400,
+        "tokens": [
+          {
+            "plaintext": "t"
+          }
+        ],
+        "query": {
+          "mode": "subscribe",
+          "token": "u",
+          "challenge": "42"
+        }
+      },
+      "expect": {
+        "output": {
+          "status": 400,
+          "type": "application/json",
+          "body": "{\"error\":\"Bad request\"}",
+          "allow": null
+        }
+      }
+    },
+    {
+      "name": "nor any token when none was set",
+      "input": {
+        "method": "GET",
+        "isActive": true,
+        "handshake": {
+          "matchParam": "mode",
+          "matchValue": "subscribe",
+          "tokenParam": "token",
+          "challengeParam": "challenge"
+        },
+        "rejectedStatus": 400,
+        "tokens": [],
+        "query": {
+          "mode": "subscribe",
+          "token": "t",
+          "challenge": "42"
+        }
+      },
+      "expect": {
+        "output": {
+          "status": 400,
+          "type": "application/json",
+          "body": "{\"error\":\"Bad request\"}",
+          "allow": null
+        }
+      }
+    },
+    {
+      "name": "nor another question",
+      "input": {
+        "method": "GET",
+        "isActive": true,
+        "handshake": {
+          "matchParam": "mode",
+          "matchValue": "subscribe",
+          "tokenParam": "token",
+          "challengeParam": "challenge"
+        },
+        "rejectedStatus": 403,
+        "tokens": [
+          {
+            "plaintext": "t"
+          }
+        ],
+        "query": {
+          "mode": "leave",
+          "token": "t",
+          "challenge": "42"
+        }
+      },
+      "expect": {
+        "output": {
+          "status": 403,
+          "type": "application/json",
+          "body": "{\"error\":\"Bad request\"}",
+          "allow": null
+        }
+      }
+    },
+    {
+      "name": "one that asks nothing takes events only",
+      "input": {
+        "method": "GET",
+        "isActive": true,
+        "handshake": null,
+        "rejectedStatus": 400,
+        "tokens": [
+          {
+            "plaintext": "t"
+          }
+        ],
+        "query": {}
+      },
+      "expect": {
+        "output": {
+          "status": 405,
+          "type": "application/json",
+          "body": "{\"error\":\"Method not allowed\"}",
+          "allow": "POST"
+        }
+      }
+    },
+    {
+      "name": "other methods are told what it takes",
+      "input": {
+        "method": "PUT",
+        "isActive": true,
+        "handshake": {
+          "matchParam": "mode",
+          "matchValue": "subscribe",
+          "tokenParam": "token",
+          "challengeParam": "challenge"
+        },
+        "rejectedStatus": 400,
+        "tokens": [
+          {
+            "plaintext": "t"
+          }
+        ],
+        "query": {}
+      },
+      "expect": {
+        "output": {
+          "status": 405,
+          "type": "application/json",
+          "body": "{\"error\":\"Method not allowed\"}",
+          "allow": "GET, HEAD, POST"
+        }
+      }
+    },
+    {
+      "name": "and what it takes without a question",
+      "input": {
+        "method": "DELETE",
+        "isActive": true,
+        "handshake": null,
+        "rejectedStatus": 400,
+        "tokens": [
+          {
+            "plaintext": "t"
+          }
+        ],
+        "query": {}
+      },
+      "expect": {
+        "output": {
+          "status": 405,
+          "type": "application/json",
+          "body": "{\"error\":\"Method not allowed\"}",
+          "allow": "HEAD, POST"
+        }
+      }
+    }
+  ]
+}

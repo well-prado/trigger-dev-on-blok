@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "errors/ignore",
+  "description": "Leaves a group of errors aside for a time, or until it happens too often.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/errors/:errorId/ignore",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "error-write"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "duration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "In milliseconds."
+          },
+          "occurrenceRate": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "totalOccurrences": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_json": 500
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "errors/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "errorId": "${request.params.errorId}",
+          "state": "ignored",
+          "userId": null,
+          "said": "${said.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.error} == null",
+      "message": "Resource not found"
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${done.rows.0.error}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

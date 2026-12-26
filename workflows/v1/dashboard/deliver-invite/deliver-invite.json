@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/deliver-invite",
+  "description": "Sends the e-mail of an invite.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "mailUrl",
+      "node": "url/build@1",
+      "inputs": {
+        "base": "${env.BLOK_PUBLIC_APP_URL}/invite-accept",
+        "query": {
+          "token": "${request.body.token}"
+        }
+      }
+    },
+    {
+      "name": "mailText",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "auth/invite.txt",
+        "data": {
+          "inviter": "${request.body.inviter}",
+          "organization": "${request.body.organization}",
+          "link": "${mailUrl.url}"
+        }
+      }
+    },
+    {
+      "name": "post",
+      "node": "mail/ready@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
+      "name": "mail",
+      "node": "mail/send-template@1",
+      "if": "${post.ready} == true",
+      "inputs": {
+        "to": "${request.body.to}",
+        "template": "invite",
+        "subject": "You've been invited to join ${request.body.organization}",
+        "text": "${mailText.text}"
+      },
+      "connect": {
+        "mail": "mail"
+      }
+    }
+  ],
+  "result": {
+    "sent": "${post.ready}"
+  }
+}

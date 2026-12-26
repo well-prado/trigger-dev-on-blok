@@ -1,0 +1,64 @@
+{
+  "id": "dashboard/show-schedule@1",
+  "description": "Shows a schedule with its next run and the calendar of the days it runs.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "schedule"
+    ],
+    "properties": {
+      "schedule": {
+        "type": "object",
+        "description": "As schedule_shown gives it."
+      },
+      "query": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "The address: month, day and view."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "schedule",
+      "calendar",
+      "calendarKey"
+    ],
+    "properties": {
+      "schedule": {
+        "type": "object"
+      },
+      "calendar": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "calendarKey": {
+        "type": "string"
+      }
+    }
+  },
+  "errors": [],
+  "uses": {
+    "modules": [
+      "schedules/times@1"
+    ],
+    "packages": {
+      "cron-parser": "4.9.0",
+      "cronstrue": "2.21.0"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "schedules/show@1",
+      "cron/next@1"
+    ],
+    "why": "The calendar is the original's own arithmetic over the cron and the clock changes of its timezone."
+  }
+}

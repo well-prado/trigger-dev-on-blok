@@ -1,0 +1,89 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-prompt",
+  "description": "Shows a version of a prompt to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_prompt",
+      "title": "Get Prompt",
+      "description": "Get a prompt's details (description, type, tags, default model and config, variables) and one version with its full template: the current one, or the one of a label or a version number. Pass variables to also get it filled in with them; a {{name}} with no value is filled with nothing.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-prompts"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.slug}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "label": "${request.body.label}",
+          "variables": "${request.body.variables}",
+          "promptVersion": "${request.body.version}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "prompts/get",
+        "params": {
+          "environmentId": "${access.id}",
+          "slug": "${wanted.id}",
+          "version": "${request.body.version}",
+          "label": "${request.body.label}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Prompt not found"
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.version} == null",
+      "message": "No version found"
+    },
+    {
+      "name": "filled",
+      "node": "prompts/compile@1",
+      "if": "${request.body.variables} != null",
+      "inputs": {
+        "template": "${found.rows.0.text}",
+        "variables": "${request.body.variables}"
+      }
+    }
+  ],
+  "result": {
+    "slug": "${found.rows.0.slug}",
+    "description": "${found.rows.0.description}",
+    "type": "${found.rows.0.type}",
+    "tags": "${found.rows.0.tags}",
+    "defaultModel": "${found.rows.0.defaultModel}",
+    "defaultConfig": "${found.rows.0.defaultConfig}",
+    "variableSchema": "${found.rows.0.variableSchema}",
+    "version": "${found.rows.0.shown}",
+    "rendered": "${filled.text}"
+  }
+}

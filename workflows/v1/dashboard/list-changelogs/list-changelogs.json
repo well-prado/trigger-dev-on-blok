@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/list-changelogs",
+  "description": "Lists the platform's news: a self-hosted one has none.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/platform-changelogs",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "none",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/no-notices",
+        "params": {}
+      }
+    }
+  ],
+  "result": {
+    "changelogs": "${none.rows.0.notices}"
+  }
+}

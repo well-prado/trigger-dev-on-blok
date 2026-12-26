@@ -1,0 +1,116 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "oauth/register",
+  "description": "Registers an application that will ask people to let it in to the MCP server.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/oauth/register",
+      "rateLimit": {
+        "limit": 30,
+        "per": "1m",
+        "by": "ip",
+        "shared": true
+      },
+      "maxBodyBytes": 65536,
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "body": {
+        "type": "object"
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_client_metadata": 400,
+        "invalid_redirect_uri": 400
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_client_metadata": {
+            "status": 400,
+            "body": {
+              "error": "invalid_client_metadata",
+              "error_description": "${message}"
+            }
+          },
+          "invalid_redirect_uri": {
+            "status": 400,
+            "body": {
+              "error": "invalid_redirect_uri",
+              "error_description": "${message}"
+            }
+          },
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "invalid_client_metadata",
+              "error_description": "${message}"
+            }
+          },
+          "invalid_json": {
+            "status": 400,
+            "body": {
+              "error": "invalid_client_metadata",
+              "error_description": "${message}"
+            }
+          }
+        }
+      },
+      "status": 201
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.MCP_SERVER_ENABLED} != 'true' && ${env.MCP_SERVER_ENABLED} != '1'",
+      "message": "Not found"
+    },
+    {
+      "name": "read",
+      "node": "oauth/check-client@1",
+      "inputs": {
+        "said": "${request.body}"
+      }
+    },
+    {
+      "fail": "invalid_client_metadata",
+      "if": "${read.error} == 'invalid_client_metadata'",
+      "message": "${read.description}"
+    },
+    {
+      "fail": "invalid_redirect_uri",
+      "if": "${read.error} == 'invalid_redirect_uri'",
+      "message": "${read.description}"
+    },
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "oauth/register",
+        "params": {
+          "name": "${read.name}",
+          "shownName": "${read.shownName}",
+          "redirectUris": "${read.redirectUris}",
+          "registrationHash": "${read.registrationHash}",
+          "family": "${read.family}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "client_id": "${kept.rows.0.clientId}",
+    "client_id_issued_at": "${kept.rows.0.issuedAt}",
+    "redirect_uris": "${read.redirectUris}",
+    "client_name": "${request.body.client_name}",
+    "token_endpoint_auth_method": "none",
+    "grant_types": [
+      "authorization_code",
+      "refresh_token"
+    ],
+    "response_types": [
+      "code"
+    ]
+  }
+}

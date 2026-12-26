@@ -1,0 +1,94 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/write-session-channel",
+  "description": "Writes to a side channel of a session, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "write_session_channel",
+      "title": "Write Session Channel",
+      "description": "Append one record to a named side channel's `in` stream on a session. Use this to send control input to a running agent (e.g. a pause/viewport command) without waking or triggering a run. The reserved transcript and the `out` side are not writable here. Pass `value` as an object for a structured record or a string for a raw one.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/session-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "session": "${request.body.sessionId}",
+          "action": "write",
+          "asked": {}
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "write_session_channel",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "sessionId": "${request.body.sessionId}",
+          "channel": "${request.body.channel}",
+          "value": "${request.body.value}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sessions/append",
+        "params": {
+          "environmentId": "${access.id}",
+          "session": "${plan.rows.0.id}",
+          "io": "in",
+          "channel": "${approved.arguments.channel}",
+          "sent": "${approved.arguments.value}",
+          "part": null,
+          "role": "private"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.status} != 200",
+      "message": "The session changed meanwhile, or this was refused: ${done.rows.0.body}"
+    }
+  ],
+  "result": {
+    "id": "${plan.rows.0.id}",
+    "channel": "${approved.arguments.channel}",
+    "written": 1
+  }
+}

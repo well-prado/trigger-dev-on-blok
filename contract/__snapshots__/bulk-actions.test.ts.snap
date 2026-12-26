@@ -1,0 +1,55 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`named runs are canceled, and one that had ended is counted apart 1`] = `
+{
+  "counts": {
+    "failure": 1,
+    "success": 2,
+    "total": 3,
+  },
+  "name": "Stop them",
+  "status": "COMPLETED",
+  "type": "CANCEL",
+}
+`;
+
+exports[`what is refused 1`] = `
+{
+  "abortUnknown": [
+    404,
+    {
+      "error": "Resource not found",
+    },
+  ],
+  "byReader": [
+    401,
+    {
+      "error": "Invalid API key",
+    },
+  ],
+  "list": [
+    401,
+    {
+      "error": "Invalid API key",
+    },
+  ],
+  "many": [
+    400,
+    {
+      "error": "Too many runIds (501). Maximum is 500. Use a filter to select more runs.",
+    },
+  ],
+  "region": [
+    400,
+    {
+      "error": "The region you specified doesn't exist ("moon").",
+    },
+  ],
+  "unknown": [
+    404,
+    {
+      "error": "Not found",
+    },
+  ],
+}
+`;

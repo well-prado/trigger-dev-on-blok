@@ -1,0 +1,76 @@
+{
+  "id": "tokens/verify-supervisor@1",
+  "description": "Checks the token of a group of supervisors (tr_wgt_...) and names the group.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "subject",
+      "tenantId",
+      "roles"
+    ],
+    "properties": {
+      "subject": {
+        "type": "string",
+        "description": "The group's id."
+      },
+      "tenantId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The environment's organization; null for a supervisor."
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "supervisor",
+            "child-supervisor"
+          ]
+        },
+        "description": "A child supervisor speaks for runs and takes none."
+      }
+    }
+  },
+  "errors": [
+    "unauthorized"
+  ],
+  "errorMeanings": {
+    "unauthorized": "The credential is of another kind, unknown, revoked or expired."
+  },
+  "effects": [
+    "db.read"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "auth/api-key-verify@1",
+      "jwt/verify@1"
+    ],
+    "why": "The official supervisor fixes the token's format (tr_wgt_), which names a group of this app's own table; @blok/auth keys are bk_ and name a user only."
+  },
+  "properties": [
+    {
+      "name": "a caller has exactly one kind",
+      "holds": "len(output.roles) == 1"
+    }
+  ]
+}

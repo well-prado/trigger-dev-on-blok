@@ -1,0 +1,236 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/trigger",
+  "description": "Starts a run of a task, or gives back the one its idempotency key already started.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/tasks/:task/trigger",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-target@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-project-ref",
+            "x-trigger-environment",
+            "x-trigger-branch"
+          ]
+        },
+        "access": "task-trigger"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "payload": {},
+          "context": {},
+          "options": {
+            "$ref": "../../../../schemas/trigger-options.json"
+          }
+        }
+      },
+      "errors": {
+        "too_many_tags": 422,
+        "invalid_metadata": 422,
+        "random_unavailable": 503,
+        "parent_not_executing": 409,
+        "not_found": 500,
+        "token_used": 422,
+        "invalid_input": 500,
+        "stored_payload": 403,
+        "invalid_limit": 400,
+        "cannot_start": 422,
+        "invalid_debounce": 422,
+        "delay_too_far": 400
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "if": "${auth.roles.0} == \"public\"",
+      "name": "asked",
+      "node": "tokens/read-public@1",
+      "inputs": {
+        "authorization": "${request.headers.authorization}"
+      }
+    },
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "run_",
+        "dashes": false
+      }
+    },
+    {
+      "name": "prepared",
+      "node": "runs/prepare@1",
+      "inputs": {
+        "task": "${request.params.task}",
+        "payload": "${request.body.payload}",
+        "options": "${request.body.options}",
+        "idempotencyKey": "${request.headers.idempotency-key}",
+        "idempotencyKeyTTL": "${request.headers.idempotency-key-ttl}",
+        "environmentId": "${auth.subject}",
+        "role": "${auth.roles.0}"
+      }
+    },
+    {
+      "name": "checked",
+      "node": "db/query@1",
+      "if": "${prepared.region} != null || ${prepared.limits} != null || ${prepared.lockedVersion} != null || ${prepared.externalDeploymentId} != null || ${prepared.parentRunId} != null",
+      "inputs": {
+        "query": "runs/start-problem",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "task": "${request.params.task}",
+          "region": "${prepared.region}",
+          "lockedVersion": "${prepared.lockedVersion}",
+          "limits": "${prepared.limits}",
+          "externalDeploymentId": "${prepared.externalDeploymentId}",
+          "queue": "${prepared.queue}",
+          "waiting": "${prepared.parentRunId}",
+          "waits": "${request.body.options.resumeParentOnCompletion}"
+        }
+      }
+    },
+    {
+      "fail": "cannot_start",
+      "if": "(${prepared.region} != null || ${prepared.limits} != null || ${prepared.lockedVersion} != null || ${prepared.externalDeploymentId} != null || ${prepared.parentRunId} != null) && ${checked.rows.0.problem} != null",
+      "message": "${checked.rows.0.problem}"
+    },
+    {
+      "name": "items",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": [
+          {
+            "index": 0,
+            "id": "${id.id}",
+            "task": "${request.params.task}",
+            "tags": "${prepared.tags}",
+            "payload": "${prepared.payload}",
+            "payloadType": "${prepared.payloadType}",
+            "metadata": "${prepared.metadata}",
+            "metadataType": "${prepared.metadataType}",
+            "queue": "${prepared.queue}",
+            "delayedUntil": "${prepared.delayedUntil}",
+            "ttl": "${prepared.ttl}",
+            "ttlSeconds": "${prepared.ttlSeconds}",
+            "maxAttempts": "${prepared.maxAttempts}",
+            "maxDurationSeconds": "${prepared.maxDurationSeconds}",
+            "priorityMs": "${prepared.priorityMs}",
+            "idempotencyKey": "${prepared.idempotencyKey}",
+            "idempotencyOptions": "${prepared.idempotencyOptions}",
+            "idempotencyExpiresAt": "${prepared.idempotencyExpiresAt}",
+            "concurrencyKey": "${prepared.concurrencyKey}",
+            "limits": "${prepared.limits}",
+            "machine": "${prepared.machine}",
+            "isTest": "${prepared.isTest}",
+            "parentRunId": "${prepared.parentRunId}",
+            "lockedVersion": "${prepared.lockedVersion}",
+            "externalDeploymentId": "${prepared.externalDeploymentId}",
+            "traceparent": "${request.headers.traceparent}",
+            "fromWorker": "${request.headers.x-trigger-worker}",
+            "asLink": "${request.headers.x-trigger-span-parent-as-link}",
+            "waits": "${request.body.options.resumeParentOnCompletion}",
+            "region": "${prepared.region}",
+            "clientSource": "${request.headers.x-trigger-source}",
+            "debounce": "${prepared.debounce}"
+          }
+        ]
+      }
+    },
+    {
+      "transaction": "start",
+      "steps": [
+        {
+          "if": "${auth.roles.0} == \"public\" && ${asked.onceKey} != null",
+          "name": "used",
+          "node": "once/claim@1",
+          "inputs": {
+            "key": "public-token:${asked.onceKey}",
+            "ttlMs": 2678400000
+          }
+        },
+        {
+          "fail": "token_used",
+          "if": "${auth.roles.0} == \"public\" && ${asked.onceKey} != null && ${used.first} == false",
+          "message": "Cannot trigger ${request.params.task} with a one-time use token as it has already been used."
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/trigger",
+            "params": {
+              "environmentId": "${auth.subject}",
+              "batchId": null,
+              "items": "${items.text}"
+            }
+          }
+        },
+        {
+          "name": "waiting",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/wait-for",
+            "params": {
+              "waiting": "${prepared.parentRunId}",
+              "child": "${run.rows.0.id}",
+              "environmentId": "${auth.subject}"
+            }
+          },
+          "if": "${request.body.options.resumeParentOnCompletion} == true"
+        },
+        {
+          "fail": "parent_not_executing",
+          "if": "${request.body.options.resumeParentOnCompletion} == true && ${waiting.rows.0} == null",
+          "message": "The parent run is not executing"
+        },
+        {
+          "name": "token",
+          "node": "tokens/sign@1",
+          "inputs": {
+            "environmentId": "${auth.subject}",
+            "type": "JWT",
+            "expiresInSeconds": 3600,
+            "claims": {
+              "sub": "${auth.subject}",
+              "pub": true,
+              "iss": "https://id.trigger.dev",
+              "aud": "https://api.trigger.dev",
+              "scopes": [
+                "read:runs:${run.rows.0.id}",
+                "write:inputStreams:${run.rows.0.id}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "id": "${run.rows.0.id}",
+    "isCached": "${run.rows.0.isCached}"
+  },
+  "response": {
+    "headers": {
+      "x-trigger-jwt-claims": "${run.rows.0.claims}",
+      "x-trigger-jwt": "${token.token}"
+    }
+  }
+}

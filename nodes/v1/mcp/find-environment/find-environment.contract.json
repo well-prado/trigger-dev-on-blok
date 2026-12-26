@@ -1,0 +1,100 @@
+{
+  "id": "mcp/find-environment@1",
+  "description": "The environment that a tool of the MCP server is about, when the person may read it and let the agent do this: by project, environment and branch, or by a run alone.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "userId",
+      "scopes",
+      "action",
+      "needs"
+    ],
+    "properties": {
+      "userId": {
+        "type": "string"
+      },
+      "scopes": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string"
+        },
+        "description": "What the caller's token opens, after token:<id>, which names it."
+      },
+      "action": {
+        "type": "string",
+        "description": "What the tool does: read, write, trigger, update or manage."
+      },
+      "needs": {
+        "type": "string",
+        "description": "To what: runs, tasks, …"
+      },
+      "projectRef": {
+        "type": "string",
+        "description": "Project ref (proj_…). Get it from list_projects. Without it the call is refused with the projects you can use."
+      },
+      "environment": {
+        "type": "string",
+        "description": "Environment: dev, staging, prod or preview. Defaults to dev."
+      },
+      "branch": {
+        "type": "string",
+        "description": "Preview branch name, only with environment \"preview\" (or a dev branch with \"dev\")."
+      },
+      "runId": {
+        "type": "string",
+        "description": "The ID of the run, starts with run_. The project can be left out with it."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "The environment's id."
+      }
+    }
+  },
+  "errors": [
+    "missing_permission",
+    "refused",
+    "project_required",
+    "invalid_params",
+    "not_found"
+  ],
+  "errorMeanings": {
+    "missing_permission": "The person did not let this agent do that.",
+    "refused": "The organization lets no agent in, or not this one.",
+    "project_required": "The call names no project.",
+    "invalid_params": "There is no such kind of environment, or it has no branches.",
+    "not_found": "The person has no such project, environment, branch or run."
+  },
+  "effects": [
+    "db.read"
+  ],
+  "reuse": {
+    "checked": [
+      "db/query@1",
+      "tokens/verify-target@1",
+      "environments/find"
+    ],
+    "why": "An access rule is one node, and an agent needs to be told what to pass instead: the projects it can use, or what it was not let to do. A query alone only allows or refuses."
+  },
+  "properties": [
+    {
+      "name": "an environment is always said",
+      "holds": "len(output.id) > 0"
+    }
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  }
+}

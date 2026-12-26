@@ -1,0 +1,95 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "tokens/create-public",
+  "description": "Makes a public token, for a browser, that opens only what its scopes say.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/auth/public-tokens",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "public-token"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "scopes"
+        ],
+        "properties": {
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expirationTime": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "oneTimeUse": {
+            "type": "boolean"
+          },
+          "realtime": {
+            "type": "object",
+            "properties": {
+              "skipColumns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "invalid_expiration": 400,
+        "not_found": 500
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "tokens/sign-public@1",
+      "inputs": {
+        "environmentId": "${auth.subject}",
+        "scopes": "${request.body.scopes}",
+        "expirationTime": "${request.body.expirationTime}",
+        "oneTimeUse": "${request.body.oneTimeUse}",
+        "realtime": "${request.body.realtime}",
+        "within": "${auth.scopes}"
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${made.status}",
+      "body": "${made.body}"
+    }
+  }
+}

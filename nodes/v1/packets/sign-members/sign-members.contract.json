@@ -1,0 +1,68 @@
+{
+  "id": "packets/sign-members@1",
+  "description": "Adds to an object a signed address for each file it names, under the name it gives.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "value",
+      "files",
+      "origin"
+    ],
+    "properties": {
+      "value": {
+        "type": "object"
+      },
+      "files": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "The key of each file, by the member its address goes in."
+      },
+      "origin": {
+        "type": "string",
+        "description": "The address of this server."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "value"
+    ],
+    "properties": {
+      "value": {
+        "type": "object"
+      }
+    }
+  },
+  "errors": [
+    "unauthorized",
+    "invalid_input"
+  ],
+  "effects": [],
+  "connections": {
+    "s3": {
+      "provider": "s3",
+      "optional": true
+    },
+    "key": {
+      "provider": "secret"
+    }
+  },
+  "uses": {
+    "modules": [
+      "files/lib@1",
+      "s3/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "files/sign@1",
+      "data/merge@1"
+    ],
+    "why": "A run has none, one or two files: files/sign@1 signs one, and a member that is not there must be left out, which a result cannot say."
+  }
+}

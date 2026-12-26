@@ -1,0 +1,88 @@
+{
+  "id": "dashboard/set-up-mfa@1",
+  "description": "Turns the second factor of a signed-in person on (a secret, then its first code, which gives the recovery codes) or off (with a code), or takes a code before they go on.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "userId",
+      "action"
+    ],
+    "properties": {
+      "userId": {
+        "type": "string"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "enable-mfa",
+          "validate-totp",
+          "disable-mfa",
+          "cancel-totp",
+          "saved-recovery-codes",
+          "check-code"
+        ]
+      },
+      "code": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "session": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The cookie of the sign-in that gives a code, which remembers it (`check-code`)."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "shown",
+      "changed"
+    ],
+    "properties": {
+      "shown": {
+        "type": "object",
+        "description": "What the page's window is answered."
+      },
+      "changed": {
+        "type": "boolean",
+        "description": "Whether sign-ins must now end."
+      }
+    }
+  },
+  "effects": [
+    "db"
+  ],
+  "uses": {
+    "modules": [
+      "auth/lib@1"
+    ]
+  },
+  "connections": {
+    "totp-key": {
+      "provider": "secret",
+      "optional": true
+    }
+  },
+  "reuse": {
+    "checked": [
+      "auth/totp-enroll@1",
+      "auth/totp-challenge@1",
+      "auth/totp-disable@1"
+    ],
+    "why": "The TOTP nodes of the auth block answer a wrong code with an error, and this window needs it as an answer; both use the block's own functions."
+  },
+  "properties": [
+    {
+      "name": "giving up changes nothing",
+      "when": "input.action == \"cancel-totp\"",
+      "holds": "output.changed == false"
+    }
+  ]
+}

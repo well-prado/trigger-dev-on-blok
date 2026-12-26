@@ -1,0 +1,92 @@
+{
+  "id": "mcp/read-reply@1",
+  "description": "Reads what the agent of a chat answers, until its turn is over, its run fails or the time is up.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "sessionId",
+      "after",
+      "isAwaited",
+      "waitMs"
+    ],
+    "properties": {
+      "sessionId": {
+        "type": "string"
+      },
+      "after": {
+        "type": "integer",
+        "description": "The last record that was read; -1 for none."
+      },
+      "isAwaited": {
+        "type": "boolean",
+        "description": "Whether a reply is on its way. Without one nothing is read."
+      },
+      "waitMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 50000,
+        "description": "How long to wait for the end; 0 reads what is there."
+      },
+      "before": {
+        "type": "string",
+        "description": "What was read of the reply before this one, given back when no reply is awaited."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "text",
+      "isOver",
+      "lastSeen",
+      "runId",
+      "failure"
+    ],
+    "properties": {
+      "text": {
+        "type": "string"
+      },
+      "isOver": {
+        "type": "boolean",
+        "description": "Whether the reply ended."
+      },
+      "lastSeen": {
+        "type": "integer"
+      },
+      "runId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "failure": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "How the run failed."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [
+    "db.read"
+  ],
+  "timeoutMs": 60000,
+  "reuse": {
+    "checked": [
+      "db/query@1",
+      "sessions/read-transcript@1",
+      "run/signal@1"
+    ],
+    "why": "A wait of a durable run would answer the agent before the reply is there, and a query cannot wait without holding a connection."
+  },
+  "properties": [
+    {
+      "name": "nothing is read twice",
+      "holds": "output.lastSeen >= input.after"
+    }
+  ]
+}

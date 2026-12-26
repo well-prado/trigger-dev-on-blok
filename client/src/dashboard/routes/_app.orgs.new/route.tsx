@@ -1,0 +1,175 @@
+// Adapted from Trigger.dev 4.9.10 (Apache-2.0, see NOTICE): apps/webapp/app/routes/_app.orgs.new/route.tsx.
+import { getFormProps, getInputProps, useForm } from "@conform-to/react";
+import { BuildingOffice2Icon } from "@heroicons/react/20/solid";
+import { RadioGroup } from "@radix-ui/react-radio-group";
+import { useState } from "react";
+import { z } from "zod";
+import { GlobeLinesIcon } from "~/assets/icons/GlobeLinesIcon";
+import { BackgroundWrapper } from "~/components/BackgroundWrapper";
+import { AppContainer, MainCenteredContainer } from "~/components/layout/AppLayout";
+import { Button, LinkButton } from "~/components/primitives/Buttons";
+import { Fieldset } from "~/components/primitives/Fieldset";
+import { FormButtons } from "~/components/primitives/FormButtons";
+import { FormError } from "~/components/primitives/FormError";
+import { FormTitle } from "~/components/primitives/FormTitle";
+import { Hint } from "~/components/primitives/Hint";
+import { Input } from "~/components/primitives/Input";
+import { InputGroup } from "~/components/primitives/InputGroup";
+import { Label } from "~/components/primitives/Label";
+import { RadioGroupItem } from "~/components/primitives/RadioButton";
+import type { RouteData } from "~/data.gen";
+import { useFaviconUrl } from "~/hooks/useFaviconUrl";
+import { useFeatures } from "~/hooks/useFeatures";
+import { Form, useActionData, useNavigation, useTypedLoaderData } from "~/remix";
+import { parseWithZod } from "~/utils/conform";
+import { pageMeta } from "~/utils/pageTitle";
+import { rootPath } from "~/utils/pathBuilder";
+
+export const meta = pageMeta("New organization");
+
+const schema = z.object({
+  orgName: z.string().min(3).max(50),
+  companySize: z.string().optional(),
+  companyUrl: z.string().optional(),
+});
+
+export default function NewOrganizationPage() {
+  const { hasOrganizations } = useTypedLoaderData<RouteData["appOrgsNew"]>("appOrgsNew");
+  const lastSubmission = useActionData<RouteData["appOrgsNewAction"]>("appOrgsNewAction");
+  const { isManagedCloud } = useFeatures();
+  const navigation = useNavigation();
+  const [companyUrl, setCompanyUrl] = useState("");
+  const faviconUrl = useFaviconUrl(companyUrl);
+  const [faviconError, setFaviconError] = useState(false);
+
+  const [form, { orgName }] = useForm({
+    id: "create-organization",
+    lastResult: lastSubmission,
+    onValidate({ formData }) {
+      return parseWithZod(formData, { schema });
+    },
+    shouldRevalidate: "onSubmit",
+    shouldValidate: "onSubmit",
+  });
+
+  const isLoading = navigation.state === "submitting" || navigation.state === "loading";
+
+  const urlIcon =
+    faviconUrl && !faviconError ? (
+      <img
+        src={faviconUrl}
+        alt=""
+        width={16}
+        height={16}
+        className="ml-0.5 shrink-0 rounded-sm"
+        onError={() => setFaviconError(true)}
+        onLoad={() => setFaviconError(false)}
+      />
+    ) : (
+      GlobeLinesIcon
+    );
+
+  return (
+    <AppContainer className="bg-background-deep">
+      <BackgroundWrapper>
+        <MainCenteredContainer
+          variant="onboarding"
+          className="max-w-104 rounded-lg border border-grid-bright bg-background-dimmed p-5 shadow-lg"
+        >
+          <FormTitle
+            LeadingIcon={<BuildingOffice2Icon className="size-6 text-fuchsia-600" />}
+            title="Create an Organization"
+          />
+          <Form method="post" {...getFormProps(form)}>
+            <Fieldset>
+              <InputGroup>
+                <Label htmlFor={orgName.id}>Organization name *</Label>
+                <Input
+                  {...getInputProps(orgName, { type: "text" })}
+                  placeholder="Your Organization name"
+                  icon={BuildingOffice2Icon}
+                  autoFocus
+                />
+                <Hint>Normally your company name.</Hint>
+                <FormError id={orgName.errorId}>{orgName.errors}</FormError>
+              </InputGroup>
+              {isManagedCloud && (
+                <>
+                  <InputGroup>
+                    <Label htmlFor="companyUrl">URL</Label>
+                    <Input
+                      id="companyUrl"
+                      name="companyUrl"
+                      type="url"
+                      placeholder="Your Organization URL"
+                      icon={urlIcon}
+                      value={companyUrl}
+                      onChange={(e) => {
+                        setCompanyUrl(e.target.value);
+                        setFaviconError(false);
+                      }}
+                    />
+                    <Hint>Add your company URL and we'll use it as your organization's logo.</Hint>
+                  </InputGroup>
+                  <InputGroup>
+                    <Label htmlFor="companySize">Number of employees</Label>
+                    <RadioGroup
+                      name="companySize"
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <RadioGroupItem
+                        id="employees-1-5"
+                        label="1-5"
+                        value={"1-5"}
+                        variant="button/small"
+                        className="grow"
+                      />
+                      <RadioGroupItem
+                        id="employees-6-49"
+                        label="6-49"
+                        value={"6-49"}
+                        variant="button/small"
+                        className="grow"
+                      />
+                      <RadioGroupItem
+                        id="employees-50-99"
+                        label="50-99"
+                        value={"50-99"}
+                        variant="button/small"
+                        className="grow"
+                      />
+                      <RadioGroupItem
+                        id="employees-100+"
+                        label="100+"
+                        value={"100+"}
+                        variant="button/small"
+                        className="grow"
+                      />
+                    </RadioGroup>
+                  </InputGroup>
+                </>
+              )}
+
+              <FormError id={form.errorId}>{form.errors}</FormError>
+
+              <FormButtons
+                confirmButton={
+                  <Button type="submit" variant={"primary/small"} isLoading={isLoading}>
+                    Create
+                  </Button>
+                }
+                cancelButton={
+                  hasOrganizations ? (
+                    <LinkButton to={rootPath()} variant={"secondary/small"}>
+                      Cancel
+                    </LinkButton>
+                  ) : null
+                }
+              />
+            </Fieldset>
+          </Form>
+        </MainCenteredContainer>
+      </BackgroundWrapper>
+    </AppContainer>
+  );
+}

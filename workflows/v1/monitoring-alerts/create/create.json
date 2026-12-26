@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "monitoring-alerts/create",
+  "description": "Makes an alert that asks its question again and again, or a group that speaks for some.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/monitoring-alerts",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "alerts-write"
+      },
+      "body": {
+        "type": "object"
+      },
+      "errors": {
+        "not_enabled": 403
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid request body",
+              "issues": [
+                {
+                  "code": "invalid_type",
+                  "path": [],
+                  "message": "Expected object"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_enabled",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Monitoring alerts are not enabled for this project"
+    },
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "there",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "monitoring-alerts/to-draft",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "asked": "${asked.text}"
+        }
+      }
+    },
+    {
+      "name": "written",
+      "node": "monitoring-alerts/draft@1",
+      "inputs": {
+        "body": "${request.body}",
+        "project": "${there.rows.0.project}",
+        "environment": "${there.rows.0.environment}",
+        "channels": "${there.rows.0.channels}",
+        "person": "${auth.subject}"
+      }
+    },
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "monitoring-alerts/create",
+        "params": {
+          "environmentId": "${there.rows.0.environmentId}",
+          "userId": "${auth.subject}",
+          "drafted": "${written.drafted}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${made.rows.0.status}",
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${made.rows.0.body}"
+    }
+  }
+}

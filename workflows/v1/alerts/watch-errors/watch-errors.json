@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "alerts/watch-errors",
+  "description": "Looks for errors that are news in the projects whose 5 minutes are over.",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "*/5 * * * * *"
+    }
+  },
+  "steps": [
+    {
+      "name": "looked",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "alerts/watch-errors",
+        "params": {}
+      }
+    }
+  ]
+}

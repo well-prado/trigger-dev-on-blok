@@ -1,0 +1,127 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "batches/add-items",
+  "description": "Takes the lines of a batch as they arrive, in one call or many, and makes its runs when the last one is here.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v3/batches/:batchId/items",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "batch-items"
+      },
+      "errors": {
+        "not_found": 422,
+        "invalid_item": 422,
+        "not_allowed": 403,
+        "invalid_json": 500,
+        "too_many_runs": 400,
+        "timed_out": 422
+      },
+      "lines": {
+        "run": "workflows/batches/take-items@1",
+        "maxLineBytes": 3145728
+      },
+      "errorBody": {
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "unsupported_media_type": {
+            "body": {
+              "error": "Content-Type must be application/x-ndjson or application/ndjson"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "batch",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "batches/find",
+        "params": {
+          "id": "${request.params.batchId}",
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${batch.rows.0} == null",
+      "message": "Batch ${request.params.batchId} not found"
+    },
+    {
+      "fail": "timed_out",
+      "if": "${batch.rows.0.aborted} == true",
+      "message": "Batch ${request.params.batchId} is not in PENDING status (current: ABORTED)"
+    },
+    {
+      "fail": "not_allowed",
+      "if": "${request.body.lines} == 0 && ${auth.scopes.0} != \"admin\"",
+      "message": "Unauthorized"
+    },
+    {
+      "transaction": "seal",
+      "steps": [
+        {
+          "name": "sealed",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "batches/seal",
+            "params": {
+              "id": "${request.params.batchId}",
+              "accepted": "${request.body.totals.accepted}",
+              "deduplicated": "${request.body.totals.deduplicated}"
+            }
+          }
+        },
+        {
+          "if": "${sealed.rows.0.justSealed} == true",
+          "name": "started",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/trigger",
+            "params": {
+              "environmentId": "${auth.subject}",
+              "batchId": "${request.params.batchId}",
+              "items": "[]"
+            }
+          }
+        },
+        {
+          "name": "counted",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "batches/count-ended",
+            "params": {
+              "id": "${request.params.batchId}"
+            }
+          },
+          "if": "${sealed.rows.0.justSealed} == true"
+        }
+      ]
+    },
+    {
+      "name": "answer",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${sealed.rows.0.answer}"
+      }
+    }
+  ],
+  "result": "${answer.value}"
+}

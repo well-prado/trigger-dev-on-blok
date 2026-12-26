@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects/delete",
+  "description": "Ends a project: its keys open nothing from then on.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/v1/projects/:projectRef",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "project-manage"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "deleted",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/delete",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${deleted.rows.0} == null",
+      "message": "Project not found"
+    }
+  ],
+  "result": "${deleted.rows.0}"
+}

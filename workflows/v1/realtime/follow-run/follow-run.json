@@ -1,0 +1,124 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "realtime/follow-run",
+  "description": "A run and then its changes, for a client that follows it live.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/realtime/v1/runs/:runId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "run-read"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "string"
+          },
+          "skipColumns": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      },
+      "live": {
+        "on": [
+          "run:${request.params.runId}"
+        ],
+        "as": "answer",
+        "timeout": "20s"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "followed",
+      "node": "db/touch@1",
+      "if": "${request.live.look} == 1",
+      "inputs": {
+        "query": "realtime/follow",
+        "params": {
+          "channel": "run:${request.params.runId}"
+        }
+      }
+    },
+    {
+      "name": "asked",
+      "node": "tokens/read-public@1",
+      "inputs": {
+        "authorization": "${request.headers.authorization}",
+        "skipColumns": "${request.query.skipColumns}"
+      }
+    },
+    {
+      "name": "feed",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "realtime/run",
+        "params": {
+          "id": "${request.params.runId}",
+          "environmentId": "${auth.subject}",
+          "live": "${request.query.live}",
+          "handle": "${request.query.handle}",
+          "cursor": "${request.query.cursor}",
+          "offset": "${request.query.offset}",
+          "skipColumns": "${asked.skipColumns}",
+          "version": "${request.headers.x-trigger-api-version}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${feed.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "electric-offset": "${feed.rows.0.offset}",
+        "electric-handle": "${feed.rows.0.handle}",
+        "electric-cursor": "${feed.rows.0.cursor}",
+        "electric-schema": "${feed.rows.0.schema}"
+      },
+      "rawText": "${feed.rows.0.body}"
+    }
+  },
+  "response": {
+    "wait": "${request.query.live} == \"true\" && ${feed.rows.0.changes} == 0"
+  }
+}

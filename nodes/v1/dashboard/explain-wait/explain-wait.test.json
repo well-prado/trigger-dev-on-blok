@@ -1,0 +1,1139 @@
+{
+  "node": "dashboard/explain-wait@1",
+  "now": "2026-06-01T00:00:00Z",
+  "cases": [
+    {
+      "name": "a run that started waits for nothing",
+      "input": {
+        "facts": null
+      },
+      "expect": {
+        "output": {
+          "view": null
+        }
+      }
+    },
+    {
+      "name": "waiting its turn, until its TTL",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "queued",
+              "label": "Starting soon",
+              "deadline": "2026-06-01T00:59:00.000Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a paused queue",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": true
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": null,
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "queuePaused",
+              "actions": [
+                "resumeQueue"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a paused environment comes before its queue",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": true,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "q",
+            "paused": true
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": null,
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "envPaused",
+              "reason": "Production is paused."
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "nobody runs trigger dev",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "paused": false,
+            "connected": false,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": null,
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "devDisconnected"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a delay",
+      "input": {
+        "facts": {
+          "status": "DELAYED",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": null,
+          "delayUntil": "2026-06-01T01:29:00.000Z",
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "delayed",
+              "reason": "Triggered with a 1h, 30m delay.",
+              "startsAt": "2026-06-01T01:29:00.000Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "no version has the task",
+      "input": {
+        "facts": {
+          "status": "PENDING_VERSION",
+          "statusReason": "TASK_NEVER_REGISTERED",
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": null,
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "taskMissing",
+              "reason": "t isn't in the current version 20260601.1."
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "locked to a version without it",
+      "input": {
+        "facts": {
+          "status": "PENDING_VERSION",
+          "statusReason": "TASK_NEVER_REGISTERED",
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": null,
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": "20260101.1",
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "lockedVersionMissing",
+              "label": "Won't start"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "the app's deployment never came",
+      "input": {
+        "facts": {
+          "status": "EXPIRED",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": null,
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": "dpl_1",
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": "2026-06-01T00:00:00.000Z"
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "externalExpired",
+              "label": "Expired"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "behind others",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 3,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "queued",
+              "reason": "Waiting its turn in queue task/t, behind 2 other runs."
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a full queue",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 2,
+          "concurrencyLimit": 2,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "group": "atLimit",
+              "label": "At a limit",
+              "cause": "queueLimit",
+              "reason": "Queue task/t is full: 2 of 2 running.",
+              "actions": [
+                "changeLimit",
+                "seeRunning"
+              ],
+              "capacity": {
+                "scope": "queue",
+                "running": 2,
+                "limit": 2,
+                "queued": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a full key, by what it was allowed for a while",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": 5,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": {
+            "key": "acme",
+            "queued": 1,
+            "running": 1,
+            "limitOverride": 1
+          },
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "keyLimit",
+              "reason": "Key acme is full: 1 of 1 running."
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a queue with no limit is full at the environment's",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 10,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "envLimit",
+              "actions": [
+                "seeRunning"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a queue full across its keys",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 3,
+          "concurrencyLimit": 5,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": {
+            "running": 3,
+            "limit": 3
+          },
+          "concurrencyKey": {
+            "key": "acme",
+            "queued": 1,
+            "running": 1,
+            "limitOverride": null
+          },
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "totalLimit"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a limit it shares",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": [
+            {
+              "name": "api",
+              "paused": false,
+              "queued": 1,
+              "perKey": {
+                "key": null,
+                "running": 1,
+                "limit": 1
+              },
+              "total": null
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "namedLimit",
+              "reason": "Concurrency limit api is full: 1 of 1 running.",
+              "actions": [
+                "openLimits"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a limit full across its keys",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": [
+            {
+              "name": "api",
+              "paused": false,
+              "queued": 1,
+              "perKey": null,
+              "total": {
+                "running": 1,
+                "limit": 1
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "namedLimit",
+              "reason": "Concurrency limit api is full across every key: 1 of 1 running."
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a paused limit",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": [
+            {
+              "name": "api",
+              "paused": true,
+              "queued": 1,
+              "perKey": null,
+              "total": null
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "group": "paused",
+              "cause": "namedLimitPaused"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a full environment",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:59:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 20,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "envLimit"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "nothing holds it for long",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:50:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": []
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "quiet"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a queue that is often slow is given more time",
+      "input": {
+        "facts": {
+          "status": "PENDING",
+          "statusReason": null,
+          "environment": {
+            "type": "PRODUCTION",
+            "branchName": null,
+            "paused": false,
+            "connected": true,
+            "limit": 10
+          },
+          "queue": {
+            "friendlyId": "queue_1",
+            "paused": false
+          },
+          "queueName": "task/t",
+          "taskIdentifier": "t",
+          "createdAt": "2026-05-31T23:50:00.000Z",
+          "queuedAt": null,
+          "ttl": "1h",
+          "delayUntil": null,
+          "current": {
+            "version": "20260601.1"
+          },
+          "lockedVersion": null,
+          "externalDeploymentId": null,
+          "deployingVersion": null,
+          "previousVersion": null,
+          "versions": [],
+          "expiredAt": null
+        },
+        "waiting": {
+          "queued": 1,
+          "running": 0,
+          "concurrencyLimit": null,
+          "env": {
+            "running": 0,
+            "limit": 20,
+            "baseLimit": 10
+          },
+          "total": null,
+          "concurrencyKey": null,
+          "limits": []
+        },
+        "metrics": {
+          "byQueue": {
+            "task/t": {
+              "p50WaitMs": 1000,
+              "p95WaitMs": 600000
+            }
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "view": {
+            "notStarted": {
+              "cause": "queued"
+            },
+            "usualWait": {
+              "p50Ms": 1000,
+              "p95Ms": 600000
+            }
+          }
+        }
+      }
+    }
+  ]
+}

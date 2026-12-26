@@ -1,0 +1,464 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`a project gets another name, and goes 1`] = `
+{
+  "byKey": [
+    401,
+    {
+      "error": "Invalid or Missing PAT",
+    },
+  ],
+  "empty": [
+    400,
+    {
+      "error": "Invalid request body",
+    },
+  ],
+  "goneByKey": [
+    401,
+    {
+      "error": "Invalid or Missing PAT",
+    },
+  ],
+  "long": [
+    400,
+    {
+      "error": "Invalid request body",
+    },
+  ],
+  "none": [
+    400,
+    {
+      "error": "Invalid request body",
+    },
+  ],
+  "nothing": [
+    400,
+    {
+      "error": "Invalid request body",
+    },
+  ],
+  "unknown": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+  "unknownGone": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+}
+`;
+
+exports[`the root key of an environment is not changed through the API, for no one is shown it any more 1`] = `
+{
+  "branch": [
+    400,
+    {
+      "error": "Branch-scoped key rotation is not supported",
+    },
+  ],
+  "byKey": [
+    401,
+    {
+      "error": "Invalid or Missing Access Token",
+    },
+  ],
+  "dev": [
+    409,
+    {
+      "error": "The root API key is no longer visible",
+    },
+  ],
+  "noProject": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+  "noStage": [
+    400,
+    {
+      "error": "Invalid Params",
+    },
+  ],
+  "prod": [
+    409,
+    {
+      "error": "The root API key is no longer visible",
+    },
+  ],
+  "wrong": [
+    400,
+    {
+      "error": "Invalid Body",
+    },
+  ],
+}
+`;
+
+exports[`a version of the code, with its tasks and the files they are in: version 1`] = `
+{
+  "cliVersion": "4.9.10",
+  "contentHash": "hash",
+  "createdAt": "time",
+  "files": [
+    {
+      "contentHash": "hash",
+      "contents": 
+"export const a = "é";
+"
+,
+      "filePath": "src/mail.ts",
+      "id": "file",
+      "tasks": [
+        "email",
+        "report",
+      ],
+    },
+    {
+      "contentHash": "hash",
+      "contents": "// nothing",
+      "filePath": "src/other.ts",
+      "id": "file",
+      "tasks": [],
+    },
+  ],
+  "id": "id",
+  "sdkVersion": "4.9.10",
+  "tasks": [
+    {
+      "exportName": "email",
+      "filePath": "src/mail.ts",
+      "id": "email",
+      "queueConfig": {
+        "concurrencyLimit": 2,
+        "name": "mail",
+      },
+      "retryConfig": {
+        "maxAttempts": 3,
+      },
+      "source": "STANDARD",
+    },
+    {
+      "exportName": "report",
+      "filePath": "src/mail.ts",
+      "id": "report",
+      "queueConfig": null,
+      "retryConfig": {
+        "maxAttempts": 7,
+      },
+      "source": "SCHEDULED",
+    },
+  ],
+  "updatedAt": "time",
+  "version": "version",
+}
+`;
+
+exports[`a version of the code, with its tasks and the files they are in: refused 1`] = `
+{
+  "badKey": [
+    401,
+    {
+      "error": "Invalid or Missing API key",
+    },
+  ],
+  "current": [
+    404,
+    {
+      "error": "Background worker not found",
+    },
+  ],
+  "noProject": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+  "noStage": [
+    404,
+    {
+      "error": "Environment not found",
+    },
+  ],
+  "unknown": [
+    404,
+    {
+      "error": "Background worker not found",
+    },
+  ],
+}
+`;
+
+exports[`a deployment is finished without a stream, as older CLIs do, and a run tells the commit it came from: not built 1`] = `
+[
+  400,
+  {
+    "error": "Worker deployment does not have a worker",
+  },
+]
+`;
+
+exports[`a deployment is finished without a stream, as older CLIs do, and a run tells the commit it came from: wrong 1`] = `
+[
+  400,
+  {
+    "error": "Invalid body",
+  },
+]
+`;
+
+exports[`a deployment is finished without a stream, as older CLIs do, and a run tells the commit it came from: commit 1`] = `
+{
+  "dirty": true,
+  "git": {
+    "commitAuthorName": "Ann",
+    "commitMessage": "Add a task",
+    "commitRef": "main",
+    "pullRequestNumber": 7,
+    "remoteUrl": "https://github.com/acme/shop.git",
+    "source": "local",
+  },
+  "sha": "0123456789abcdef0123456789abcdef01234567",
+}
+`;
+
+exports[`a deployment is finished without a stream, as older CLIs do, and a run tells the commit it came from: no commit 1`] = `
+{
+  "byKey": [
+    401,
+    {
+      "error": "Invalid or Missing Access Token",
+    },
+  ],
+  "elsewhere": [
+    404,
+    {
+      "error": "That run has no deployed commit (it may be a dev run).",
+    },
+  ],
+  "noProject": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+  "noStage": [
+    400,
+    {
+      "error": "Invalid Params",
+    },
+  ],
+  "none": [
+    404,
+    {
+      "error": "That run has no deployed commit (it may be a dev run).",
+    },
+  ],
+  "unknown": [
+    404,
+    {
+      "error": "That run has no deployed commit (it may be a dev run).",
+    },
+  ],
+}
+`;
+
+exports[`a deployment is told the variables its build synced 1`] = `
+{
+  "large": 413,
+  "names": [
+    200,
+    {
+      "success": true,
+    },
+  ],
+  "none": [
+    200,
+    {
+      "success": true,
+    },
+  ],
+  "unknown": [
+    404,
+    {
+      "error": "Deployment not found",
+    },
+  ],
+  "value": [
+    400,
+    {
+      "error": "Invalid request body",
+    },
+  ],
+}
+`;
+
+exports[`a batch of one task, as the first SDKs send it: runs 1`] = `
+[
+  [
+    "one",
+    {
+      "n": 1,
+    },
+    [
+      "a",
+    ],
+  ],
+  [
+    "one",
+    "{"n":2}",
+    [],
+  ],
+]
+`;
+
+exports[`a batch of one task, as the first SDKs send it: refused 1`] = `
+{
+  "many": [
+    400,
+    {
+      "error": "Too many items. Maximum allowed batch size is 100.",
+    },
+  ],
+  "none": [
+    400,
+    {
+      "error": "No items to trigger",
+    },
+  ],
+}
+`;
+
+exports[`a token that acts as a person and ends by itself: as the person 1`] = `
+{
+  "alerts": 200,
+  "another": 401,
+  "environments": 200,
+  "invite": 403,
+  "jwt": 200,
+  "key": 401,
+  "members": 200,
+  "notThis": 401,
+  "organizations": 200,
+  "project": 200,
+  "projects": 200,
+  "rename": 403,
+  "runs": 401,
+  "session": 403,
+  "version": 200,
+  "whoami": 401,
+  "wideJwt": 200,
+}
+`;
+
+exports[`a token that acts as a person and ends by itself: only reading runs 1`] = `
+{
+  "alerts": 403,
+  "another": 401,
+  "environments": 403,
+  "invite": 403,
+  "jwt": 403,
+  "key": 401,
+  "members": 403,
+  "notThis": 401,
+  "organizations": 200,
+  "project": 200,
+  "projects": 200,
+  "rename": 403,
+  "runs": 401,
+  "session": 403,
+  "version": 403,
+  "whoami": 401,
+  "wideJwt": 403,
+}
+`;
+
+exports[`a token that acts as a person and ends by itself: what is missing 1`] = `
+{
+  "commit": [
+    403,
+    {
+      "error": "You don't have permission to access this environment's deployments.",
+    },
+  ],
+  "jwt": [
+    403,
+    {
+      "error": "You don't have permission to access this environment's API keys.",
+    },
+  ],
+  "rename": [
+    403,
+    {
+      "code": "unauthorized",
+      "error": "Unauthorized. Missing permission: manage:project",
+      "param": "access_token",
+      "type": "authorization",
+    },
+  ],
+  "version": [
+    403,
+    {
+      "error": "You don't have permission to access this environment's deployments.",
+    },
+  ],
+}
+`;
+
+exports[`a token that acts as a person and ends by itself: what it gives away 1`] = `
+[
+  [
+    "read:runs",
+  ],
+  [
+    "read:all",
+  ],
+  "an agent",
+]
+`;
+
+exports[`a token that acts as a person and ends by itself: refused 1`] = `
+{
+  "byKey": [
+    401,
+    {
+      "error": "Invalid or Missing PAT",
+    },
+  ],
+  "byToken": [
+    401,
+    {
+      "error": "Invalid or Missing PAT",
+    },
+  ],
+  "long": [
+    400,
+    {
+      "error": "Invalid request body",
+    },
+  ],
+  "noName": [
+    400,
+    {
+      "error": "Invalid request body",
+    },
+  ],
+  "spoiled": [
+    401,
+    {
+      "error": "Invalid user-actor token",
+    },
+  ],
+  "zero": [
+    400,
+    {
+      "error": "Invalid request body",
+    },
+  ],
+}
+`;

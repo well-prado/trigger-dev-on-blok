@@ -1,0 +1,128 @@
+{
+  "node": "query-dashboards/check-widgets@1",
+  "cases": [
+    {
+      "name": "what is not given is filled in",
+      "input": {
+        "widgets": [
+          {
+            "title": " Total ",
+            "query": "SELECT count() AS n FROM runs",
+            "display": {
+              "type": "bignumber",
+              "column": "n",
+              "aggregation": "sum",
+              "other": 1
+            },
+            "id": "a"
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "firstId": "a",
+          "widgets": "[{\"id\":\"a\",\"title\":\"Total\",\"query\":\"SELECT count() AS n FROM runs\",\"display\":{\"type\":\"bignumber\",\"column\":\"n\",\"aggregation\":\"sum\",\"abbreviate\":false}}]"
+        }
+      }
+    },
+    {
+      "name": "a title asks nothing",
+      "input": {
+        "widgets": [
+          {
+            "id": "t",
+            "title": "Top",
+            "display": {
+              "type": "title"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "firstId": "t"
+        }
+      }
+    },
+    {
+      "name": "none",
+      "input": {
+        "widgets": []
+      },
+      "expect": {
+        "output": {
+          "widgets": "[]",
+          "firstId": null
+        }
+      }
+    },
+    {
+      "name": "a table that is not there",
+      "input": {
+        "widgets": [
+          {
+            "title": "Total",
+            "query": "SELECT 1 FROM nowhere",
+            "display": {
+              "type": "bignumber",
+              "column": "n",
+              "aggregation": "sum"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "invalid_widget"
+      }
+    },
+    {
+      "name": "no question",
+      "input": {
+        "widgets": [
+          {
+            "title": "Total",
+            "query": "",
+            "display": {
+              "type": "bignumber",
+              "column": "n",
+              "aggregation": "sum"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "invalid_widget"
+      }
+    },
+    {
+      "name": "one id twice",
+      "input": {
+        "widgets": [
+          {
+            "title": "Total",
+            "query": "SELECT count() AS n FROM runs",
+            "display": {
+              "type": "bignumber",
+              "column": "n",
+              "aggregation": "sum"
+            },
+            "id": "a"
+          },
+          {
+            "title": "Total",
+            "query": "SELECT count() AS n FROM runs",
+            "display": {
+              "type": "bignumber",
+              "column": "n",
+              "aggregation": "sum"
+            },
+            "id": "a"
+          }
+        ]
+      },
+      "expect": {
+        "error": "invalid_widget"
+      }
+    }
+  ]
+}

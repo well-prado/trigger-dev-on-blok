@@ -1,0 +1,2 @@
+-- The name of the chat the page goes on with, when its run may still answer. Without one the token it is for opens nothing, and the page has none.
+SELECT COALESCE((SELECT c.chat_id FROM playground_conversations c JOIN runs r ON r.id = c.run_id AND r.finished_at IS NULL WHERE c.environment_id = :environmentId AND c.agent = :agent AND c.person_id = :userId AND c.id = CAST(:conversation AS text)), 'none') AS chat

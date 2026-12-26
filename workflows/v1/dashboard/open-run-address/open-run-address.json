@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-run-address",
+  "description": "Leads a short address of a run to its page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/runs/:runParam",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/short-address",
+        "params": {
+          "userId": "${auth.subject}",
+          "kind": "run",
+          "id": "${request.params.runParam}",
+          "project": "${request.params.projectParam}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${at.rows.0} == null",
+      "message": "Run not found"
+    }
+  ],
+  "result": {
+    "moved": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${at.rows.0.path}"
+  }
+}

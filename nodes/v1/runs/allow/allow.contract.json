@@ -1,0 +1,75 @@
+{
+  "id": "runs/allow@1",
+  "description": "Refuses a caller whose scopes do not open a run: by its id, its task, a tag of it or its batch. A run that is not there is left to the route.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "action",
+      "environmentId",
+      "runId"
+    ],
+    "properties": {
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "What the caller may do, like read:runs:run_1. Absent reads as none: BLOK leaves out an empty list."
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "read",
+          "write"
+        ]
+      },
+      "environmentId": {
+        "type": "string"
+      },
+      "runId": {
+        "type": "string"
+      },
+      "triggers": {
+        "type": "boolean",
+        "description": "The route also runs the task again."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "allowed"
+    ],
+    "properties": {
+      "allowed": {
+        "type": "boolean",
+        "const": true
+      }
+    }
+  },
+  "errors": [
+    "missing_permission",
+    "cannot_trigger"
+  ],
+  "errorMeanings": {
+    "missing_permission": "The scopes do not open the run; the message says which ones would.",
+    "cannot_trigger": "They open it but do not let the caller run its task."
+  },
+  "effects": [
+    "db.read"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "tokens/allow@1",
+      "db/query@1"
+    ],
+    "why": "What opens a run is in its row (task, tags, batch), and the refusal names the scopes that are missing. A secret key, the usual caller, costs no query."
+  }
+}

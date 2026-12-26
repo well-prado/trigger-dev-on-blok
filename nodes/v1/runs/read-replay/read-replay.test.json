@@ -1,0 +1,306 @@
+{
+  "node": "runs/read-replay@1",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "old"
+    ],
+    "properties": {
+      "old": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "payload",
+          "payloadType",
+          "tags",
+          "isTest"
+        ],
+        "properties": {
+          "payload": {
+            "const": "1"
+          },
+          "payloadType": {
+            "const": "application/json"
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string"
+            }
+          },
+          "isTest": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "nothing changed",
+      "input": {
+        "old": {
+          "payload": "{\"n\":1}",
+          "payloadType": "application/json",
+          "metadata": null,
+          "metadataType": "application/json",
+          "tags": [
+            "a"
+          ],
+          "queue": "q",
+          "concurrencyKey": null,
+          "machine": null,
+          "region": null,
+          "limits": null,
+          "isTest": false
+        },
+        "changes": null
+      },
+      "expect": {
+        "output": {
+          "payload": {
+            "n": 1
+          },
+          "options": {
+            "tags": [
+              "a"
+            ],
+            "queue": {
+              "name": "q"
+            },
+            "test": false
+          }
+        }
+      }
+    },
+    {
+      "name": "each change wins",
+      "input": {
+        "old": {
+          "payload": "{\"n\":1}",
+          "payloadType": "application/json",
+          "metadata": "{}",
+          "metadataType": "application/json",
+          "tags": [
+            "a"
+          ],
+          "queue": "q",
+          "concurrencyKey": null,
+          "machine": "small-1x",
+          "region": null,
+          "limits": null,
+          "isTest": false
+        },
+        "changes": {
+          "payload": null,
+          "tags": [],
+          "queue": "other",
+          "machine": "micro",
+          "version": "1",
+          "metadata": {
+            "m": 1
+          },
+          "ttl": "5m"
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": null,
+          "options": {
+            "tags": [],
+            "queue": {
+              "name": "other"
+            },
+            "machine": "micro",
+            "lockToVersion": "1",
+            "metadata": {
+              "m": 1
+            },
+            "ttl": "5m"
+          }
+        }
+      }
+    },
+    {
+      "name": "a payload in superjson",
+      "input": {
+        "old": {
+          "payload": "{\"n\":1}",
+          "payloadType": "application/json",
+          "metadata": null,
+          "metadataType": "application/json",
+          "tags": [
+            "a"
+          ],
+          "queue": "q",
+          "concurrencyKey": null,
+          "machine": null,
+          "region": null,
+          "limits": null,
+          "isTest": false
+        },
+        "changes": {
+          "payload": "{\"json\":1}",
+          "payloadType": "application/super+json"
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": "{\"json\":1}",
+          "options": {
+            "payloadType": "application/super+json"
+          }
+        }
+      }
+    },
+    {
+      "name": "a payload in superjson that is not text",
+      "input": {
+        "old": {
+          "payload": "{\"n\":1}",
+          "payloadType": "application/json",
+          "metadata": null,
+          "metadataType": "application/json",
+          "tags": [
+            "a"
+          ],
+          "queue": "q",
+          "concurrencyKey": null,
+          "machine": null,
+          "region": null,
+          "limits": null,
+          "isTest": false
+        },
+        "changes": {
+          "payload": 1,
+          "payloadType": "application/super+json"
+        }
+      },
+      "expect": {
+        "error": "invalid_payload"
+      }
+    },
+    {
+      "name": "a window as it was",
+      "input": {
+        "old": {
+          "payload": "{\"items\":[{\"data\":\"1\",\"dataType\":\"application/json\"}]}",
+          "payloadType": "application/x-trigger-buffer+json",
+          "metadata": null,
+          "metadataType": "application/json",
+          "tags": [
+            "a"
+          ],
+          "queue": "q",
+          "concurrencyKey": null,
+          "machine": null,
+          "region": null,
+          "limits": null,
+          "isTest": false
+        },
+        "changes": {}
+      },
+      "expect": {
+        "output": {
+          "payload": "{\"items\":[{\"data\":\"1\",\"dataType\":\"application/json\"}]}",
+          "options": {
+            "payloadType": "application/x-trigger-buffer+json",
+            "ttl": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "other items for a window",
+      "input": {
+        "old": {
+          "payload": "{\"items\":[{\"data\":\"1\",\"dataType\":\"application/json\"}]}",
+          "payloadType": "application/x-trigger-buffer+json",
+          "metadata": null,
+          "metadataType": "application/json",
+          "tags": [
+            "a"
+          ],
+          "queue": "q",
+          "concurrencyKey": null,
+          "machine": null,
+          "region": null,
+          "limits": null,
+          "isTest": false
+        },
+        "changes": {
+          "payload": [
+            {
+              "n": 2
+            },
+            null
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": "{\"items\":[{\"data\":\"{\\\"n\\\":2}\",\"dataType\":\"application/json\"},{\"data\":\"null\",\"dataType\":\"application/json\"}]}"
+        }
+      }
+    },
+    {
+      "name": "items in superjson keep their types",
+      "input": {
+        "old": {
+          "payload": "{\"items\":[{\"data\":\"1\",\"dataType\":\"application/json\"}]}",
+          "payloadType": "application/x-trigger-buffer+json",
+          "metadata": null,
+          "metadataType": "application/json",
+          "tags": [
+            "a"
+          ],
+          "queue": "q",
+          "concurrencyKey": null,
+          "machine": null,
+          "region": null,
+          "limits": null,
+          "isTest": false
+        },
+        "changes": {
+          "payload": "{\"json\":[\"2026\",{\"at\":\"2026\"},3],\"meta\":{\"values\":{\"0\":[\"Date\"],\"1.at\":[\"Date\"]}}}",
+          "payloadType": "application/super+json"
+        }
+      },
+      "expect": {
+        "output": {
+          "payload": "{\"items\":[{\"data\":\"{\\\"json\\\":\\\"2026\\\",\\\"meta\\\":{\\\"values\\\":[\\\"Date\\\"]}}\",\"dataType\":\"application/super+json\"},{\"data\":\"{\\\"json\\\":{\\\"at\\\":\\\"2026\\\"},\\\"meta\\\":{\\\"values\\\":{\\\"at\\\":[\\\"Date\\\"]}}}\",\"dataType\":\"application/super+json\"},{\"data\":\"{\\\"json\\\":3}\",\"dataType\":\"application/super+json\"}]}"
+        }
+      }
+    },
+    {
+      "name": "a window with no list",
+      "input": {
+        "old": {
+          "payload": "{\"items\":[{\"data\":\"1\",\"dataType\":\"application/json\"}]}",
+          "payloadType": "application/x-trigger-buffer+json",
+          "metadata": null,
+          "metadataType": "application/json",
+          "tags": [
+            "a"
+          ],
+          "queue": "q",
+          "concurrencyKey": null,
+          "machine": null,
+          "region": null,
+          "limits": null,
+          "isTest": false
+        },
+        "changes": {
+          "payload": {
+            "n": 1
+          }
+        }
+      },
+      "expect": {
+        "error": "not_a_list"
+      }
+    }
+  ]
+}

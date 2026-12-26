@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-team",
+  "description": "Gives a member another role, takes one out of the team, or lets the caller leave it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/settings/team",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422
+      },
+      "body": {
+        "type": "object"
+      }
+    }
+  },
+  "steps": [
+    {
+      "if": "${request.body._formType} == \"set-role\"",
+      "name": "changed",
+      "node": "workflows/dashboard/set-role@1",
+      "inputs": {
+        "organizationId": "${access.rows.0.id}",
+        "userId": "${auth.subject}",
+        "memberUserId": "${request.body.userId}",
+        "role": "${request.body.roleId}"
+      }
+    },
+    {
+      "if": "${request.body._formType} != \"set-role\"",
+      "name": "left",
+      "node": "workflows/dashboard/remove-member@1",
+      "inputs": {
+        "organizationId": "${access.rows.0.id}",
+        "userId": "${auth.subject}",
+        "memberId": "${request.body.memberId}"
+      }
+    }
+  ],
+  "result": {
+    "ok": "${changed.ok}",
+    "error": "${changed.error}",
+    "toast": "${left.toast}",
+    "redirectTo": "${left.redirectTo}"
+  }
+}

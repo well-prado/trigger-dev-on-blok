@@ -1,0 +1,150 @@
+{
+  "id": "schedules/show@1",
+  "description": "Shows stored schedules as the API does, with the next time of each.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "schedules"
+    ],
+    "properties": {
+      "schedules": {
+        "type": "string",
+        "description": "JSON: a list of schedule_facts."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "schedules"
+    ],
+    "properties": {
+      "schedules": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "type",
+            "task",
+            "active",
+            "generator",
+            "timezone",
+            "environments",
+            "nextRun",
+            "nextRunEffectiveAt"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            },
+            "active": {
+              "type": "boolean"
+            },
+            "generator": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "expression",
+                "description"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "expression": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            },
+            "timezone": {
+              "type": "string"
+            },
+            "window": {
+              "type": "string"
+            },
+            "externalId": {
+              "type": "string"
+            },
+            "deduplicationKey": {
+              "type": "string"
+            },
+            "environments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "type"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "userName": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "nextRun": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "nextRunEffectiveAt": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "uses": {
+    "modules": [
+      "schedules/times@1"
+    ],
+    "packages": {
+      "cron-parser": "4.9.0",
+      "cronstrue": "2.21.0"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "time/add@1"
+    ],
+    "why": "The next time comes from the cron in its timezone, moved within the window as the official server moves it."
+  },
+  "properties": [
+    {
+      "name": "a paused schedule has no next time",
+      "holds": "all(output.schedules, it.active || it.nextRun == null)"
+    }
+  ]
+}

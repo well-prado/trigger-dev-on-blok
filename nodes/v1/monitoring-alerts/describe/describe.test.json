@@ -1,0 +1,16 @@
+{
+  "node": "monitoring-alerts/describe@1",
+  "cases": [
+    {
+      "name": "an area nobody knows has nothing",
+      "input": {
+        "area": "none"
+      },
+      "expect": {
+        "output": {
+          "body": "{\"capabilities\":[]}"
+        }
+      }
+    }
+  ]
+}

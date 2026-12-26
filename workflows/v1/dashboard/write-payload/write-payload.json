@@ -1,0 +1,299 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/write-payload",
+  "description": "Writes a payload to test a task with, from what a person says and the schema or the code of the task, and once more when it is no JSON.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/test/ai-generate-payload",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "rateLimit": {
+        "limit": 30,
+        "per": "10m"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "prompt",
+          "taskIdentifier"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "taskIdentifier": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "payloadSchema": {
+            "type": "string",
+            "maxLength": 50000
+          },
+          "currentPayload": {
+            "type": "string",
+            "maxLength": 50000
+          },
+          "isAgent": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "payloadKind": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "agent",
+              "webhook"
+            ]
+          },
+          "providerSource": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "errors": {
+        "no_model": 400,
+        "model_failed": 502,
+        "forbidden": 404,
+        "conflict": 502,
+        "invalid_input": 502,
+        "not_found": 502,
+        "quota_exceeded": 502,
+        "rate_limited": 429,
+        "timeout": 504,
+        "unauthorized": 502,
+        "upstream_unavailable": 502,
+        "unclear": 422,
+        "invalid_json": 422,
+        "too_large": 422,
+        "invalid_source": 422
+      },
+      "errorBody": {
+        "body": {
+          "type": "result",
+          "success": false,
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400
+          },
+          "rate_limited": {
+            "status": 429
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "kept",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/task-source",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "task": "${request.body.taskIdentifier}"
+        }
+      }
+    },
+    {
+      "name": "opened",
+      "node": "workers/open-files@1",
+      "inputs": {
+        "worker": "${kept.rows.0.files}"
+      }
+    },
+    {
+      "name": "brief",
+      "node": "dashboard/brief-payload@1",
+      "inputs": {
+        "task": "${request.body.taskIdentifier}",
+        "kind": "${request.body.payloadKind}",
+        "agent": "${request.body.isAgent}",
+        "provider": "${request.body.providerSource}",
+        "schema": "${request.body.payloadSchema}",
+        "current": "${request.body.currentPayload}",
+        "worker": "${opened.worker}"
+      }
+    },
+    {
+      "name": "system",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "prompts/write-payload.txt",
+        "data": "${brief.data}"
+      }
+    },
+    {
+      "name": "said",
+      "node": "workflows/dashboard/ask-model@1",
+      "inputs": {
+        "system": "${system.text}",
+        "messages": [
+          {
+            "role": "user",
+            "content": "${request.body.prompt}"
+          }
+        ],
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "payload",
+            "error"
+          ],
+          "properties": {
+            "payload": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "fail": "unclear",
+      "if": "${said.json.payload} == null && ${said.json.error} != null",
+      "message": "${said.json.error}"
+    },
+    {
+      "fail": "unclear",
+      "if": "${said.json.payload} == null",
+      "message": "Could not generate a valid JSON payload"
+    },
+    {
+      "name": "first",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${said.json.payload}"
+      },
+      "catch": {
+        "as": "unread",
+        "codes": [
+          "invalid_json"
+        ]
+      }
+    },
+    {
+      "conditions": [
+        {
+          "if": "${unread} == null",
+          "steps": [
+            {
+              "name": "pretty",
+              "node": "json/stringify@1",
+              "inputs": {
+                "value": "${first.value}",
+                "pretty": true
+              }
+            }
+          ]
+        },
+        {
+          "else": [
+            {
+              "name": "again",
+              "node": "workflows/dashboard/ask-model@1",
+              "inputs": {
+                "system": "${system.text}",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "${request.body.prompt}"
+                  },
+                  "${said.message}",
+                  {
+                    "role": "user",
+                    "content": "That payload is no valid JSON: ${unread.message}\nWrite all of it again, one field a line, two spaces for each level, and close each brace and bracket once."
+                  }
+                ],
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "payload",
+                    "error"
+                  ],
+                  "properties": {
+                    "payload": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "error": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "second",
+              "node": "json/parse@1",
+              "inputs": {
+                "text": "${again.json.payload}"
+              },
+              "onError": [
+                {
+                  "fail": "unclear",
+                  "message": "Could not generate a valid JSON payload"
+                }
+              ]
+            },
+            {
+              "name": "pretty",
+              "node": "json/stringify@1",
+              "inputs": {
+                "value": "${second.value}",
+                "pretty": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "event",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "type": "result",
+          "success": true,
+          "payload": "${pretty.text}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "text/event-stream",
+        "cache-control": "no-cache"
+      },
+      "rawText": "data: ${event.text}\n\n"
+    }
+  }
+}

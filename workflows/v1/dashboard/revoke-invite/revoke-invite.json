@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/revoke-invite",
+  "description": "Takes an invite back.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/invite-revoke",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "inviteId"
+        ],
+        "properties": {
+          "inviteId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/revoke-invite",
+        "params": {
+          "userId": "${auth.subject}",
+          "inviteId": "${request.body.inviteId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0} == null",
+      "message": "Couldn't revoke the invite. Please try again."
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "Invite revoked for ${done.rows.0.email}",
+      "type": "success"
+    },
+    "redirectTo": "${done.rows.0.goesTo}"
+  }
+}

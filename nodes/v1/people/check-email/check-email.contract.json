@@ -1,0 +1,29 @@
+{
+  "id": "people/check-email@1",
+  "description": "Whether the settings of the server let an address sign in, and make its new account an admin.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "email": { "type": ["string", "null"] },
+      "allowed": { "type": ["string", "null"], "description": "WHITELISTED_EMAILS: a regular expression for the whole address; without it anybody may." },
+      "admins": { "type": ["string", "null"], "description": "ADMIN_EMAILS, written the same way; without it nobody is." }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["allowed", "admin"],
+    "properties": {
+      "allowed": { "type": "boolean" },
+      "admin": { "type": "boolean" }
+    }
+  },
+  "errors": ["invalid_pattern"],
+  "effects": [],
+  "reuse": {
+    "checked": ["validate/email@1", "validate/schema@1", "data/filter@1"],
+    "why": "The original's patterns are JavaScript regular expressions with its own `@domain` shorthand, which neither a JSON schema nor Postgres reads the same way."
+  }
+}

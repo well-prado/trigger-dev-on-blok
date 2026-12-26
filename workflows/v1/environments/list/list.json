@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "environments/list",
+  "description": "Lists the environments of a project that a person can see.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/environments",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "environments-list"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "envs",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/list",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${envs.rows.0} == null",
+      "message": "Project not found"
+    }
+  ],
+  "result": "${envs.rows}"
+}

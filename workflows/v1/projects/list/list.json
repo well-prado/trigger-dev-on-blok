@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects/list",
+  "description": "Lists the projects a person can open, of every organization.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "person"
+      },
+      "errors": {}
+    }
+  },
+  "steps": [
+    {
+      "name": "mine",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/list",
+        "params": {
+          "userId": "${auth.subject}",
+          "organization": null
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "../../../../schemas/project.json"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "result": "${mine.rows}"
+}

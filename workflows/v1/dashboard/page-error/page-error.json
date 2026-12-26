@@ -1,0 +1,104 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-error",
+  "description": "Shows an error: how often it happened, the runs that failed that way, and whether somebody took care of it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/errors/:fingerprint",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_json": 500,
+        "decrypt_failed": 500,
+        "key_invalid": 500,
+        "key_missing": 500,
+        "key_unknown": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/error",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "fingerprint": "${request.params.fingerprint}",
+          "asked": "${request.query}",
+          "organization": "${request.params.organizationSlug}",
+          "project": "${request.params.projectParam}",
+          "environment": "${request.params.envParam}",
+          "store": "${env.ANALYTICS_STORE}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${shown.rows.0} == null",
+      "message": "Error not found"
+    },
+    {
+      "name": "slack",
+      "node": "workflows/slack/list-channels@1",
+      "inputs": {
+        "organizationId": "${access.rows.0.organizationId}"
+      }
+    },
+    {
+      "name": "told",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/error-alerts",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "listed": "${slack}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/errors/${request.params.fingerprint}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "errorsFingerprint": "${shown.rows.0.page}",
+    "errors": "${told.rows.0.shown}"
+  },
+  "response": {
+    "page": "Errors/Show",
+    "redirect": "${first.rows.0.path}"
+  }
+}

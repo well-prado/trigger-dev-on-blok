@@ -1,0 +1,139 @@
+{
+  "id": "webhook-samples/read@1",
+  "description": "Lists the providers and events there are samples of, or gives the sample of one event.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "provider": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "eventType": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "kind"
+    ],
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "manifest",
+          "body"
+        ]
+      },
+      "providers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "label",
+            "eventCount"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "categoryLabel": {
+              "type": "string"
+            },
+            "docsUrl": {
+              "type": "string"
+            },
+            "preset": {
+              "type": "string"
+            },
+            "eventCount": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "samples": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "providerLabel",
+            "eventType",
+            "name"
+          ],
+          "properties": {
+            "provider": {
+              "type": "string"
+            },
+            "providerLabel": {
+              "type": "string"
+            },
+            "presetId": {
+              "type": "string"
+            },
+            "eventType": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "body": {
+        "type": "string",
+        "description": "JSON, as a person reads it."
+      },
+      "extraHeaders": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "errors": [
+    "not_found"
+  ],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "webhook-samples/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "db/query@1",
+      "data/omit@1"
+    ],
+    "why": "The samples are a file that comes with the server, as in the original."
+  },
+  "properties": [
+    {
+      "name": "the list tells of many",
+      "holds": "output.kind == 'manifest' => len(output.providers) > 60 && len(output.samples) > 600"
+    }
+  ]
+}

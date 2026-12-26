@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/set-role",
+  "description": "Gives a member of a team another role; answers why when it may not be.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-role",
+        "params": {
+          "organizationId": "${request.body.organizationId}",
+          "userId": "${request.body.userId}",
+          "memberUserId": "${request.body.memberUserId}",
+          "role": "${request.body.role}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "ok": "${done.rows.0.ok}",
+    "error": "${done.rows.0.problem}"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "oauth/revoke",
+  "description": "Ends the access of an agent, by any of its tokens.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/oauth/revoke",
+      "rateLimit": {
+        "limit": 30,
+        "per": "1m",
+        "by": "ip",
+        "shared": true
+      },
+      "maxBodyBytes": 65536,
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "token_type_hint": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.MCP_SERVER_ENABLED} != 'true' && ${env.MCP_SERVER_ENABLED} != '1'",
+      "message": "Not found"
+    },
+    {
+      "name": "found",
+      "node": "oauth/find-grant@1",
+      "inputs": {
+        "token": "${request.body.token}"
+      }
+    },
+    {
+      "name": "ended",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "oauth/end",
+        "params": {
+          "tokenId": "${found.tokenId}",
+          "clientId": "${request.body.client_id}"
+        }
+      },
+      "if": "${found.tokenId} != null"
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200
+    }
+  }
+}

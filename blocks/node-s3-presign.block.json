@@ -1,0 +1,13 @@
+{
+  "name": "s3/presign@1",
+  "slug": "node-s3-presign",
+  "version": "0.3.0",
+  "adapter": "node",
+  "files": {
+    "nodes/v1/s3/lib/client.ts": "sha256:83f9c401044aee590b3e34210ee0c907aef5a6c3f9d662195438644743e2ed46",
+    "nodes/v1/s3/lib/module.json": "sha256:9d0a76a7a8f5ac5fa224c83d3c410bd91fa5ff9a6615b6cca5d28cdd22b9e83d",
+    "nodes/v1/s3/presign/presign.contract.json": "sha256:71b024aa0eb3eec989ecaeb41d2311fcbf6632bf6d3125dfe0c98dbd3c83db4c",
+    "nodes/v1/s3/presign/presign.test.json": "sha256:e4892c07941d7eb3dcfe6789db1cda895fe2b4c7eaad3d5131d20556ed380d90",
+    "nodes/v1/s3/presign/presign.ts": "sha256:a7cd8cba7c6ccf28af705c0ae0cdf6920fb9f61004d835bdd318cba42038bafd"
+  }
+}

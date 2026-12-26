@@ -1,0 +1,93 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/abort-bulk-action",
+  "description": "Stops an action over many runs, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "abort_bulk_action",
+      "title": "Abort Bulk Action",
+      "description": "Stop a bulk action that is still in progress. Runs it already cancelled or replayed are not changed back. The ID starts with bulk_",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.bulkActionId}",
+        "prefix": "bulk_"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/bulk-action-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "abort_bulk_action",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "bulkActionId": "${request.body.bulkActionId}"
+        },
+        "note": "${plan.rows.0.note}",
+        "now": "${plan.rows.0.count}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "bulk-actions/abort",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.was} != 'PENDING'",
+      "message": "It ended meanwhile; nothing changed."
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "aborted": true
+  }
+}

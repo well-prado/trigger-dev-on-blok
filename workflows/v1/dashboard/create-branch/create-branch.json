@@ -1,0 +1,111 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/create-branch",
+  "description": "Makes a branch of the preview or development environment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/branches/create",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-project-asked"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "too_large": 413,
+        "random_unavailable": 503
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "projectId",
+          "env",
+          "branchName"
+        ],
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "env": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "development"
+            ]
+          },
+          "branchName": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_preview_",
+          "tr_dev_"
+        ],
+        "length": 24
+      }
+    },
+    {
+      "name": "kind",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/branch-kind",
+        "params": {
+          "environment": "${request.body.env}",
+          "development": "${made.tokens.1}",
+          "preview": "${made.tokens.0}"
+        }
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "inputs": {
+        "plaintext": "${kind.rows.0.made.token}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/create-branch",
+        "params": {
+          "projectId": "${request.body.projectId}",
+          "userId": "${auth.subject}",
+          "type": "${kind.rows.0.type}",
+          "name": "${request.body.branchName}",
+          "hash": "${kind.rows.0.made.hash}",
+          "sealed": "${sealed.ciphertext}"
+        }
+      }
+    },
+    {
+      "name": "answer",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/branch-answer",
+        "params": {
+          "problem": "${done.rows.0.problem}",
+          "existed": "${done.rows.0.existed}",
+          "name": "${done.rows.0.name}",
+          "path": "${done.rows.0.path}"
+        }
+      }
+    }
+  ],
+  "result": "${answer.rows.0.answer}"
+}

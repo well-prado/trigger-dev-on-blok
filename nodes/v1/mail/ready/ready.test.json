@@ -1,0 +1,7 @@
+{
+  "node": "mail/ready@1",
+  "cases": [
+    { "name": "with a mail server", "input": {}, "connections": { "mail": { "host": "mail.example.com", "from": "a@example.com" } }, "expect": { "output": { "ready": true } } },
+    { "name": "without one, outside `serve`, letters go to a folder", "input": {}, "expect": { "output": { "ready": true } } }
+  ]
+}

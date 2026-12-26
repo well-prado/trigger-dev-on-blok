@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-tasks",
+  "description": "Lists the tasks of an environment for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_tasks",
+      "title": "List Tasks",
+      "description": "List the tasks in an environment's current version: each task's ID, kind, file, export name and description. 50 per page.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-tasks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "page": "${request.body.page}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/tasks",
+        "params": {
+          "environmentId": "${access.id}",
+          "task": null,
+          "page": "${asked.page}",
+          "agents": false
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "No tasks: the environment has no current version yet. Deploy, or run the dev command for the dev environment."
+    }
+  ],
+  "result": {
+    "version": "${found.rows.0.version}",
+    "tasks": "${found.rows.0.tasks}",
+    "pagination": {
+      "currentPage": "${asked.page}",
+      "totalPages": "${found.rows.0.pages}"
+    }
+  }
+}

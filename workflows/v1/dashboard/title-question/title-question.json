@@ -1,0 +1,138 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/title-question",
+  "description": "Gives a question of the query page a short name, and keeps it in its history.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/query/ai-title",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "rateLimit": {
+        "limit": 30,
+        "per": "10m"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "queryId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "errors": {
+        "no_model": 400,
+        "model_failed": 502,
+        "forbidden": 404,
+        "conflict": 502,
+        "invalid_input": 502,
+        "not_found": 404,
+        "quota_exceeded": 502,
+        "rate_limited": 429,
+        "timeout": 504,
+        "unauthorized": 502,
+        "upstream_unavailable": 502
+      },
+      "errorBody": {
+        "body": {
+          "success": false,
+          "error": "${message}",
+          "title": null
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400
+          },
+          "rate_limited": {
+            "status": 429
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/question-to-name",
+        "params": {
+          "id": "${request.body.queryId}",
+          "query": "${request.body.query}",
+          "organizationId": "${access.rows.0.organizationId}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${asked.rows.0.query} == null",
+      "message": "Query not found"
+    },
+    {
+      "name": "brief",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "prompts/name-question.txt",
+        "data": {}
+      }
+    },
+    {
+      "name": "said",
+      "node": "workflows/dashboard/ask-model@1",
+      "inputs": {
+        "system": "${brief.text}",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Generate a concise title for this SQL query:\n\n${asked.rows.0.query}"
+          }
+        ],
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "named",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/name-question",
+        "params": {
+          "id": "${request.body.queryId}",
+          "title": "${said.json.title}",
+          "organizationId": "${access.rows.0.organizationId}",
+          "userId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "success": true,
+    "title": "${named.rows.0.title}",
+    "error": null
+  }
+}

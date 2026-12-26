@@ -1,0 +1,199 @@
+{
+  "node": "dashboard/show-test@1",
+  "cases": [
+    {
+      "name": "the shape of a payload comes from the last runs",
+      "input": {
+        "found": {
+          "triggerSource": "STANDARD",
+          "task": {
+            "taskIdentifier": "t"
+          },
+          "runs": [
+            {
+              "id": "run_1",
+              "payload": "{\"a\":1,\"when\":\"2026-01-01\"}",
+              "payloadType": "application/json",
+              "seedMetadata": null,
+              "seedMetadataType": null
+            },
+            {
+              "id": "run_1",
+              "payload": "{\"a\":2.5}",
+              "payloadType": "application/json",
+              "seedMetadata": null,
+              "seedMetadataType": null
+            }
+          ],
+          "taskRunTemplates": []
+        },
+        "timezones": [
+          "UTC"
+        ],
+        "payload": "eyJhIjoxfQ"
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "foundTask": true,
+            "prefillPayload": "{\n  \"a\": 1\n}",
+            "task": {
+              "inferredPayloadSchema": {
+                "type": "object",
+                "required": [
+                  "a"
+                ],
+                "properties": {
+                  "a": {
+                    "type": "number"
+                  },
+                  "when": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a scheduled task offers the zones",
+      "input": {
+        "found": {
+          "triggerSource": "SCHEDULED",
+          "task": {
+            "taskIdentifier": "t"
+          },
+          "runs": [
+            {
+              "id": "run_1",
+              "payload": "{\"json\":{\"scheduleId\":\"s\",\"timestamp\":\"2026-01-01T00:00:00Z\"}}",
+              "payloadType": "application/super+json",
+              "seedMetadata": null,
+              "seedMetadataType": null
+            },
+            {
+              "id": "run_1",
+              "payload": "{}",
+              "payloadType": "application/json",
+              "seedMetadata": null,
+              "seedMetadataType": null
+            }
+          ],
+          "taskRunTemplates": []
+        },
+        "timezones": [
+          "UTC"
+        ]
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "possibleTimezones": [
+              "UTC"
+            ],
+            "runs": [
+              {
+                "payload": {
+                  "scheduleId": "s",
+                  "timezone": "UTC"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a payload of the address that is none",
+      "input": {
+        "found": {
+          "triggerSource": "STANDARD",
+          "task": {
+            "taskIdentifier": "t"
+          },
+          "runs": [
+            {
+              "id": "run_1",
+              "payload": "{\"a\":1,\"when\":\"2026-01-01\"}",
+              "payloadType": "application/json",
+              "seedMetadata": null,
+              "seedMetadataType": null
+            },
+            {
+              "id": "run_1",
+              "payload": "{\"a\":2.5}",
+              "payloadType": "application/json",
+              "seedMetadata": null,
+              "seedMetadataType": null
+            }
+          ],
+          "taskRunTemplates": []
+        },
+        "timezones": [],
+        "payload": "%%"
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "prefillPayload": null
+          }
+        }
+      }
+    },
+    {
+      "name": "no such task",
+      "input": {
+        "found": null,
+        "timezones": []
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "foundTask": false
+          }
+        }
+      }
+    },
+    {
+      "name": "a buffered task has no runs to copy",
+      "input": {
+        "found": {
+          "triggerSource": "BUFFERED",
+          "task": {
+            "taskIdentifier": "t"
+          },
+          "buffer": {
+            "maxItems": 3,
+            "maxDelay": "2s"
+          },
+          "regions": [],
+          "runs": [],
+          "taskRunTemplates": [],
+          "queue": null
+        },
+        "timezones": [],
+        "payload": null
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "foundTask": true,
+            "triggerSource": "BUFFERED",
+            "task": {
+              "taskIdentifier": "t"
+            },
+            "buffer": {
+              "maxItems": 3,
+              "maxDelay": "2s"
+            },
+            "regions": [],
+            "prefillPayload": null
+          }
+        }
+      }
+    }
+  ]
+}

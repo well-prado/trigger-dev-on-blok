@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "alert-channels/save",
+  "description": "Makes a channel in a project, or changes the one with the caller's own key (called with {projectId, name, channel, channelData, alertTypes, environmentTypes, deduplicationKey}).",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "read",
+      "node": "alerts/read-channel@1",
+      "inputs": {
+        "channel": "${request.body.channel}",
+        "channelData": "${request.body.channelData}"
+      }
+    },
+    {
+      "fail": "unsafe_url",
+      "if": "${read.wrong} != null",
+      "message": "${read.wrong}"
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "inputs": {
+        "plaintext": "${read.secret}",
+        "aad": "alert-channel"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "marked",
+      "node": "crypto/hmac@1",
+      "inputs": {
+        "value": "${read.secret}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "key": "${request.body.deduplicationKey}",
+          "name": "${request.body.name}",
+          "kind": "${request.body.channel}",
+          "address": "${read.address}",
+          "alertTypes": "${request.body.alertTypes}",
+          "environmentTypes": "${request.body.environmentTypes}",
+          "sealedSecret": "${sealed.ciphertext}",
+          "secretMark": "${marked.signature}",
+          "ownSecret": "${read.ownSecret}",
+          "channelName": "${request.body.channelData.channelName}",
+          "integrationId": "${request.body.channelData.integrationId}"
+        }
+      }
+    },
+    {
+      "name": "saved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "alert-channels/save",
+        "params": {
+          "projectId": "${request.body.projectId}",
+          "said": "${said.text}"
+        }
+      }
+    },
+    {
+      "fail": "unknown_integration",
+      "if": "${saved.rows.0} == null",
+      "message": "Slack integration not found"
+    }
+  ],
+  "result": {
+    "id": "${saved.rows.0.id}",
+    "name": "${request.body.name}",
+    "sealedSecret": "${saved.rows.0.sealedSecret}"
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "node": "dashboard/show-schedules@1",
+  "now": "2026-06-01T00:00:00Z",
+  "cases": [
+    {
+      "name": "when each ran and runs next",
+      "input": {
+        "page": {
+          "x": 1
+        },
+        "list": {
+          "total": 2,
+          "schedules": [
+            {
+              "id": "sched_1",
+              "cron": "0 9 * * *",
+              "timezone": "UTC",
+              "deduplicationKey": "k",
+              "windowSeconds": null,
+              "windowPercent": null,
+              "environmentId": "dev",
+              "changedAt": 0,
+              "active": true
+            },
+            {
+              "id": "sched_2",
+              "cron": "0 9 * * *",
+              "timezone": "UTC",
+              "deduplicationKey": "k",
+              "windowSeconds": null,
+              "windowPercent": null,
+              "environmentId": "dev",
+              "changedAt": 0,
+              "active": false
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "x": 1,
+            "scheduleList": {
+              "total": 2,
+              "schedules": [
+                {
+                  "nextRun": "2026-06-01T09:00:00.000Z"
+                },
+                {
+                  "id": "sched_2"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "changed after its last time, it has not run yet",
+      "input": {
+        "page": {},
+        "list": {
+          "schedules": [
+            {
+              "id": "sched_1",
+              "cron": "0 9 * * *",
+              "timezone": "UTC",
+              "deduplicationKey": "k",
+              "windowSeconds": null,
+              "windowPercent": null,
+              "environmentId": "dev",
+              "changedAt": 1780272000000,
+              "active": true
+            }
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "scheduleList": {
+              "schedules": [
+                {
+                  "cron": "0 9 * * *"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

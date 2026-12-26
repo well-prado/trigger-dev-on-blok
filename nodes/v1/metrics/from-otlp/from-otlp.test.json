@@ -1,0 +1,242 @@
+{
+  "node": "metrics/from-otlp@1",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "points"
+    ],
+    "properties": {
+      "points": {
+        "type": "array",
+        "maxItems": 4,
+        "items": {
+          "enum": [
+            {
+              "name": "cpu",
+              "kind": "gauge",
+              "value": 0.5,
+              "distribution": null,
+              "timeUnixNano": "1766300007123456789",
+              "attributes": {
+                "ctx.run.id": "run_1",
+                "ctx.task.id": "email",
+                "ctx.attempt.number": 2,
+                "ctx.machine.id": "m1",
+                "ctx.machine.name": "small-1x",
+                "ctx.environment.type": "DEVELOPMENT",
+                "system.cpu.state": "user",
+                "list": [
+                  1
+                ]
+              },
+              "resource": {
+                "$trigger": true,
+                "ctx.environment.id": "env_1",
+                "worker.version": "20260101.1",
+                "worker.id": "eyJhbGciOi.x.y"
+              }
+            },
+            {
+              "name": "cpu",
+              "kind": "exponential_histogram",
+              "value": 0.5,
+              "distribution": null,
+              "timeUnixNano": "1766300007123456789",
+              "attributes": {
+                "ctx.run.id": "run_1",
+                "ctx.task.id": "email",
+                "ctx.attempt.number": 2,
+                "ctx.machine.id": "m1",
+                "ctx.machine.name": "small-1x",
+                "ctx.environment.type": "DEVELOPMENT",
+                "system.cpu.state": "user",
+                "list": [
+                  1
+                ]
+              },
+              "resource": {
+                "$trigger": true,
+                "ctx.environment.id": "env_1",
+                "worker.version": "20260101.1",
+                "worker.id": "eyJhbGciOi.x.y"
+              }
+            },
+            {
+              "name": "cpu",
+              "kind": "gauge",
+              "value": 0.5,
+              "distribution": null,
+              "timeUnixNano": "1766300007123456789",
+              "attributes": {
+                "ctx.run.id": "run_1",
+                "ctx.task.id": "email",
+                "ctx.attempt.number": 2,
+                "ctx.machine.id": "m1",
+                "ctx.machine.name": "small-1x",
+                "ctx.environment.type": "DEVELOPMENT",
+                "system.cpu.state": "user",
+                "list": [
+                  1
+                ]
+              },
+              "resource": {}
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a point says of which run and machine it is, and the name of a secret worker stays out",
+      "input": {
+        "points": [
+          {
+            "name": "cpu",
+            "kind": "gauge",
+            "value": 0.5,
+            "distribution": null,
+            "timeUnixNano": "1766300007123456789",
+            "attributes": {
+              "ctx.run.id": "run_1",
+              "ctx.task.id": "email",
+              "ctx.attempt.number": 2,
+              "ctx.machine.id": "m1",
+              "ctx.machine.name": "small-1x",
+              "ctx.environment.type": "DEVELOPMENT",
+              "system.cpu.state": "user",
+              "list": [
+                1
+              ]
+            },
+            "resource": {
+              "$trigger": true,
+              "ctx.environment.id": "env_1",
+              "worker.version": "20260101.1",
+              "worker.id": "eyJhbGciOi.x.y"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 1,
+          "rows": "[{\"environment_id\":\"env_1\",\"metric_name\":\"cpu\",\"metric_type\":\"gauge\",\"metric_subject\":\"m1\",\"bucket_start\":1766300000,\"value\":0.5,\"attributes\":{\"trigger\":{\"run_id\":\"run_1\",\"task_slug\":\"email\",\"attempt_number\":2,\"machine_id\":\"m1\",\"machine_name\":\"small-1x\",\"worker_version\":\"20260101.1\",\"environment_type\":\"DEVELOPMENT\"},\"system.cpu.state\":\"user\"}}]"
+        }
+      }
+    },
+    {
+      "name": "a histogram gives its mean",
+      "input": {
+        "points": [
+          {
+            "name": "took",
+            "kind": "histogram",
+            "value": null,
+            "distribution": {
+              "count": 4,
+              "sum": 10
+            },
+            "timeUnixNano": "1766300007123456789",
+            "attributes": {},
+            "resource": {
+              "$trigger": true,
+              "ctx.environment.id": "env_1",
+              "worker.version": "20260101.1",
+              "worker.id": "eyJhbGciOi.x.y"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 1,
+          "rows": "[{\"environment_id\":\"env_1\",\"metric_name\":\"took\",\"metric_type\":\"histogram\",\"metric_subject\":\"unknown\",\"bucket_start\":1766300000,\"value\":2.5,\"attributes\":{\"trigger\":{\"worker_version\":\"20260101.1\"}}}]"
+        }
+      }
+    },
+    {
+      "name": "what another program measured is left out, and so is one that names no environment",
+      "input": {
+        "points": [
+          {
+            "name": "cpu",
+            "kind": "gauge",
+            "value": 0.5,
+            "distribution": null,
+            "timeUnixNano": "1766300007123456789",
+            "attributes": {
+              "ctx.run.id": "run_1",
+              "ctx.task.id": "email",
+              "ctx.attempt.number": 2,
+              "ctx.machine.id": "m1",
+              "ctx.machine.name": "small-1x",
+              "ctx.environment.type": "DEVELOPMENT",
+              "system.cpu.state": "user",
+              "list": [
+                1
+              ]
+            },
+            "resource": {
+              "ctx.environment.id": "env_1"
+            }
+          },
+          {
+            "name": "cpu",
+            "kind": "gauge",
+            "value": 0.5,
+            "distribution": null,
+            "timeUnixNano": "1766300007123456789",
+            "attributes": {
+              "ctx.run.id": "run_1",
+              "ctx.task.id": "email",
+              "ctx.attempt.number": 2,
+              "ctx.machine.id": "m1",
+              "ctx.machine.name": "small-1x",
+              "ctx.environment.type": "DEVELOPMENT",
+              "system.cpu.state": "user",
+              "list": [
+                1
+              ]
+            },
+            "resource": {
+              "$trigger": true
+            }
+          },
+          {
+            "name": "cpu",
+            "kind": "exponential_histogram",
+            "value": 0.5,
+            "distribution": null,
+            "timeUnixNano": "1766300007123456789",
+            "attributes": {
+              "ctx.run.id": "run_1",
+              "ctx.task.id": "email",
+              "ctx.attempt.number": 2,
+              "ctx.machine.id": "m1",
+              "ctx.machine.name": "small-1x",
+              "ctx.environment.type": "DEVELOPMENT",
+              "system.cpu.state": "user",
+              "list": [
+                1
+              ]
+            },
+            "resource": {
+              "$trigger": true,
+              "ctx.environment.id": "env_1",
+              "worker.version": "20260101.1",
+              "worker.id": "eyJhbGciOi.x.y"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 0,
+          "rows": "[]"
+        }
+      }
+    }
+  ]
+}

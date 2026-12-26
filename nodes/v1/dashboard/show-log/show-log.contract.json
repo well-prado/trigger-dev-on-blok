@@ -1,0 +1,50 @@
+{
+  "id": "dashboard/show-log@1",
+  "description": "Shows a log with its attributes as they were nested.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "log"
+    ],
+    "properties": {
+      "log": {
+        "type": "string",
+        "description": "The log as JSON text."
+      },
+      "about": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Its attributes as JSON text, with a dot between the names."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "answer"
+    ],
+    "properties": {
+      "answer": {
+        "type": "string",
+        "description": "The log as JSON text, which keeps the order of its attributes."
+      }
+    }
+  },
+  "errors": [],
+  "uses": {
+    "modules": [
+      "traces/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "json/parse@1",
+      "dashboard/show-span@1"
+    ],
+    "why": "No node nests attributes sent with dots in their names; the panel of a span shows a whole trace's rows, not one line."
+  }
+}

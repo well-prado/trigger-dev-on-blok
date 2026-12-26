@@ -1,0 +1,85 @@
+{
+  "node": "dashboard/brief-payload@1",
+  "cases": [
+    {
+      "name": "a task with a schema needs no code",
+      "input": {
+        "task": "mail",
+        "schema": "{}",
+        "worker": "{\"files\": [{\"filePath\": \"a.ts\", \"contents\": \"x\"}]}"
+      },
+      "expect": {
+        "output": {
+          "data": {
+            "task": "mail",
+            "standard": true,
+            "agent": false,
+            "webhook": false,
+            "provider": null,
+            "schema": "{}",
+            "current": null,
+            "source": null
+          }
+        }
+      }
+    },
+    {
+      "name": "one without is read",
+      "input": {
+        "task": "mail",
+        "kind": "standard",
+        "current": "{}",
+        "worker": "{\"files\": [{\"filePath\": \"a.ts\", \"contents\": \"x\"}]}"
+      },
+      "expect": {
+        "output": {
+          "data": {
+            "schema": null,
+            "current": "{}",
+            "source": {
+              "path": "a.ts",
+              "contents": "x"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an agent, whose code is not kept",
+      "input": {
+        "task": "chat",
+        "agent": "true",
+        "worker": "{\"files\": []}"
+      },
+      "expect": {
+        "output": {
+          "data": {
+            "agent": true,
+            "standard": false,
+            "source": null
+          }
+        }
+      }
+    },
+    {
+      "name": "the event of a provider",
+      "input": {
+        "task": "paid",
+        "kind": "webhook",
+        "provider": "stripe",
+        "schema": "{}",
+        "worker": "{\"files\": [{\"filePath\": \"a.ts\", \"contents\": \"x\"}]}"
+      },
+      "expect": {
+        "output": {
+          "data": {
+            "webhook": true,
+            "provider": "stripe",
+            "schema": null,
+            "source": null
+          }
+        }
+      }
+    }
+  ]
+}

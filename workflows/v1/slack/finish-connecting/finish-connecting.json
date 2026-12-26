@@ -1,0 +1,178 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "slack/finish-connecting",
+  "description": "Takes a person back from Slack: trades the code it gave for the workspace's tokens and keeps them sealed.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/integrations/:service/callback",
+      "auth": {
+        "mode": "required",
+        "access": "person"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "errors": {
+        "slack_refused": 400,
+        "invalid_visit": 400,
+        "slack_unavailable": 502,
+        "key_invalid": 500,
+        "key_missing": 500,
+        "random_unavailable": 503,
+        "http_busy": 502,
+        "http_lost": 502,
+        "http_refused": 502,
+        "http_unreachable": 502
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "slack_refused",
+      "if": "${request.query.error} != null",
+      "message": "${request.query.error}"
+    },
+    {
+      "fail": "invalid_visit",
+      "if": "${request.params.service} != 'slack' || ${request.query.code} == null || ${request.query.state} == null",
+      "message": "Invalid params"
+    },
+    {
+      "name": "visit",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "slack/take-visit",
+        "params": {
+          "userId": "${auth.subject}",
+          "state": "${request.query.state}",
+          "browser": "${request.cookies.trigger_slack}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_visit",
+      "if": "${visit.rows.0} == null",
+      "message": "Invalid state"
+    },
+    {
+      "name": "slack",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "slack/address",
+        "params": {
+          "address": "${env.SLACK_URL}"
+        }
+      }
+    },
+    {
+      "name": "access",
+      "node": "http/request@1",
+      "inputs": {
+        "method": "POST",
+        "url": "${slack.rows.0.url}/api/oauth.v2.access",
+        "query": {
+          "code": "${request.query.code}",
+          "redirect_uri": "${env.BLOK_PUBLIC_APP_URL}/integrations/slack/callback"
+        },
+        "timeoutMs": 10000
+      },
+      "connect": {
+        "auth": "slack-app"
+      },
+      "retries": 0
+    },
+    {
+      "fail": "slack_unavailable",
+      "if": "${access.body.ok} != true || ${access.body.access_token} == null",
+      "message": "Failed to connect to the service"
+    },
+    {
+      "name": "sender",
+      "node": "crypto/encrypt@1",
+      "inputs": {
+        "plaintext": "Bearer ${access.body.access_token}",
+        "aad": "${visit.rows.0.organizationId}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "conditions": [
+        {
+          "if": "${access.body.authed_user.access_token} != null",
+          "steps": [
+            {
+              "name": "reader",
+              "node": "crypto/encrypt@1",
+              "inputs": {
+                "plaintext": "Bearer ${access.body.authed_user.access_token}",
+                "aad": "${visit.rows.0.organizationId}"
+              },
+              "connect": {
+                "key": "token-key"
+              }
+            }
+          ]
+        },
+        {
+          "else": [
+            {
+              "name": "reader",
+              "node": "crypto/encrypt@1",
+              "inputs": {
+                "plaintext": "Bearer ${access.body.access_token}",
+                "aad": "${visit.rows.0.organizationId}"
+              },
+              "connect": {
+                "key": "token-key"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "slack/keep",
+        "params": {
+          "organizationId": "${visit.rows.0.organizationId}",
+          "teamId": "${access.body.team.id}",
+          "teamName": "${access.body.team.name}",
+          "sender": "${sender.ciphertext}",
+          "reader": "${reader.ciphertext}"
+        }
+      }
+    }
+  ],
+  "response": {
+    "redirect": "${visit.rows.0.returnTo}",
+    "cookies": {
+      "trigger_slack": {
+        "value": "",
+        "maxAge": 0
+      }
+    },
+    "flash": {
+      "success": "Successfully connected your Slack workspace"
+    }
+  }
+}

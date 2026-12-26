@@ -1,0 +1,102 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/override-queue-concurrency",
+  "description": "Overrides the concurrency limits of a queue for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "override_queue_concurrency",
+      "title": "Override Queue Concurrency",
+      "description": "Override the concurrency limits of a queue or named concurrency limit, replacing the limits set in code until reset_queue_concurrency. Pass limit (per concurrency key, or the whole queue when it has no keys) or percent (of the environment limit), and/or totalLimit (across all keys). Neither may exceed the environment limit. Running runs are not stopped.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-tasks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.queueId}",
+        "prefix": "queue_"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/queue-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "queueId": "${wanted.id}",
+          "action": "override",
+          "limit": "${request.body.limit}",
+          "percent": "${request.body.percent}",
+          "totalLimit": "${request.body.totalLimit}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "override_queue_concurrency",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "queueId": "${request.body.queueId}",
+          "limit": "${request.body.limit}",
+          "percent": "${request.body.percent}",
+          "totalLimit": "${request.body.totalLimit}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/manage-queue",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "asked": "${plan.rows.0.change}",
+          "page": null,
+          "showArchived": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}; nothing changed."
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "message": "Overrode the concurrency."
+  }
+}

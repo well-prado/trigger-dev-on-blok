@@ -1,0 +1,174 @@
+{
+ "a deployed task": {
+  "status": 202,
+  "body": null
+ },
+ "a direct run": {
+  "payload": {
+   "n": 1
+  },
+  "buffer": null,
+  "taskKind": "BUFFERED"
+ },
+ "a full window": {
+  "payload": [
+   {
+    "n": 1
+   },
+   "text",
+   {
+    "at": "2026-01-01T00:00:00.000Z"
+   }
+  ],
+  "tags": [
+   "a",
+   "b",
+   "c"
+  ],
+  "buffer": {
+   "itemCount": 3,
+   "closeReason": "count"
+  },
+  "taskIdentifier": "many",
+  "isTest": false,
+  "ttl": null,
+  "triggerFunction": "trigger",
+  "hasKey": "string"
+ },
+ "a public token": {
+  "status": 403,
+  "body": {
+   "error": "Buffered triggers need a secret key. Public access tokens can't buffer items; trigger from your backend instead."
+  }
+ },
+ "a task that is regular now": {
+  "status": "SYSTEM_FAILURE",
+  "payload": [
+   {
+    "n": 1
+   }
+  ],
+  "message": "trigger.dev internal error (UNSPECIFIED_ERROR)",
+  "tags": [
+   "t"
+  ],
+  "buffer": null
+ },
+ "again": {
+  "as it was": {
+   "payload": [
+    {
+     "n": 1
+    },
+    {
+     "n": 2
+    }
+   ],
+   "itemCount": 2,
+   "closeReason": "count",
+   "sameTimes": true
+  },
+  "other items": {
+   "payload": [
+    {
+     "n": 9
+    },
+    "text",
+    null
+   ],
+   "itemCount": 3,
+   "closeReason": "count",
+   "sameTimes": true
+  },
+  "superjson": {
+   "payload": [
+    {
+     "at": "2026-01-01T00:00:00.000Z"
+    }
+   ],
+   "itemCount": 1,
+   "closeReason": "count",
+   "sameTimes": true
+  },
+  "no list": {
+   "status": 400,
+   "said": {
+    "error": "A buffered task's run replays with an array of items"
+   }
+  }
+ },
+ "in the list": {
+  "taskKind": "BUFFERED",
+  "buffer": null
+ },
+ "refusals": {
+  "no such task": {
+   "status": 404,
+   "body": {
+    "error": "Task \"nothing\" not found"
+   }
+  },
+  "a task with no window": {
+   "status": 400,
+   "body": {
+    "error": "\"one\" isn't a buffered task. Use trigger or batchTrigger to start a run per item. If it is defined with buffer.task, deploy it again with a CLI at least as new as your SDK."
+   }
+  },
+  "a window that stays open for too long": {
+   "status": 422,
+   "body": {
+    "error": "Task \"slow\" has an invalid buffer maxDelay (\"20m\"). Set a duration from 1s to 15m like \"5s\" or \"10m\" and deploy again."
+   }
+  },
+  "options of a run": {
+   "status": 400,
+   "body": {
+    "error": "\"many\" is a buffered task: many items share one run, so metadata, delay, queue can't be set per trigger. Set them on the task, and use bufferKey to split windows."
+   }
+  },
+  "options of a run, on the second item": {
+   "status": 400,
+   "body": {
+    "error": "item 1: \"many\" is a buffered task: many items share one run, so priority can't be set per trigger. Set them on the task, and use bufferKey to split windows."
+   }
+  },
+  "too many tags": {
+   "status": 400,
+   "body": {
+    "error": "an item can have up to 10 tags, got 11."
+   }
+  },
+  "an item too long": {
+   "status": 413,
+   "body": {
+    "error": "buffered items are at most 128KB, this one is 131074 bytes. Put large data in your own storage and buffer a reference to it."
+   }
+  },
+  "an item too long, after another": {
+   "status": 413,
+   "body": {
+    "error": "item 1: buffered items are at most 128KB, this one is 131074 bytes. Put large data in your own storage and buffer a reference to it."
+   }
+  },
+  "a stored item": {
+   "status": 413,
+   "body": {
+    "error": "buffered items are at most 128KB. Put large data in your own storage and buffer a reference to it."
+   }
+  }
+ },
+ "the payload the code gets": {
+  "payload": "{\"items\":[{\"data\":\"{\\\"n\\\":1}\",\"dataType\":\"application/json\"},{\"data\":\"text\",\"dataType\":\"text/plain\"},{\"data\":\"{\\\"json\\\":{\\\"at\\\":\\\"2026-01-01T00:00:00.000Z\\\"},\\\"meta\\\":{\\\"values\\\":{\\\"at\\\":[\\\"Date\\\"]}}}\",\"dataType\":\"application/super+json\"}]}",
+  "payloadType": "application/x-trigger-buffer+json"
+ },
+ "what the worker is told": {
+  "taskKind": "BUFFERED",
+  "triggerSource": "buffer",
+  "rootTriggerSource": "buffer",
+  "triggerAction": "trigger",
+  "items": 3,
+  "reason": "count",
+  "most": 3,
+  "delay": 900000
+ }
+}

@@ -1,0 +1,362 @@
+{
+  "node": "dashboard/show-alert@1",
+  "now": "2026-01-08T00:00:00Z",
+  "connections": {
+    "clickhouse": {
+      "url": "{{http}}",
+      "user": "default",
+      "password": "x"
+    }
+  },
+  "http": [
+    {
+      "method": "POST",
+      "path": "/",
+      "body": {
+        "value": 7
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "an alert with what it sees now",
+      "input": {
+        "opened": {
+          "alert": {
+            "id": "alert_a",
+            "organizationId": "o",
+            "projectId": "p",
+            "environmentId": "e",
+            "name": "Many",
+            "query": null,
+            "capabilityKey": "runs.volume",
+            "params": {
+              "scope": {
+                "type": "all"
+              },
+              "windowSec": 600,
+              "environmentId": "e"
+            },
+            "condition": {
+              "kind": "threshold",
+              "operator": ">",
+              "value": 20,
+              "windowSec": 600
+            },
+            "notifiers": [
+              {
+                "type": "channel",
+                "channelId": "c"
+              }
+            ],
+            "groupId": null,
+            "lifecycle": "active",
+            "attention": "clear",
+            "observedCondition": "unknown",
+            "evaluatorState": null,
+            "createdBy": "u",
+            "createdAt": "2026-01-01T00:00:00Z",
+            "updatedAt": "2026-01-01T00:00:00Z",
+            "expiresAt": null,
+            "stoppedAt": null,
+            "stoppedBy": null,
+            "resolvedAt": null,
+            "resolvedBy": null,
+            "lastEvaluatedAt": null,
+            "nextEvaluationAt": null,
+            "pendingMetSince": null,
+            "lastOccurrenceAt": null,
+            "observedConditionChangedAt": null,
+            "occurrencesTotal": 0,
+            "occurrencesSinceRaise": 0,
+            "evaluationLeaseId": null,
+            "evaluationLeaseUntil": null
+          },
+          "environment": {
+            "id": "e",
+            "slug": "dev",
+            "projectId": "p",
+            "projectRef": "proj_a",
+            "organizationId": "o"
+          },
+          "environmentType": "DEVELOPMENT",
+          "channels": [
+            {
+              "id": "c",
+              "name": "Ops",
+              "type": "WEBHOOK",
+              "enabled": true,
+              "connected": true,
+              "environmentTypes": [
+                "DEVELOPMENT"
+              ]
+            },
+            {
+              "id": "d",
+              "name": "Ops",
+              "type": "WEBHOOK",
+              "enabled": false,
+              "connected": true,
+              "environmentTypes": [
+                "DEVELOPMENT"
+              ]
+            }
+          ],
+          "members": [],
+          "memberOf": null,
+          "hasLegacyAlerts": false,
+          "hasMigratableLegacyAlerts": false,
+          "facts": {
+            "events": [],
+            "firstEventAt": null,
+            "raisedCount": 0,
+            "resolvedByLabel": null,
+            "stoppedByLabel": null,
+            "queueId": null
+          }
+        },
+        "asked": {}
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "alert": {
+              "id": "alert_a",
+              "name": "Many"
+            },
+            "members": [],
+            "channels": [
+              {
+                "id": "c",
+                "name": "Ops",
+                "type": "WEBHOOK"
+              }
+            ],
+            "permissions": {
+              "canWrite": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a group names its alerts",
+      "input": {
+        "opened": {
+          "alert": {
+            "id": "alert_g",
+            "organizationId": "o",
+            "projectId": "p",
+            "environmentId": "e",
+            "name": "Pair",
+            "query": null,
+            "capabilityKey": "alerts.group",
+            "params": {
+              "scope": {
+                "type": "all"
+              },
+              "windowSec": 600,
+              "environmentId": "e"
+            },
+            "condition": {
+              "kind": "state",
+              "stateKey": "group",
+              "compositeMode": "any"
+            },
+            "notifiers": [
+              {
+                "type": "channel",
+                "channelId": "c"
+              }
+            ],
+            "groupId": null,
+            "lifecycle": "active",
+            "attention": "clear",
+            "observedCondition": "unknown",
+            "evaluatorState": null,
+            "createdBy": "u",
+            "createdAt": "2026-01-01T00:00:00Z",
+            "updatedAt": "2026-01-01T00:00:00Z",
+            "expiresAt": null,
+            "stoppedAt": null,
+            "stoppedBy": null,
+            "resolvedAt": null,
+            "resolvedBy": null,
+            "lastEvaluatedAt": null,
+            "nextEvaluationAt": null,
+            "pendingMetSince": null,
+            "lastOccurrenceAt": null,
+            "observedConditionChangedAt": null,
+            "occurrencesTotal": 0,
+            "occurrencesSinceRaise": 0,
+            "evaluationLeaseId": null,
+            "evaluationLeaseUntil": null
+          },
+          "environment": {
+            "id": "e",
+            "slug": "dev",
+            "projectId": "p",
+            "projectRef": "proj_a",
+            "organizationId": "o"
+          },
+          "environmentType": "DEVELOPMENT",
+          "channels": [
+            {
+              "id": "c",
+              "name": "Ops",
+              "type": "WEBHOOK",
+              "enabled": true,
+              "connected": true,
+              "environmentTypes": [
+                "DEVELOPMENT"
+              ]
+            },
+            {
+              "id": "d",
+              "name": "Ops",
+              "type": "WEBHOOK",
+              "enabled": false,
+              "connected": true,
+              "environmentTypes": [
+                "DEVELOPMENT"
+              ]
+            }
+          ],
+          "members": [
+            {
+              "id": "alert_a",
+              "organizationId": "o",
+              "projectId": "p",
+              "environmentId": "e",
+              "name": "Many",
+              "query": null,
+              "capabilityKey": "runs.volume",
+              "params": {
+                "scope": {
+                  "type": "all"
+                },
+                "windowSec": 600,
+                "environmentId": "e"
+              },
+              "condition": {
+                "kind": "threshold",
+                "operator": ">",
+                "value": 20,
+                "windowSec": 600
+              },
+              "notifiers": [
+                {
+                  "type": "channel",
+                  "channelId": "c"
+                }
+              ],
+              "groupId": null,
+              "lifecycle": "active",
+              "attention": "clear",
+              "observedCondition": "unknown",
+              "evaluatorState": null,
+              "createdBy": "u",
+              "createdAt": "2026-01-01T00:00:00Z",
+              "updatedAt": "2026-01-01T00:00:00Z",
+              "expiresAt": null,
+              "stoppedAt": null,
+              "stoppedBy": null,
+              "resolvedAt": null,
+              "resolvedBy": null,
+              "lastEvaluatedAt": null,
+              "nextEvaluationAt": null,
+              "pendingMetSince": null,
+              "lastOccurrenceAt": null,
+              "observedConditionChangedAt": null,
+              "occurrencesTotal": 0,
+              "occurrencesSinceRaise": 0,
+              "evaluationLeaseId": null,
+              "evaluationLeaseUntil": null
+            },
+            {
+              "id": "alert_b",
+              "organizationId": "o",
+              "projectId": "p",
+              "environmentId": "e",
+              "name": "Most",
+              "query": null,
+              "capabilityKey": "runs.volume",
+              "params": {
+                "scope": {
+                  "type": "all"
+                },
+                "windowSec": 600,
+                "environmentId": "e"
+              },
+              "condition": {
+                "kind": "threshold",
+                "operator": ">",
+                "value": 20,
+                "windowSec": 600
+              },
+              "notifiers": [
+                {
+                  "type": "channel",
+                  "channelId": "c"
+                }
+              ],
+              "groupId": null,
+              "lifecycle": "active",
+              "attention": "clear",
+              "observedCondition": "unknown",
+              "evaluatorState": null,
+              "createdBy": "u",
+              "createdAt": "2026-01-01T00:00:00Z",
+              "updatedAt": "2026-01-01T00:00:00Z",
+              "expiresAt": null,
+              "stoppedAt": null,
+              "stoppedBy": null,
+              "resolvedAt": null,
+              "resolvedBy": null,
+              "lastEvaluatedAt": null,
+              "nextEvaluationAt": null,
+              "pendingMetSince": null,
+              "lastOccurrenceAt": null,
+              "observedConditionChangedAt": null,
+              "occurrencesTotal": 0,
+              "occurrencesSinceRaise": 0,
+              "evaluationLeaseId": null,
+              "evaluationLeaseUntil": null
+            }
+          ],
+          "memberOf": null,
+          "hasLegacyAlerts": false,
+          "hasMigratableLegacyAlerts": false,
+          "facts": {
+            "events": [],
+            "firstEventAt": null,
+            "raisedCount": 0,
+            "resolvedByLabel": null,
+            "stoppedByLabel": null,
+            "queueId": null
+          }
+        },
+        "asked": {}
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "alert": {
+              "scopeSummary": "Group · Many, Most"
+            },
+            "members": [
+              {
+                "id": "alert_a",
+                "name": "Many"
+              },
+              {
+                "id": "alert_b",
+                "name": "Most"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

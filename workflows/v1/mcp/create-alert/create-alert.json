@@ -1,0 +1,141 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/create-alert",
+  "description": "Makes an alert for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "create_alert",
+      "title": "Create Monitoring Alert",
+      "description": "Create a monitoring alert for a project. Use list_alert_capabilities first to find a capabilityKey and understand its condition shape.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-alerts"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "capabilityKey": "${request.body.capabilityKey}",
+          "params": "${request.body.params}",
+          "condition": "${request.body.condition}",
+          "behavior": "${request.body.behavior}",
+          "notifiers": "${request.body.notifiers}",
+          "name": "${request.body.name}",
+          "query": "${request.body.query}",
+          "signal": "${request.body.signal}"
+        }
+      }
+    },
+    {
+      "name": "ground",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/alert-ground",
+        "params": {
+          "environmentId": "${access.id}",
+          "asked": "${said.text}",
+          "group": false,
+          "store": "${env.ANALYTICS_STORE}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${ground.rows.0.problem} != null",
+      "message": "${ground.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "read",
+      "node": "monitoring-alerts/draft@1",
+      "inputs": {
+        "body": "${ground.rows.0.body}",
+        "project": "${ground.rows.0.project}",
+        "environment": "${ground.rows.0.environment}",
+        "channels": "${ground.rows.0.channels}",
+        "person": "${auth.subject}"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/new-alert-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "drafted": "${read.drafted}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "create_alert",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "capabilityKey": "${request.body.capabilityKey}",
+          "params": "${request.body.params}",
+          "condition": "${request.body.condition}",
+          "behavior": "${request.body.behavior}",
+          "notifiers": "${request.body.notifiers}",
+          "name": "${request.body.name}",
+          "query": "${request.body.query}",
+          "signal": "${request.body.signal}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "monitoring-alerts/create",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "drafted": "${read.drafted}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.status} != 200",
+      "message": "It could not be created: ${done.rows.0.body}"
+    },
+    {
+      "name": "made",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${done.rows.0.body}"
+      }
+    }
+  ],
+  "result": "${made.value.alert}"
+}

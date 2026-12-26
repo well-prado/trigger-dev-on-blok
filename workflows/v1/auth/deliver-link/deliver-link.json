@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "auth/deliver-link",
+  "description": "Sends the sign-in e-mail with its link (called by workflows/auth/magic-link@1 with {email, token, expiresIn}). Without a mail connection, `blokctl dev` writes it to .blok/mail-outbox.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "url",
+      "node": "url/build@1",
+      "inputs": {
+        "base": "${env.BLOK_PUBLIC_APP_URL}/magic",
+        "query": {
+          "token": "${request.body.token}"
+        }
+      }
+    },
+    {
+      "name": "message",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "auth/magic-link.txt",
+        "data": {
+          "email": "${request.body.email}",
+          "link": "${url.url}",
+          "minutes": "${request.body.expiresIn}"
+        }
+      }
+    },
+    {
+      "name": "mail",
+      "node": "mail/send-template@1",
+      "inputs": {
+        "to": "${request.body.email}",
+        "template": "magic-link",
+        "subject": "Your sign-in link",
+        "text": "${message.text}"
+      },
+      "connect": {
+        "mail": "mail"
+      }
+    }
+  ],
+  "result": {
+    "rendered": true
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/remove-member",
+  "description": "Takes a member out of an organization, or lets them leave: their development environments stop working.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/remove-member",
+        "params": {
+          "organizationId": "${request.body.organizationId}",
+          "userId": "${request.body.userId}",
+          "memberId": "${request.body.memberId}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${done.rows.0.said}",
+      "type": "success"
+    },
+    "redirectTo": "${done.rows.0.goesTo}"
+  }
+}

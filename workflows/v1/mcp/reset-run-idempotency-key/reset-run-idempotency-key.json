@@ -1,0 +1,92 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/reset-run-idempotency-key",
+  "description": "Lets the idempotency key of a run make a new one, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "reset_run_idempotency_key",
+      "title": "Reset Run Idempotency Key",
+      "description": "Reset the idempotency key of a run, so that triggering its task with the same key creates a new run.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-run-write-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.runId}",
+        "prefix": "run_"
+      }
+    },
+    {
+      "name": "known",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/run-key",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${known.rows.0} == null",
+      "message": "Run not found. Nothing changed."
+    },
+    {
+      "fail": "no_key",
+      "if": "${known.rows.0.key} == null",
+      "message": "This run has no idempotency key. Nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "reset_run_idempotency_key",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "about": {
+          "runId": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "name": "freed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/reset-key",
+        "params": {
+          "environmentId": "${access.id}",
+          "task": "${known.rows.0.task}",
+          "key": "${known.rows.0.key}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "reset": true
+  }
+}

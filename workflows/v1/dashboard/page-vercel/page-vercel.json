@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-vercel",
+  "description": "Says that an organization has no Vercel integration, which this server does not offer.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/settings/integrations/vercel",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}"
+      }
+    },
+    {
+      "name": "team",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/team",
+        "params": {
+          "organizationId": "${access.rows.0.id}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.id}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/settings/integrations/vercel",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "organizationSettings": "${team.rows.0.settings}",
+    "organizationSettingsIntegrationsVercel": {
+      "organization": "${shell.organization.organization}",
+      "vercelIntegration": null,
+      "connectedProjects": [],
+      "teamId": null,
+      "installationId": null,
+      "canManageVercel": false
+    }
+  },
+  "response": {
+    "page": "Organizations/Vercel",
+    "redirect": "${first.rows.0.path}"
+  }
+}

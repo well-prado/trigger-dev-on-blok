@@ -1,0 +1,120 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/add-variables",
+  "description": "Saves the variables of the create dialog in the environments picked.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/environment-variables/new",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "key_unknown": 500,
+        "decrypt_failed": 500,
+        "too_large": 413,
+        "random_unavailable": 503,
+        "mfa_needed": 403
+      },
+      "aliases": [
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/environment-variables/key/:keyParam/new"
+        },
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/environment-variables/attention/key/:keyParam/new"
+        }
+      ],
+      "body": {
+        "type": "object"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": "environmentVariables",
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/environment-variables/new",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    },
+    {
+      "fail": "mfa_needed",
+      "if": "${first.rows.0.path} != null",
+      "message": "${first.rows.0.path}"
+    },
+    {
+      "name": "read",
+      "node": "workflows/dashboard/open-variables@1",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "userId": "${auth.subject}",
+        "name": null
+      }
+    },
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/list-path",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "unless": null
+        }
+      }
+    },
+    {
+      "name": "plan",
+      "node": "dashboard/plan-variables@1",
+      "inputs": {
+        "known": "${read.known}",
+        "asked": "${request.body}",
+        "referer": "${request.headers.referer}",
+        "listPath": "${at.rows.0.path}"
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "each": "${plan.items}",
+      "inputs": {
+        "plaintext": "${item.plaintext}",
+        "aad": "${item.aad}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "saved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/add-variables",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "places": "${plan.places}",
+          "sealed": "${sealed}",
+          "secret": "${plan.secret}",
+          "secretOfNew": "${plan.secretOfNew}"
+        }
+      }
+    }
+  ],
+  "result": "${plan.answer}"
+}

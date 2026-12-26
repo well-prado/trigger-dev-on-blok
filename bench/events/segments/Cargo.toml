@@ -1,0 +1,12 @@
+# The same events in BLOK's own log segments (crates/blok-logs of well-prado/blok): cargo run --release -- <folder of the .tsv files> [load]
+[package]
+name = "segments"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+blok-logs = { git = "https://github.com/well-prado/blok", tag = "v3.0.0-beta.28" }
+chrono = "0.4"
+serde_json = "1"
+
+[workspace]

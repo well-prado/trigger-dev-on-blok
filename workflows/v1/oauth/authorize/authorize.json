@@ -1,0 +1,198 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "oauth/authorize",
+  "description": "Takes an agent's question to the page where its person answers.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/oauth/authorize",
+      "rateLimit": {
+        "limit": 30,
+        "per": "1m",
+        "by": "ip",
+        "shared": true
+      },
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "not_found": 404,
+        "random_unavailable": 503,
+        "http_refused": 400,
+        "http_busy": 400,
+        "http_unreachable": 400,
+        "http_lost": 400
+      },
+      "errorBody": {
+        "codes": {
+          "http_refused": {
+            "status": 400,
+            "body": {
+              "error": "invalid_client",
+              "error_description": "Unknown client"
+            }
+          },
+          "http_busy": {
+            "status": 400,
+            "body": {
+              "error": "invalid_client",
+              "error_description": "Unknown client"
+            }
+          },
+          "http_unreachable": {
+            "status": 400,
+            "body": {
+              "error": "invalid_client",
+              "error_description": "Unknown client"
+            }
+          },
+          "http_lost": {
+            "status": 400,
+            "body": {
+              "error": "invalid_client",
+              "error_description": "Unknown client"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.MCP_SERVER_ENABLED} != 'true' && ${env.MCP_SERVER_ENABLED} != '1'",
+      "message": "Not found"
+    },
+    {
+      "name": "all",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "oauth/scopes",
+        "params": {}
+      }
+    },
+    {
+      "name": "known",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "oauth/find-client",
+        "params": {
+          "clientId": "${request.query.client_id}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "document",
+      "node": "http/request@1",
+      "if": "${known.rows.0.documentUrl} != null",
+      "retries": 0,
+      "inputs": {
+        "url": "${known.rows.0.documentUrl}",
+        "headers": {
+          "accept": "application/json"
+        },
+        "timeoutMs": 5000
+      }
+    },
+    {
+      "name": "said",
+      "node": "oauth/check-client@1",
+      "if": "${known.rows.0.documentUrl} != null",
+      "inputs": {
+        "said": "${document.body}",
+        "documentOf": "${known.rows.0.documentUrl}"
+      }
+    },
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "oauth/keep-document",
+        "params": {
+          "clientId": "${known.rows.0.documentUrl}",
+          "name": "${said.name}",
+          "shownName": "${said.shownName}",
+          "redirectUris": "${said.redirectUris}"
+        }
+      },
+      "if": "${known.rows.0.documentUrl} != null && ${said.error} == null"
+    },
+    {
+      "name": "client",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "oauth/find-client",
+        "params": {
+          "clientId": "${request.query.client_id}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "wanted",
+      "node": "oauth/check-request@1",
+      "inputs": {
+        "asked": {
+          "client_id": "${request.query.client_id}",
+          "redirect_uri": "${request.query.redirect_uri}",
+          "response_type": "${request.query.response_type}",
+          "code_challenge": "${request.query.code_challenge}",
+          "code_challenge_method": "${request.query.code_challenge_method}",
+          "scope": "${request.query.scope}",
+          "resource": "${request.query.resource}"
+        },
+        "registered": "${client.rows.0.redirectUris}",
+        "resource": "${env.BLOK_PUBLIC_APP_URL}/mcp",
+        "scopes": "${all.rows.0.scopes}"
+      }
+    },
+    {
+      "name": "code",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          ""
+        ],
+        "length": 64
+      }
+    },
+    {
+      "name": "started",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "oauth/start-code",
+        "params": {
+          "code": "${code.tokens.0.token}",
+          "codeHash": "${code.tokens.0.hash}",
+          "clientId": "${request.query.client_id}",
+          "userId": "${auth.subject}",
+          "redirectUri": "${request.query.redirect_uri}",
+          "challenge": "${request.query.code_challenge}",
+          "scopes": "${wanted.scopes}",
+          "resource": "${env.BLOK_PUBLIC_APP_URL}/mcp",
+          "state": "${request.query.state}",
+          "error": "${wanted.error}",
+          "asked": "${request.query}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": "${wanted.error}",
+        "error_description": "${wanted.description}"
+      }
+    }
+  },
+  "response": {
+    "redirect": "${started.rows.0.path}"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-agents",
+  "description": "Lists the chat agents of an environment for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_agents",
+      "title": "List Agents",
+      "description": "List all chat agents in the current version. Agents are tasks created with chat.agent() or chat.customAgent(). Use start_agent_chat with an agent's slug to start a conversation.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-deployments"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/tasks",
+        "params": {
+          "environmentId": "${access.id}",
+          "task": null,
+          "page": null,
+          "agents": true
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "No tasks: the environment has no current version yet. Deploy, or run the dev command for the dev environment."
+    }
+  ],
+  "result": {
+    "version": "${found.rows.0.version}",
+    "agents": "${found.rows.0.tasks}"
+  }
+}

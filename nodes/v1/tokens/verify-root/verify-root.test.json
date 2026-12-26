@@ -1,0 +1,104 @@
+{
+  "node": "tokens/verify-root@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'sealed')"
+    },
+    {
+      "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint, idle_timeout_seconds) VALUES ('t_1', 'u_1', 'cli', '1570174afbb8ef81bbab49c11a2575be6cd387caeb6e2666b05afba3553987fd', 'aaaa', 60)"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string",
+        "enum": [
+          "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a personal token names its user",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "output": {
+          "subject": "u_1",
+          "tenantId": null,
+          "roles": [
+            "personal"
+          ],
+          "scopes": [
+            "admin"
+          ]
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*) AS used FROM personal_tokens WHERE last_used_at IS NOT NULL",
+            "rows": [
+              {
+                "used": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a secret key names its environment",
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "tenantId": "org_1",
+          "roles": [
+            "environment"
+          ],
+          "scopes": [
+            "admin"
+          ]
+        }
+      }
+    },
+    {
+      "name": "the preview key needs no branch",
+      "setup": [
+        {
+          "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed, parent_id, branch_name) VALUES ('env_p', 'org_1', 'p_1', 'preview', 'PREVIEW', 'dbcd81372fcebcf8d9e41b3fbbedbd82b25698c90ea15e5a9c5a00e37baaa20a', 'sealed', NULL, NULL)"
+        }
+      ],
+      "input": {
+        "credential": "tr_preview_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_p"
+        }
+      }
+    },
+    {
+      "name": "an unknown credential is refused",
+      "input": {
+        "credential": "tr_pat_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/save-deployment-activity",
+  "description": "Remembers whether the deployments page shows its activity.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/deployments/activity",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "show"
+        ],
+        "properties": {
+          "show": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "none",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/no-notices",
+        "params": {}
+      }
+    }
+  ],
+  "result": {
+    "success": true
+  },
+  "response": {
+    "cookies": {
+      "deploy_activity": {
+        "value": "${request.body.show}",
+        "maxAge": 31536000
+      }
+    }
+  }
+}

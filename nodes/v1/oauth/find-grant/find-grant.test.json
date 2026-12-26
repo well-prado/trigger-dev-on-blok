@@ -1,0 +1,67 @@
+{
+  "node": "oauth/find-grant@1",
+  "now": "2026-01-01T00:00:00Z",
+  "setup": [
+    {
+      "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint) VALUES ('t_1', 'u_1', 'agent', 'h1', 'OAuth'), ('t_2', 'u_1', 'cli', '1570174afbb8ef81bbab49c11a2575be6cd387caeb6e2666b05afba3553987fd', 'aaaa')"
+    },
+    {
+      "sql": "INSERT INTO oauth_refresh_tokens (token_hash, token_id, scopes, expires_at) VALUES ('a36a2ce1800626b7cf4751afdc8256807d43467660ae8e444a3f2592b71e454a', 't_1', '{}', now() + interval '1 day')"
+    }
+  ],
+  "cases": [
+    {
+      "name": "the one it works with",
+      "input": {
+        "token": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJjIiwicGF0IjoidF8xIn0sImNhcCI6WyJyZWFkOnJ1bnMiXSwiYXVkIjoiaHR0cHM6Ly90LmV4YW1wbGUuY29tL21jcCIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoxNzY3MjI5MjAwfQ.3Omk3jK2yzPoYrsd_QlGZ8mKzMfRDPjKL1KR5DmQMJo"
+      },
+      "expect": {
+        "output": {
+          "tokenId": "t_1"
+        }
+      }
+    },
+    {
+      "name": "the one it renews with",
+      "input": {
+        "token": "renew"
+      },
+      "expect": {
+        "output": {
+          "tokenId": "t_1"
+        }
+      }
+    },
+    {
+      "name": "one signed by another",
+      "input": {
+        "token": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJjIiwicGF0IjoidF8xIn0sImF1ZCI6Imh0dHBzOi8vdC5leGFtcGxlLmNvbS9tY3AiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzIyOTIwMH0.aSIJikjZ7EW5sxKA3oIhnEi2sbY6kJoN_lsc1QuVo0Y"
+      },
+      "expect": {
+        "output": {
+          "tokenId": null
+        }
+      }
+    },
+    {
+      "name": "a personal token is not an agent's",
+      "input": {
+        "token": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "output": {
+          "tokenId": null
+        }
+      }
+    },
+    {
+      "name": "nothing",
+      "input": {},
+      "expect": {
+        "output": {
+          "tokenId": null
+        }
+      }
+    }
+  ]
+}

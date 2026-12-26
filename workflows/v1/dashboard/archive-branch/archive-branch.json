@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/archive-branch",
+  "description": "Puts a branch away and frees its name.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/branches/archive",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-asked"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "environmentId",
+          "redirectPath"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "redirectPath": {
+            "type": "string",
+            "pattern": "^/([^/\\\\]|$)"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/archive-branch",
+        "params": {
+          "environmentId": "${request.body.environmentId}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${done.rows.0.said}",
+      "type": "success"
+    },
+    "redirectTo": "${request.body.redirectPath}"
+  }
+}

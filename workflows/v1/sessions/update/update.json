@@ -1,0 +1,92 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/update",
+  "description": "Changes the tags or the metadata of a session.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/v1/sessions/:session",
+      "maxBodyBytes": 32768,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "session-admin"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "tags": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          "metadata": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "externalId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 256,
+            "pattern": "^\\s*(?:[^s\\s]|s(?:$|[^e]|e(?:$|[^s]|s(?:$|[^s]|s(?:$|[^i]|i(?:$|[^o]|o(?:$|[^n]|n(?:$|[^_]))))))))"
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "change",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "changed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sessions/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "session": "${request.params.session}",
+          "change": "${change.text}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${changed.rows.0.status}",
+      "headers": {
+        "content-type": "${changed.rows.0.type}"
+      },
+      "rawText": "${changed.rows.0.body}"
+    }
+  }
+}

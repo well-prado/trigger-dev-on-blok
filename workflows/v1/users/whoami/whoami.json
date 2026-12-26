@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "users/whoami",
+  "description": "Tells the CLI who a personal access token belongs to, and names a project of theirs.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v2/whoami",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-personal@1",
+        "access": "person"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "projectRef": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "person",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "users/whoami",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.query.projectRef}",
+          "appUrl": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${person.rows.0} == null",
+      "message": "User not found"
+    }
+  ],
+  "result": "${person.rows.0.me}"
+}

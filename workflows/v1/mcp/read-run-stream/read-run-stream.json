@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/read-run-stream",
+  "description": "Reads a stream of a run for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "read_run_stream",
+      "title": "Read Run Stream",
+      "description": "Read the records a run streamed (direction output) or that were sent to one of its input streams (direction input). Leave out key with output to list the run's output streams. Returns the records after the cursor; set timeoutInSeconds to wait for a record when none exist yet. Each record is cut at 4,000 characters and one call returns at most 40,000. The run ID starts with run_.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-run-read-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.runId}",
+        "prefix": "run_"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "streamDirection": "${request.body.direction}",
+          "streamKey": "${request.body.key}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/run-stream",
+        "params": {
+          "environmentId": "${access.id}",
+          "runId": "${wanted.id}",
+          "direction": "${request.body.direction}",
+          "key": "${request.body.key}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Run not found"
+    },
+    {
+      "fail": "invalid_params",
+      "if": "${found.rows.0.problem} != null",
+      "message": "${found.rows.0.problem}."
+    },
+    {
+      "name": "got",
+      "node": "mcp/read-records@1",
+      "if": "${found.rows.0.stream} != null",
+      "inputs": {
+        "stream": "${found.rows.0.stream}",
+        "isAwaitable": "${found.rows.0.isAwaitable}",
+        "after": "${request.body.afterEventId}",
+        "maxRecords": "${request.body.maxRecords}",
+        "timeoutInSeconds": "${request.body.timeoutInSeconds}"
+      }
+    }
+  ],
+  "result": {
+    "keys": "${found.rows.0.keys}",
+    "records": "${got.records}",
+    "cursor": "${got.cursor}",
+    "hasMore": "${got.hasMore}"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "organizations/list-members",
+  "description": "Lists the members of an organization and the people invited to it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/orgs/:organization/members",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "members-read"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "mine",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "organizations/mine",
+        "params": {
+          "userId": "${auth.subject}",
+          "organization": "${request.params.organization}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${mine.rows.0} == null",
+      "message": "Organization not found"
+    },
+    {
+      "name": "people",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "organizations/people",
+        "params": {
+          "organizationId": "${mine.rows.0.id}",
+          "userId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "members": "${people.rows.0.members}",
+    "invites": "${people.rows.0.invites}"
+  }
+}

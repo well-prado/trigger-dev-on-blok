@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/get-skew-threshold",
+  "description": "The oldest version sessions may stay on, in the environment and in the tasks that have their own.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/deployments/skew-protection-threshold",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deployment-read"
+      },
+      "errors": {
+        "invalid_json": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "skew-thresholds/get",
+        "params": {
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.shown}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/archive-branch",
+  "description": "Puts a branch away for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "archive_branch",
+      "title": "Archive Branch",
+      "description": "Archive a preview branch, or a branch of your own dev environment, like Archive branch on the Branches pages. It becomes permanently read-only: no runs can be triggered or executed in it. This cannot be undone.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-branches"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/branch-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "branchName": "${request.body.branchName}",
+          "action": "archive"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "archive_branch",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "branchName": "${request.body.branchName}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/archive-branch",
+        "params": {
+          "environmentId": "${plan.rows.0.id}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}; nothing changed."
+    }
+  ],
+  "result": {
+    "name": "${plan.rows.0.name}",
+    "archived": true
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-old-alert",
+  "description": "Hands what a channel tells by itself to alerts, or stops it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/alerts/legacy",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "errorBody": {
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid request"
+            }
+          }
+        }
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "intent",
+          "channelId",
+          "alertType"
+        ],
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "deleteLegacyAlert"
+            ]
+          },
+          "channelId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "alertType": {
+            "type": "string",
+            "minLength": 1
+          },
+          "environmentIds": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^[0-9]{1,15}([.][0-9]{1,9})?$"
+          },
+          "windowMinutes": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,6}$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scopeType": {
+            "type": "string",
+            "enum": [
+              "all",
+              "task"
+            ]
+          },
+          "scopeValue": {
+            "type": "string"
+          },
+          "notifierChannelIds": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Alerts ask their questions only in ClickHouse."
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-old-alert",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "said": "${request.body}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${done.rows.0.status}",
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${done.rows.0.body}"
+    }
+  }
+}

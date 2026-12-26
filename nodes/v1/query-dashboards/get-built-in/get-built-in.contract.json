@@ -1,0 +1,60 @@
+{
+  "id": "query-dashboards/get-built-in@1",
+  "description": "Tells of one dashboard that comes with the server.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "key"
+    ],
+    "properties": {
+      "key": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "key",
+      "title",
+      "layout",
+      "filters"
+    ],
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "layout": {
+        "type": "object",
+        "description": "As the page draws it: {\"version\", \"layout\", \"widgets\"}."
+      },
+      "filters": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "errors": [
+    "not_found"
+  ],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "query-dashboards/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "query-dashboards/built-in@1",
+      "data/pick@1"
+    ],
+    "why": "They are the original's own file; the list of dashboards tells only what is asked, not how it is drawn."
+  }
+}

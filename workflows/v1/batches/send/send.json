@@ -1,0 +1,141 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "batches/send",
+  "description": "Makes a batch with its items in one call, for SDKs before 4.3.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v2/tasks/batch",
+      "status": 202,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "batch-items"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "task"
+              ],
+              "properties": {
+                "task": {
+                  "type": "string"
+                },
+                "payload": {},
+                "context": {},
+                "options": {
+                  "$ref": "../../../../schemas/trigger-options.json"
+                }
+              }
+            }
+          },
+          "parentRunId": {
+            "type": "string"
+          },
+          "resumeParentOnCompletion": {
+            "type": "boolean"
+          }
+        }
+      },
+      "errors": {
+        "invalid_json": 500,
+        "too_many_runs": 400,
+        "random_unavailable": 503,
+        "parent_not_executing": 409,
+        "not_found": 500,
+        "token_used": 422,
+        "invalid_input": 500,
+        "invalid_item": 422,
+        "not_allowed": 403,
+        "missing_permission": 403
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      },
+      "aliases": [
+        {
+          "path": "/api/v1/tasks/batch"
+        }
+      ],
+      "maxBodyBytes": 1000000
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "tokens/read-public@1",
+      "inputs": {
+        "authorization": "${request.headers.authorization}"
+      }
+    },
+    {
+      "fail": "missing_permission",
+      "if": "${request.body.items.0} == null",
+      "message": "Unauthorized. Missing permission: batchTrigger"
+    },
+    {
+      "name": "read",
+      "node": "batches/read-items@1",
+      "inputs": {
+        "items": "${request.body.items}",
+        "runCount": 500,
+        "parentRunId": "${request.body.parentRunId}",
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}"
+      }
+    },
+    {
+      "name": "made",
+      "node": "workflows/batches/make@1",
+      "inputs": {
+        "environmentId": "${auth.subject}",
+        "items": "${read.items}",
+        "count": "${read.count}",
+        "onceKey": "${asked.onceKey}",
+        "traceparent": "${request.headers.traceparent}",
+        "fromWorker": "${request.headers.x-trigger-worker}",
+        "clientSource": "${request.headers.x-trigger-source}",
+        "asLink": "${request.headers.x-trigger-span-parent-as-link}",
+        "parentRunId": "${request.body.parentRunId}",
+        "resumeParent": "${request.body.resumeParentOnCompletion}"
+      }
+    },
+    {
+      "name": "answer",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${made.answer}"
+      }
+    }
+  ],
+  "result": "${answer.value}",
+  "response": {
+    "headers": {
+      "x-trigger-jwt-claims": "${made.claims}",
+      "x-trigger-jwt": "${made.token}"
+    }
+  }
+}

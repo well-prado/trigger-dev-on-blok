@@ -1,0 +1,70 @@
+{
+  "id": "files/sign@1",
+  "description": "Signs an address that reads or writes one file for five minutes: in the object store, or on this server when it has none.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "key",
+      "method",
+      "origin"
+    ],
+    "properties": {
+      "key": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      },
+      "method": {
+        "type": "string",
+        "enum": [
+          "GET",
+          "PUT"
+        ]
+      },
+      "origin": {
+        "type": "string",
+        "description": "The address of this server."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "url"
+    ],
+    "properties": {
+      "url": {
+        "type": "string"
+      }
+    }
+  },
+  "errors": [
+    "unauthorized",
+    "invalid_input"
+  ],
+  "effects": [],
+  "connections": {
+    "s3": {
+      "provider": "s3",
+      "optional": true
+    },
+    "key": {
+      "provider": "secret"
+    }
+  },
+  "uses": {
+    "modules": [
+      "files/lib@1",
+      "s3/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "s3/presign@1",
+      "url/sign@1"
+    ],
+    "why": "s3/presign@1 needs an object store; a server without one keeps its files in Postgres and signs an address of its own, as url/sign@1 does."
+  }
+}

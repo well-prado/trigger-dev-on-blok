@@ -1,0 +1,212 @@
+{
+  "node": "tokens/allow@1",
+  "cases": [
+    {
+      "name": "admin does everything",
+      "input": {
+        "scopes": [
+          "admin"
+        ],
+        "action": "write",
+        "any": [
+          "waitpoints:w_1"
+        ]
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "an id with colons is one id",
+      "input": {
+        "scopes": [
+          "read:tags:user:1"
+        ],
+        "action": "read",
+        "any": [
+          "runs"
+        ],
+        "alsoAny": {
+          "type": "tags",
+          "ids": "vip,user:1"
+        }
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "every task needs its scope",
+      "input": {
+        "scopes": [
+          "read:tasks:a"
+        ],
+        "action": "read",
+        "any": [
+          "runs",
+          "tasks"
+        ],
+        "every": {
+          "type": "tasks",
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "with each of them it opens",
+      "input": {
+        "scopes": [
+          "read:tasks:a",
+          "read:tasks:b"
+        ],
+        "action": "read",
+        "any": [
+          "runs",
+          "tasks"
+        ],
+        "every": {
+          "type": "tasks",
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "an empty list of tasks opens nothing",
+      "input": {
+        "scopes": [
+          "read:tasks:a"
+        ],
+        "action": "read",
+        "any": [
+          "runs"
+        ],
+        "every": {
+          "type": "tasks",
+          "ids": null
+        }
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "reading is not writing",
+      "input": {
+        "scopes": [
+          "read:all"
+        ],
+        "action": "write",
+        "any": [
+          "runs:run_1"
+        ]
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "the list can be a field of the query",
+      "input": {
+        "scopes": [
+          "read:tasks:a"
+        ],
+        "action": "read",
+        "any": [
+          "runs"
+        ],
+        "every": {
+          "type": "tasks",
+          "ids": {
+            "filter[taskIdentifier]": "a, b"
+          },
+          "field": "filter[taskIdentifier]"
+        }
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "a terse route does not say what is missing",
+      "input": {
+        "scopes": [
+          "read:runs"
+        ],
+        "action": "write",
+        "any": [
+          "envvars"
+        ],
+        "terse": true
+      },
+      "expect": {
+        "error": "forbidden"
+      }
+    },
+    {
+      "name": "who may write may update and trigger",
+      "input": {
+        "scopes": [
+          "write:prompts:a"
+        ],
+        "action": "update",
+        "any": [
+          "prompts:a"
+        ]
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "a refusal in the words of the route",
+      "input": {
+        "scopes": [
+          "read:runs"
+        ],
+        "action": "read",
+        "any": [
+          "deployments"
+        ],
+        "refusal": "You don't have permission."
+      },
+      "expect": {
+        "error": "not_allowed"
+      }
+    },
+    {
+      "name": "who only reads manages nothing",
+      "input": {
+        "scopes": [
+          "read:all"
+        ],
+        "action": "manage",
+        "any": [
+          "project"
+        ]
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    }
+  ]
+}

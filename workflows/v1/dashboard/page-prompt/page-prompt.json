@@ -1,0 +1,103 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-prompt",
+  "description": "Shows a prompt with its versions and the calls to models made with it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/prompts/:promptSlug",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/prompt",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "slug": "${request.params.promptSlug}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${shown.rows.0} == null",
+      "message": "Prompt not found"
+    },
+    {
+      "name": "made",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/prompt-generations",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "slug": "${request.params.promptSlug}",
+          "asked": "${request.query}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/prompts/${request.params.promptSlug}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "promptsPromptSlug": {
+      "prompt": "${shown.rows.0.prompt}",
+      "versions": "${shown.rows.0.versions}",
+      "currentVersion": "${shown.rows.0.current}",
+      "overrideVersion": "${shown.rows.0.override}",
+      "generations": "${made.rows.0.generations}",
+      "generationsPagination": "${made.rows.0.pagination}",
+      "possibleModels": "${shown.rows.0.models}",
+      "possibleOperations": "${shown.rows.0.operations}",
+      "possibleProviders": "${shown.rows.0.providers}",
+      "resizable": {},
+      "canWritePrompts": true,
+      "canPromote": true,
+      "organizationId": "${access.rows.0.organizationId}",
+      "projectId": "${access.rows.0.projectId}",
+      "environmentId": "${access.rows.0.id}"
+    }
+  },
+  "response": {
+    "page": "Prompts/Show",
+    "redirect": "${first.rows.0.path}"
+  }
+}

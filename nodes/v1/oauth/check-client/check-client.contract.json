@@ -1,0 +1,94 @@
+{
+  "id": "oauth/check-client@1",
+  "description": "Reads what an application says of itself when it registers, or in the document its id is the address of: checks where it wants to be answered, and names it the same way each time.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "said"
+    ],
+    "properties": {
+      "said": {
+        "description": "The body of the registration, or the document."
+      },
+      "documentOf": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The address of the document, which must name itself so; null for a registration."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "error",
+      "description",
+      "redirectUris",
+      "name",
+      "shownName",
+      "registrationHash",
+      "family"
+    ],
+    "properties": {
+      "error": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "description": {
+        "type": "string",
+        "description": "Why it is refused, or nothing."
+      },
+      "redirectUris": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "shownName": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The name with what cannot be seen written out."
+      },
+      "registrationHash": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The same registration has the same."
+      },
+      "family": {
+        "type": "string",
+        "description": "The same application on many computers has the same."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "validate/schema@1",
+      "url/build@1",
+      "data/map@1"
+    ],
+    "why": "What counts is the list of addresses that may get a person's code, each read as a URL reads it."
+  },
+  "properties": [
+    {
+      "name": "one that is refused is told why and leaves no address",
+      "holds": "(output.error == null && len(output.redirectUris) > 0) || (len(output.description) > 0 && len(output.redirectUris) == 0)"
+    }
+  ]
+}

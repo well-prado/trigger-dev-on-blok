@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/download-trace",
+  "description": "Downloads the trace of a run as a file.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/runs/:runParam/logs/download",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/trace-to-write",
+        "params": {
+          "userId": "${auth.subject}",
+          "id": "${request.params.runParam}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "most": 10000
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${run.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "file",
+      "node": "dashboard/write-trace@1",
+      "inputs": {
+        "run": "${run.rows.0.run}",
+        "spans": "${run.rows.0.spans}",
+        "most": 10000,
+        "format": "${request.query.format}"
+      }
+    }
+  ],
+  "result": "${file}"
+}

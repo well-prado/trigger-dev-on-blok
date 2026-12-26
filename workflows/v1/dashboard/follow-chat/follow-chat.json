@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/follow-chat",
+  "description": "Tells the playground what the agent and the person say, as it is written.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/playground/realtime/v1/sessions/:sessionParam/:io",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "live": {
+        "on": [
+          "chat:${request.params.sessionParam}"
+        ],
+        "timeout": "1h"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "followed",
+      "node": "db/touch@1",
+      "if": "${request.live.look} == 1",
+      "inputs": {
+        "query": "realtime/follow",
+        "params": {
+          "channel": "chat:${request.params.sessionParam}"
+        }
+      }
+    },
+    {
+      "name": "seen",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/session-look",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "session": "${request.params.sessionParam}",
+          "io": "${request.params.io}",
+          "channel": "",
+          "lastSeen": "${request.live.cursor}",
+          "wait": "${request.headers.timeout-seconds}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${seen.rows.0} == null",
+      "message": "Session not found"
+    }
+  ],
+  "result": "${seen.rows.0.answer}"
+}

@@ -1,0 +1,289 @@
+{
+  "node": "sessions/allow@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'k1.AAAAAAAAAAAAAAAAsLhBA4TZwthAW_xEmrObzrAhzt-55R-tOKQC2kUc0Q-ahZVznVPZ55uv-t6zKJw')"
+    },
+    {
+      "sql": "INSERT INTO sessions (id, environment_id, external_id, type, task, trigger_config, run_options) VALUES ('session_1', 'env_1', 'chat-1', 'chat.agent', 'chat', '{\"basePayload\":{}}', '{}')"
+    }
+  ],
+  "cases": [
+    {
+      "name": "a scope with its id opens it by its name",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "read:sessions:session_1"
+        ],
+        "action": "read",
+        "session": "chat-1"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "a scope with its name opens it by its id",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "read:sessions:chat-1"
+        ],
+        "action": "read",
+        "session": "session_1"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "a scope of another session does not",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "read:sessions:chat-2"
+        ],
+        "action": "read",
+        "session": "chat-1"
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "a scope of one side opens that side",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "read:sessions:chat-1:out"
+        ],
+        "action": "read",
+        "session": "chat-1",
+        "io": "out"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "and not the other",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "read:sessions:chat-1:out"
+        ],
+        "action": "read",
+        "session": "chat-1",
+        "io": "in"
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "a scope of a channel opens it",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "write:sessions:chat-1:channels:tools"
+        ],
+        "action": "write",
+        "session": "session_1",
+        "io": "in",
+        "channel": "tools"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "and not the session's own",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "write:sessions:chat-1:channels:tools"
+        ],
+        "action": "write",
+        "session": "chat-1",
+        "io": "in"
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "one that is not there is left to the route",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "read:runs"
+        ],
+        "action": "read",
+        "session": "session_9",
+        "io": "out"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "no such side",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "admin"
+        ],
+        "action": "read",
+        "session": "chat-1",
+        "io": "side"
+      },
+      "expect": {
+        "error": "invalid_params"
+      }
+    },
+    {
+      "name": "changing one is for its owner",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "write:sessions:chat-1"
+        ],
+        "action": "admin",
+        "session": "chat-1"
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "making one needs its task",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "write:sessions"
+        ],
+        "action": "write",
+        "session": "chat-9",
+        "task": "chat"
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "and the session",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "trigger:tasks:chat"
+        ],
+        "action": "write",
+        "session": "chat-9",
+        "task": "chat"
+      },
+      "expect": {
+        "error": "forbidden"
+      }
+    },
+    {
+      "name": "both do",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "trigger:tasks:chat",
+          "write:sessions:chat-9"
+        ],
+        "action": "write",
+        "session": "chat-9",
+        "task": "chat"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "one of another task is not taken over",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "trigger:tasks:other",
+          "write:sessions"
+        ],
+        "action": "write",
+        "session": "chat-1",
+        "task": "other"
+      },
+      "expect": {
+        "error": "forbidden"
+      }
+    },
+    {
+      "name": "a public token does not write what the task says",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "write:sessions:chat-1"
+        ],
+        "action": "write",
+        "stream": "session:out::chat-1",
+        "role": "public"
+      },
+      "expect": {
+        "error": "forbidden"
+      }
+    },
+    {
+      "name": "a secret key does",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "admin"
+        ],
+        "action": "write",
+        "stream": "session:out::chat-1",
+        "role": "environment"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "a public token writes to a named channel it holds",
+      "input": {
+        "environmentId": "env_1",
+        "scopes": [
+          "write:sessions:chat-1"
+        ],
+        "action": "write",
+        "stream": "session:in:tools:chat-1",
+        "role": "public"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    }
+  ]
+}

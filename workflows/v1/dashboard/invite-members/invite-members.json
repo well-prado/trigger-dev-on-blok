@@ -1,0 +1,78 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/invite-members",
+  "description": "Invites people to an organization by e-mail.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/invite",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422,
+        "invalid_input": 422,
+        "mail_not_configured": 503,
+        "missing_param": 500
+      },
+      "body": {
+        "type": "object"
+      },
+      "rateLimit": {
+        "limit": 20,
+        "per": "1m"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "post",
+      "node": "mail/ready@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/invite-people",
+        "params": {
+          "organizationId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "emails": "${request.body.emails}",
+          "role": "${request.body.rbacRoleId}",
+          "mail": "${post.ready}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "name": "letters",
+      "node": "workflows/dashboard/deliver-invite@1",
+      "each": "${done.rows.0.sent}",
+      "inputs": {
+        "to": "${item.email}",
+        "token": "${item.token}",
+        "organization": "${done.rows.0.organization}",
+        "inviter": "${done.rows.0.inviter}"
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${done.rows.0.said}",
+      "type": "success"
+    },
+    "redirectTo": "${done.rows.0.goesTo}"
+  }
+}

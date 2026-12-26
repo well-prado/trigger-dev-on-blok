@@ -1,0 +1,178 @@
+{
+  "id": "llm/get-model@1",
+  "description": "Tells of one model this server knows the price of, with its prices.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "model"
+    ],
+    "properties": {
+      "model": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "friendlyId",
+          "modelName",
+          "displayId",
+          "releaseDate",
+          "provider",
+          "description",
+          "contextWindow",
+          "maxOutputTokens",
+          "features",
+          "inputPrice",
+          "outputPrice",
+          "variants",
+          "matchPattern",
+          "source",
+          "pricingTiers"
+        ],
+        "properties": {
+          "friendlyId": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "displayId": {
+            "type": "string"
+          },
+          "releaseDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contextWindow": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "maxOutputTokens": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "inputPrice": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Dollars for one token."
+          },
+          "outputPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "friendlyId",
+                "modelName",
+                "displayId",
+                "releaseDate"
+              ],
+              "properties": {
+                "friendlyId": {
+                  "type": "string"
+                },
+                "modelName": {
+                  "type": "string"
+                },
+                "displayId": {
+                  "type": "string"
+                },
+                "releaseDate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "matchPattern": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "pricingTiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "isDefault",
+                "prices"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "isDefault": {
+                  "type": "boolean"
+                },
+                "prices": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "errors": [
+    "not_found"
+  ],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "llm/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "db/query@1",
+      "data/pick@1"
+    ],
+    "why": "The original's catalog of models is code that comes with the server."
+  }
+}

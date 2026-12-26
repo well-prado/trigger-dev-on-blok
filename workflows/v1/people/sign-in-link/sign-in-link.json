@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "people/sign-in-link",
+  "description": "Makes a sign-in link for its operator to hand over, on a server that sends no e-mail; no route starts it, only `blokctl run`.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "link",
+      "node": "auth/magic-link@1",
+      "inputs": { "email": "${request.body.email}", "ttlSeconds": 3600 }
+    },
+    {
+      "name": "url",
+      "node": "url/build@1",
+      "inputs": { "base": "${env.BLOK_PUBLIC_APP_URL}/magic", "query": { "token": "${link.token}" } }
+    }
+  ],
+  "result": { "url": "${url.url}", "expiresAt": "${link.expiresAt}" }
+}

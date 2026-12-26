@@ -1,0 +1,122 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-playground-agent",
+  "description": "Shows the chat with an agent, new or going on.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/playground/:agentParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/playground",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "going",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/chat-going-on",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "agent": "${request.params.agentParam}",
+          "userId": "${auth.subject}",
+          "conversation": "${request.query.conversation}"
+        }
+      }
+    },
+    {
+      "name": "token",
+      "node": "tokens/sign@1",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "type": "JWT",
+        "expiresInSeconds": 3600,
+        "claims": {
+          "sub": "${access.rows.0.id}",
+          "pub": true,
+          "iss": "https://id.trigger.dev",
+          "aud": "https://api.trigger.dev",
+          "scopes": [
+            "read:sessions:${going.rows.0.chat}",
+            "write:sessions:${going.rows.0.chat}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/playground-agent",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "agent": "${request.params.agentParam}",
+          "userId": "${auth.subject}",
+          "conversation": "${request.query.conversation}",
+          "token": "${token.token}",
+          "apiOrigin": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.page} == null",
+      "message": "Agent not found"
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/playground/${request.params.agentParam}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "playground": "${shown.rows.0.page}",
+    "playgroundAgentParam": "${found.rows.0.page}"
+  },
+  "response": {
+    "page": "Playground/Agent",
+    "redirect": "${first.rows.0.path}"
+  }
+}

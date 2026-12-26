@@ -1,0 +1,62 @@
+{
+  "id": "traces/from-otlp@1",
+  "description": "Turns what the exporter of a run sent into the rows a trace is stored with.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "spans": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        },
+        "description": "As otlp/decode@1 gives them."
+      },
+      "logs": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "rows",
+      "count"
+    ],
+    "properties": {
+      "rows": {
+        "type": "string",
+        "description": "The rows as JSON text, for one insert."
+      },
+      "count": {
+        "type": "integer"
+      }
+    }
+  },
+  "errors": [],
+  "uses": {
+    "modules": [
+      "llm/lib@1",
+      "traces/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "otlp/decode@1",
+      "data/map@1",
+      "data/filter@1"
+    ],
+    "why": "Which spans are the runner's, where it names the run, how it marks a span still open and which attributes are its own are rules of Trigger.dev."
+  },
+  "properties": [
+    {
+      "name": "never more rows than records",
+      "holds": "output.count <= len(input.spans) + len(input.logs)"
+    }
+  ]
+}

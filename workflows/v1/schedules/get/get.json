@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "schedules/get",
+  "description": "A schedule with its next time.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/schedules/:scheduleId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "secret-key"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "schedules/get",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "wanted": "${request.params.scheduleId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "message": "Schedule not found",
+      "if": "${found.rows.0} == null"
+    },
+    {
+      "name": "shown",
+      "node": "schedules/show@1",
+      "inputs": {
+        "schedules": "${found.rows.0.schedules}"
+      }
+    }
+  ],
+  "result": "${shown.schedules.0}"
+}

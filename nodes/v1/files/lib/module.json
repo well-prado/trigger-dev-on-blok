@@ -1,0 +1,8 @@
+{
+  "id": "files/lib@1",
+  "uses": {
+    "modules": [
+      "s3/lib@1"
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "people/say-name",
+  "description": "Notes the name of a person, once.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/profile/complete",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "person"
+      },
+      "errors": {},
+      "body": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^\\s*\\S[\\s\\S]{1,48}\\S\\s*$"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "people/say-name",
+        "params": {
+          "userId": "${auth.subject}",
+          "name": "${request.body.name}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "updated": "${done.rows.0.updated}"
+  }
+}

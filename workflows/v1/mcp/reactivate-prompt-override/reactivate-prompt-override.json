@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/reactivate-prompt-override",
+  "description": "Brings an override of a prompt back, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "reactivate_prompt_override",
+      "title": "Reactivate Prompt Override",
+      "description": "Reactivate a previous dashboard-sourced version as the active override. Use get_prompt_versions to find dashboard versions that can be reactivated.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-update-prompts"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/prompt-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "slug": "${request.body.slug}",
+          "action": "reactivate",
+          "version": "${request.body.version}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "reactivate_prompt_override",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "slug": "${request.body.slug}",
+          "version": "${request.body.version}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "prompts/change",
+        "params": {
+          "environmentId": "${access.id}",
+          "slug": "${approved.arguments.slug}",
+          "what": "reactivate",
+          "options": {
+            "version": "${approved.arguments.version}"
+          }
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.missing} != null || ${done.rows.0.problem} != null",
+      "message": "The prompt changed meanwhile; nothing changed. Call the tool again."
+    }
+  ],
+  "result": {
+    "slug": "${approved.arguments.slug}",
+    "override": "${approved.arguments.version}"
+  }
+}

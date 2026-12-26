@@ -1,0 +1,33 @@
+{
+  "node": "dashboard/analyze-alert-query@1",
+  "cases": [
+    {
+      "name": "a count can cross a limit",
+      "input": {
+        "query": "SELECT count() AS n FROM runs"
+      },
+      "expect": {
+        "output": {
+          "analysis": {
+            "errors": [],
+            "columns": [
+              {
+                "name": "n",
+                "role": "measure"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "what is no query",
+      "input": {
+        "query": ""
+      },
+      "expect": {
+        "output": {}
+      }
+    }
+  ]
+}

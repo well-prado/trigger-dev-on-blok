@@ -1,0 +1,357 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`a call to a model is shown with what it cost, and counts once: a whole call 1`] = `
+{
+  "message": "ai.generateText",
+  "style": {
+    "icon": "ai-provider-openai",
+  },
+}
+`;
+
+exports[`a call to a model is shown with what it cost, and counts once: one answer, some of it from the cache 1`] = `
+{
+  "ai": {
+    "cacheCreationCost": 0,
+    "cachedCost": 0.00125,
+    "cachedTokens": 1000,
+    "durationMs": "as the span says",
+    "finishReason": "stop",
+    "inputCost": 0.0005,
+    "inputTokens": 1200,
+    "model": "gpt-4o-2024-08-06",
+    "operationName": "ai.generateText.doGenerate",
+    "outputCost": 0.00030000000000000003,
+    "outputTokens": 30,
+    "provider": "openai.responses",
+    "responseText": "Hi.",
+    "tokensPerSecond": 15,
+    "totalCost": 0.00205,
+    "totalTokens": 1230,
+  },
+  "llm": {
+    "cache_creation_cost": 0,
+    "cached_cost": 0.00125,
+    "input_cost": 0.0005,
+    "matched_model": "gpt-4o-2024-08-06",
+    "matched_model_id": "id",
+    "output_cost": 0.00030000000000000003,
+    "pricing_tier": "Standard",
+    "pricing_tier_id": "id",
+    "total_cost": 0.00205,
+  },
+  "message": "ai.generateText.doGenerate",
+  "style": {
+    "accessory": {
+      "items": [
+        {
+          "icon": "tabler-cube",
+          "text": "gpt-4o-2024-08-06",
+        },
+        {
+          "icon": "tabler-hash",
+          "text": "1.2k",
+        },
+        {
+          "icon": "tabler-currency-dollar",
+          "text": "$0.002050",
+        },
+      ],
+      "style": "pills",
+    },
+    "icon": "ai-provider-openai",
+  },
+}
+`;
+
+exports[`a call to a model is shown with what it cost, and counts once: a streamed answer 1`] = `
+{
+  "ai": {
+    "cacheCreationCost": 0,
+    "cachedCost": 0,
+    "durationMs": "as the span says",
+    "finishReason": "tool-calls",
+    "inputCost": 1.5,
+    "inputTokens": 250000,
+    "model": "claude-sonnet-4-5-20250929",
+    "msToFirstChunk": 420,
+    "operationName": "ai.streamText.doStream",
+    "outputCost": 0.045000000000000005,
+    "outputTokens": 2000,
+    "provider": "anthropic.messages",
+    "tokensPerSecond": 55,
+    "totalCost": 1.545,
+    "totalTokens": 252000,
+  },
+  "llm": {
+    "cache_creation_cost": 0,
+    "cached_cost": 0,
+    "input_cost": 1.5,
+    "matched_model": "claude-sonnet-4-5-20250929",
+    "matched_model_id": "id",
+    "output_cost": 0.045000000000000005,
+    "pricing_tier": "Large Context",
+    "pricing_tier_id": "id",
+    "total_cost": 1.545,
+  },
+  "message": "ai.streamText.doStream",
+  "style": {
+    "accessory": {
+      "items": [
+        {
+          "icon": "tabler-cube",
+          "text": "claude-sonnet-4-5-20250929",
+        },
+        {
+          "icon": "tabler-hash",
+          "text": "252.0k",
+        },
+        {
+          "icon": "tabler-currency-dollar",
+          "text": "$1.54",
+        },
+      ],
+      "style": "pills",
+    },
+    "icon": "ai-provider-anthropic",
+  },
+}
+`;
+
+exports[`a call to a model is shown with what it cost, and counts once: a price the gateway tells 1`] = `
+{
+  "ai": {
+    "durationMs": "as the span says",
+    "inputTokens": 10,
+    "model": "xai/grok-x",
+    "operationName": "ai.generateText.doGenerate",
+    "outputTokens": 5,
+    "provider": "gateway",
+    "tokensPerSecond": 2.5,
+    "totalCost": 0.0006615,
+    "totalTokens": 15,
+  },
+  "llm": {
+    "cost_source": "gateway",
+    "total_cost": 0.0006615,
+  },
+  "message": "ai.generateText.doGenerate",
+  "style": {
+    "accessory": {
+      "items": [
+        {
+          "icon": "tabler-cube",
+          "text": "xai/grok-x",
+        },
+        {
+          "icon": "tabler-hash",
+          "text": "15",
+        },
+        {
+          "icon": "tabler-currency-dollar",
+          "text": "$0.000661",
+        },
+      ],
+      "style": "pills",
+    },
+    "icon": "ai-provider-xai",
+  },
+}
+`;
+
+exports[`a call to a model is shown with what it cost, and counts once: a model nobody knows 1`] = `
+{
+  "ai": {
+    "durationMs": "as the span says",
+    "inputTokens": 10,
+    "model": "house-1",
+    "operationName": "chat",
+    "outputTokens": 5,
+    "provider": "unknown",
+    "tokensPerSecond": 2.5,
+    "totalTokens": 15,
+  },
+  "message": "chat house-1",
+  "style": {
+    "accessory": {
+      "items": [
+        {
+          "icon": "tabler-cube",
+          "text": "house-1",
+        },
+        {
+          "icon": "tabler-hash",
+          "text": "15",
+        },
+      ],
+      "style": "pills",
+    },
+  },
+}
+`;
+
+exports[`a call to a model is shown with what it cost, and counts once: an agent, which repeats what its calls cost 1`] = `
+{
+  "ai": {
+    "cacheCreationCost": 0,
+    "cachedCost": 0,
+    "durationMs": "as the span says",
+    "inputCost": 0.00025,
+    "inputTokens": 100,
+    "model": "gpt-4o",
+    "operationName": "invoke_agent",
+    "outputCost": 0.0005,
+    "outputTokens": 50,
+    "provider": "openai",
+    "tokensPerSecond": 25,
+    "totalCost": 0.00075,
+    "totalTokens": 150,
+  },
+  "llm": {
+    "cache_creation_cost": 0,
+    "cached_cost": 0,
+    "input_cost": 0.00025,
+    "matched_model": "gpt-4o",
+    "matched_model_id": "id",
+    "output_cost": 0.0005,
+    "pricing_tier": "Standard",
+    "pricing_tier_id": "id",
+    "total_cost": 0.00075,
+  },
+  "message": "invoke_agent helper",
+  "style": {
+    "accessory": {
+      "items": [
+        {
+          "icon": "tabler-cube",
+          "text": "gpt-4o",
+        },
+        {
+          "icon": "tabler-hash",
+          "text": "150",
+        },
+        {
+          "icon": "tabler-currency-dollar",
+          "text": "$0.000750",
+        },
+      ],
+      "style": "pills",
+    },
+    "icon": "ai-provider-openai",
+  },
+}
+`;
+
+exports[`a call to a model is shown with what it cost, and counts once: a tool 1`] = `
+{
+  "message": "ai.toolCall",
+  "style": {
+    "icon": "hero-wrench",
+  },
+}
+`;
+
+exports[`a call to a model is shown with what it cost, and counts once: a prompt 1`] = `
+{
+  "message": "prompt.resolve()",
+  "style": {
+    "accessory": {
+      "items": [
+        {
+          "icon": "tabler-file-text-ai",
+          "text": "greeting v1",
+        },
+      ],
+      "style": "pills",
+    },
+    "icon": "file-text",
+  },
+}
+`;
+
+exports[`a call to a model is shown with what it cost, and counts once: counted 1`] = `
+[
+  {
+    "cache_creation_cost": 0,
+    "cache_creation_tokens": 0,
+    "cached_read_cost": 0.00125,
+    "cached_read_tokens": 1000,
+    "cost_source": "registry",
+    "duration": 2000000000,
+    "finish_reason": "stop",
+    "gen_ai_system": "openai.responses",
+    "input_cost": 0.0005,
+    "input_tokens": 1200,
+    "metadata": {
+      "prompt.slug": "greeting",
+      "prompt.version": "1",
+      "userId": "u1",
+    },
+    "ms_to_first_chunk": 0,
+    "operation_id": "ai.generateText.doGenerate",
+    "output_cost": 0.0003,
+    "output_tokens": 30,
+    "prompt_slug": "greeting",
+    "prompt_version": 1,
+    "provider_cost": 0,
+    "request_model": "gpt-4o",
+    "response_model": "gpt-4o-2024-08-06",
+    "task_identifier": "a",
+    "tokens_per_second": 0,
+    "total_cost": 0.00205,
+    "total_tokens": 1230,
+  },
+  {
+    "cache_creation_cost": 0,
+    "cache_creation_tokens": 0,
+    "cached_read_cost": 0,
+    "cached_read_tokens": 0,
+    "cost_source": "gateway",
+    "duration": 2000000000,
+    "finish_reason": "",
+    "gen_ai_system": "gateway",
+    "input_cost": 0,
+    "input_tokens": 10,
+    "metadata": {},
+    "ms_to_first_chunk": 0,
+    "operation_id": "ai.generateText.doGenerate",
+    "output_cost": 0,
+    "output_tokens": 5,
+    "prompt_slug": "",
+    "prompt_version": 0,
+    "provider_cost": 0.0006615,
+    "request_model": "xai/grok-x",
+    "response_model": "xai/grok-x",
+    "task_identifier": "a",
+    "tokens_per_second": 0,
+    "total_cost": 0.0006615,
+    "total_tokens": 15,
+  },
+  {
+    "cache_creation_cost": 0,
+    "cache_creation_tokens": 0,
+    "cached_read_cost": 0,
+    "cached_read_tokens": 0,
+    "cost_source": "registry",
+    "duration": 2000000000,
+    "finish_reason": "tool-calls",
+    "gen_ai_system": "anthropic.messages",
+    "input_cost": 1.5,
+    "input_tokens": 250000,
+    "metadata": {},
+    "ms_to_first_chunk": 420,
+    "operation_id": "ai.streamText.doStream",
+    "output_cost": 0.045,
+    "output_tokens": 2000,
+    "prompt_slug": "",
+    "prompt_version": 0,
+    "provider_cost": 0,
+    "request_model": "claude-sonnet-4-5",
+    "response_model": "claude-sonnet-4-5-20250929",
+    "task_identifier": "a",
+    "tokens_per_second": 55,
+    "total_cost": 1.545,
+    "total_tokens": 252000,
+  },
+]
+`;

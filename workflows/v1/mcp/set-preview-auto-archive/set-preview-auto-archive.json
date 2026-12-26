@@ -1,0 +1,95 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/set-preview-auto-archive",
+  "description": "Sets when preview branches are archived by themselves, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "set_preview_auto_archive",
+      "title": "Set Preview Branch Auto-Archive",
+      "description": "Set or turn off automatic archiving of preview branches, like the auto-archive settings on the Preview branches page: branches are archived a number of days after their last deployment (or creation), except excluded branch names. Pass days null to turn it off.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-branches"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "names",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "excluded": "${request.body.excludedBranches}"
+        }
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/archiving-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "days": "${request.body.days}",
+          "said": "${names.text}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "set_preview_auto_archive",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "days": "${request.body.days}",
+          "excludedBranches": "${request.body.excludedBranches}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/set-archiving",
+        "params": {
+          "asked": "${plan.rows.0.change}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}; nothing changed."
+    }
+  ],
+  "result": {
+    "days": "${request.body.days}"
+  }
+}

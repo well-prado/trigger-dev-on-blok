@@ -1,0 +1,116 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/start",
+  "description": "Starts a run by itself or in place of an old one, as the test and replay pages and a replay by the API ask.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "run_",
+        "dashes": false
+      }
+    },
+    {
+      "name": "prepared",
+      "node": "runs/prepare@1",
+      "inputs": {
+        "task": "${request.body.task}",
+        "payload": "${request.body.payload}",
+        "options": "${request.body.options}",
+        "environmentId": "${request.body.environmentId}",
+        "role": "person"
+      }
+    },
+    {
+      "name": "checked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/start-problem",
+        "params": {
+          "environmentId": "${request.body.environmentId}",
+          "task": "${request.body.task}",
+          "region": "${prepared.region}",
+          "lockedVersion": "${prepared.lockedVersion}",
+          "limits": "${prepared.limits}",
+          "externalDeploymentId": "${prepared.externalDeploymentId}",
+          "queue": "${prepared.queue}",
+          "waiting": null,
+          "waits": null
+        }
+      }
+    },
+    {
+      "fail": "cannot_start",
+      "if": "${checked.rows.0.problem} != null",
+      "message": "${checked.rows.0.problem}"
+    },
+    {
+      "name": "items",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": [
+          {
+            "index": 0,
+            "id": "${id.id}",
+            "task": "${request.body.task}",
+            "tags": "${prepared.tags}",
+            "payload": "${prepared.payload}",
+            "payloadType": "${prepared.payloadType}",
+            "metadata": "${prepared.metadata}",
+            "metadataType": "${prepared.metadataType}",
+            "queue": "${prepared.queue}",
+            "delayedUntil": "${prepared.delayedUntil}",
+            "ttl": "${prepared.ttl}",
+            "ttlSeconds": "${prepared.ttlSeconds}",
+            "maxAttempts": "${prepared.maxAttempts}",
+            "maxDurationSeconds": "${prepared.maxDurationSeconds}",
+            "priorityMs": "${prepared.priorityMs}",
+            "idempotencyKey": "${prepared.idempotencyKey}",
+            "idempotencyExpiresAt": "${prepared.idempotencyExpiresAt}",
+            "concurrencyKey": "${prepared.concurrencyKey}",
+            "limits": "${prepared.limits}",
+            "machine": "${prepared.machine}",
+            "isTest": "${prepared.isTest}",
+            "lockedVersion": "${prepared.lockedVersion}",
+            "region": "${prepared.region}",
+            "source": "${request.body.source}",
+            "clientSource": "${request.body.clientSource}",
+            "replayedFrom": "${request.body.replayOf}",
+            "idempotencyOptions": "${prepared.idempotencyOptions}",
+            "debounce": "${prepared.debounce}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/trigger",
+        "params": {
+          "environmentId": "${request.body.environmentId}",
+          "batchId": null,
+          "items": "${items.text}"
+        }
+      }
+    },
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/started-run",
+        "params": {
+          "id": "${run.rows.0.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${run.rows.0.id}",
+    "spanId": "${place.rows.0.spanId}",
+    "path": "${place.rows.0.path}/runs/${run.rows.0.id}?span=${place.rows.0.spanId}"
+  }
+}

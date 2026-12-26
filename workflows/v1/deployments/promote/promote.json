@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/promote",
+  "description": "Makes a deployed version the current one: a newer one, or any with allowRollbacks, which clears the skew thresholds above it. A person's own token names the project and environment in headers.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/deployments/:version/promote",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-any@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "errors": {
+        "no_target": 400,
+        "not_found": 404,
+        "refused": 400,
+        "invalid_json": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.headers.x-trigger-project-ref}",
+          "stage": "${request.headers.x-trigger-environment}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "no_target",
+      "if": "${environment.rows.0.missing} != null && (${request.headers.x-trigger-project-ref} == null || ${request.headers.x-trigger-environment} == null)",
+      "message": "Specify a project ref and environment"
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "${environment.rows.0.missing}"
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "deployments/promote",
+        "params": {
+          "environmentId": "${environment.rows.0.id}",
+          "version": "${request.params.version}",
+          "allowRollbacks": "${request.query.allowRollbacks}",
+          "caller": "${auth.subject}",
+          "credential": "${request.headers.authorization}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.problem} == 'Deployment not found'",
+      "message": "Deployment not found"
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${done.rows.0.shown}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

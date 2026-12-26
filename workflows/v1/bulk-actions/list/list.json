@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "bulk-actions/list",
+  "description": "The actions over many runs of an environment, newest first, in pages.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/bulk-actions",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-list"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "page[size]": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "page[after]": {
+            "type": "string"
+          },
+          "page[before]": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.query}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "bulk-actions/list",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "asked": "${asked.text}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.page}"
+}

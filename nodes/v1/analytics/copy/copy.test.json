@@ -1,0 +1,100 @@
+{
+  "node": "analytics/copy@1",
+  "connections": {
+    "clickhouse": {
+      "url": "{{http}}",
+      "user": "default",
+      "password": "x"
+    }
+  },
+  "http": [
+    {
+      "method": "POST",
+      "path": "/",
+      "body": {}
+    }
+  ],
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('o', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p', 'o', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed, max_concurrency) VALUES ('e', 'o', 'p', 'dev', 'DEVELOPMENT', 'h', 'sealed', 10)"
+    }
+  ],
+  "cases": [
+    {
+      "name": "nothing changed",
+      "input": {},
+      "expect": {
+        "output": {
+          "copied": 0,
+          "sent": 0,
+          "cut": 0
+        }
+      }
+    },
+    {
+      "name": "a run that changed is copied once, with what happened to its queue",
+      "setup": [
+        {
+          "sql": "SELECT start_analytics(1)"
+        },
+        {
+          "sql": "INSERT INTO runs (id, environment_id, task, execution_status, status, note, payload_type, queue, trigger_function, max_attempts, ready_at) VALUES ('run_1', 'e', 'a', 'QUEUED', 'QUEUED', 'made', 'application/json', 'task/a', 'trigger', 3, now())"
+        },
+        {
+          "sql": "UPDATE runs SET tags = '{x}' WHERE id = 'run_1'"
+        }
+      ],
+      "input": {},
+      "expect": {
+        "output": {
+          "copied": 1,
+          "sent": 4,
+          "cut": 0
+        },
+        "sql": [
+          {
+            "sql": "SELECT CAST(count(*) AS integer) AS n FROM run_changes",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "what was not copied is still there",
+      "setup": [
+        {
+          "sql": "UPDATE runs SET tags = '{y}' WHERE id = 'run_1'"
+        }
+      ],
+      "input": {},
+      "connections": {
+        "clickhouse": {
+          "url": "http://127.0.0.1:9"
+        }
+      },
+      "expect": {
+        "error": "upstream_unavailable",
+        "sql": [
+          {
+            "sql": "SELECT CAST(count(*) AS integer) AS n FROM run_changes",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

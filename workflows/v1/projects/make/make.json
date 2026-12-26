@@ -1,0 +1,146 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects/make",
+  "description": "Makes a project with its development, staging, preview and production environments, each with a secret key, and a development environment for each other member.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "member",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "organizations/membership",
+        "params": {
+          "userId": "${request.body.userId}",
+          "organization": "${request.body.organization}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${member.rows.0} == null",
+      "message": "Organization not found"
+    },
+    {
+      "fail": "project_limit",
+      "if": "${member.rows.0.full} == true",
+      "message": "This organization has reached the maximum number of projects (${member.rows.0.maxProjects})."
+    },
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7
+      }
+    },
+    {
+      "name": "slug",
+      "node": "text/slug@1",
+      "inputs": {
+        "text": "${request.body.name}"
+      }
+    },
+    {
+      "name": "suffix",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "${slug.slug}-"
+        ],
+        "length": 4
+      }
+    },
+    {
+      "name": "ref",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "proj_"
+        ],
+        "length": 20,
+        "alphabet": "lower"
+      }
+    },
+    {
+      "name": "keys",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_dev_",
+          "tr_stg_",
+          "tr_preview_",
+          "tr_prod_"
+        ],
+        "length": 24
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "each": "${keys.tokens}",
+      "inputs": {
+        "plaintext": "${item.token}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "sealedText",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${sealed}"
+      }
+    },
+    {
+      "name": "keysText",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${keys.tokens}"
+      }
+    },
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/create",
+        "params": {
+          "id": "${id.id}",
+          "organizationId": "${member.rows.0.id}",
+          "memberId": "${member.rows.0.memberId}",
+          "externalRef": "${ref.tokens.0.token}",
+          "slug": "${suffix.tokens.0.token}",
+          "name": "${request.body.name}",
+          "keys": "${keysText.text}",
+          "sealed": "${sealedText.text}"
+        }
+      }
+    },
+    {
+      "name": "others",
+      "node": "workflows/dashboard/give-dev-environments@1",
+      "inputs": {
+        "organizationId": "${member.rows.0.id}"
+      }
+    },
+    {
+      "name": "project",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/get",
+        "params": {
+          "userId": "${request.body.userId}",
+          "projectRef": "${ref.tokens.0.token}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${project.rows.0.id}",
+    "externalRef": "${project.rows.0.externalRef}",
+    "name": "${project.rows.0.name}",
+    "slug": "${project.rows.0.slug}",
+    "createdAt": "${project.rows.0.createdAt}",
+    "defaultRegion": "${project.rows.0.defaultRegion}",
+    "organization": "${project.rows.0.organization}"
+  }
+}

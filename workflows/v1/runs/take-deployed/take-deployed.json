@@ -1,0 +1,78 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/take-deployed",
+  "description": "Gives a supervisor the next run of deployed code, held for a while until there is one.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/worker-actions/dequeue",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-supervisor@1",
+        "access": "supervisor"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "queueClass": {
+            "type": "string",
+            "enum": [
+              "default",
+              "scheduled"
+            ]
+          }
+        }
+      },
+      "errors": {
+        "forbidden": 403
+      },
+      "errorBody": {
+        "codes": {
+          "forbidden": {
+            "body": {
+              "error": "${message}"
+            }
+          }
+        }
+      },
+      "live": {
+        "on": [
+          "supervisors"
+        ],
+        "as": "answer",
+        "every": "1s",
+        "timeout": "10s"
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "forbidden",
+      "if": "${auth.roles.0} == 'child-supervisor'",
+      "message": "Child worker tokens cannot dequeue"
+    },
+    {
+      "name": "taken",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "runs/take-deployed",
+        "params": {
+          "groupId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "waits",
+      "node": "db/touch@1",
+      "if": "${request.live.look} == 1 && ${taken.rows.0.runs.0} == null",
+      "inputs": {
+        "query": "runs/await-deployed"
+      }
+    }
+  ],
+  "result": "${taken.rows.0.runs}",
+  "response": {
+    "wait": "${taken.rows.0.runs.0} == null"
+  }
+}

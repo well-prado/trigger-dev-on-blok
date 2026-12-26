@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "prompts/get",
+  "description": "A prompt, with the version its caller would get or the one asked for.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/prompts/:slug",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-target@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-project-ref",
+            "x-trigger-environment",
+            "x-trigger-branch"
+          ]
+        },
+        "access": "prompt-read"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "prompts/get",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "slug": "${request.params.slug}",
+          "version": "${request.query.version}",
+          "label": "${request.query.label}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.version} == null",
+      "message": "No version found"
+    }
+  ],
+  "result": {
+    "data": {
+      "id": "${found.rows.0.id}",
+      "slug": "${found.rows.0.slug}",
+      "description": "${found.rows.0.description}",
+      "type": "${found.rows.0.type}",
+      "tags": "${found.rows.0.tags}",
+      "defaultModel": "${found.rows.0.defaultModel}",
+      "defaultConfig": "${found.rows.0.defaultConfig}",
+      "variableSchema": "${found.rows.0.variableSchema}",
+      "version": "${found.rows.0.shown}"
+    }
+  }
+}

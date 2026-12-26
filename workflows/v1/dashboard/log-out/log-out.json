@@ -1,0 +1,73 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/log-out",
+  "description": "Signs the browser out.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/logout",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_input": 500
+      },
+      "aliases": [
+        {
+          "method": "POST",
+          "path": "/logout"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "ended",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/ended-sessions",
+        "params": {
+          "userId": "${auth.subject}",
+          "token": "${request.cookies.blok_session}",
+          "only": true
+        }
+      }
+    },
+    {
+      "name": "revoked",
+      "node": "jwt/revoke@1",
+      "each": "${ended.rows}",
+      "inputs": {
+        "jwtId": "${item.id}",
+        "expiresAt": "${item.expiresAt}"
+      }
+    },
+    {
+      "name": "next",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/after-logout",
+        "params": {
+          "redirectTo": "${request.query.redirectTo}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "out": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${next.rows.0.path}",
+    "cookies": {
+      "blok_session": {
+        "value": "none",
+        "maxAge": 0
+      }
+    }
+  }
+}

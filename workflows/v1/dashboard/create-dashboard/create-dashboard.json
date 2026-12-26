@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/create-dashboard",
+  "description": "Makes an empty dashboard and leads to it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/dashboards/create",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "errors": {
+        "forbidden": 404,
+        "invalid_request": 400
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/create-dashboard",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "title": "${request.body.title}",
+          "description": "${request.body.description}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "redirectTo": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/dashboards/custom/${made.rows.0.id}"
+  }
+}

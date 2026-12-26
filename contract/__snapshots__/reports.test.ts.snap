@@ -1,0 +1,647 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`an environment where nothing happened 1`] = `
+[
+  200,
+  "text/markdown; charset=utf-8",
+  
+"/report health  🚩 no telemetry  dev · last #h · vs your #d normal
+
+🟢 Flow healthy — starting normally
+
+🚩 No telemetry feed reached this report, so how current it is can't be confirmed; the numbers below are still measured over the window.
+
+  start latency   unknown
+
+  pending         #                    (estimated from a proxy signal)
+
+  throughput      #/min
+    done          #/min
+    triggered     #/min
+
+🟢 EXECUTION   runs are executing normally
+
+⚪ LIVENESS    freshness unknown — no telemetry signal to check
+
+  read: runs are starting on time
+        runs are completing normally
+
+→ nothing to do"
+,
+]
+`;
+
+exports[`an environment where nothing happened 2`] = `
+{
+  "baselineLabel": "vs your #d normal",
+  "facts": {
+    "flowEvidence": {
+      "dlqDelta": null,
+      "envLimit": "number",
+      "runningSeries": "runningSeries",
+      "throttledShare": "number",
+      "worstQueue": null,
+    },
+    "flowSource": "snapshot+runs",
+    "pendingEstimated": true,
+    "telemetry": "none",
+    "throughput": {
+      "completedPerMin": "number",
+      "finishedPerMin": "number",
+      "normalTriggeredPerMin": "number",
+      "triggeredPerMin": "number",
+    },
+    "trustworthy": false,
+    "untrustworthyReason": "telemetry_absent",
+  },
+  "findings": [
+    {
+      "metricIds": [
+        "start_latency_p#",
+        "pending",
+        "throughput",
+      ],
+      "read": "starting_normally",
+      "reason": "healthy",
+      "severity": "ok",
+      "type": "flow",
+    },
+    {
+      "metricIds": [
+        "failures",
+        "dur_p#",
+      ],
+      "read": "runs_are_fine",
+      "reason": "healthy",
+      "severity": "ok",
+      "type": "execution",
+    },
+    {
+      "metricIds": [
+        "liveness",
+      ],
+      "reason": "freshness_unknown",
+      "severity": "ok",
+      "type": "liveness",
+    },
+  ],
+  "footer": [
+    {
+      "code": "nothing_to_do",
+    },
+  ],
+  "generatedAt": "#-#-#T#:#:#Z",
+  "links": [],
+  "metrics": [
+    {
+      "aggregation": "p#",
+      "availability": "unknown",
+      "id": "start_latency_p#",
+      "severity": "ok",
+      "unit": "ms",
+      "value": "number",
+    },
+    {
+      "availability": "measured",
+      "delta": {
+        "dir": "flat",
+      },
+      "id": "pending",
+      "series": "series",
+      "severity": "ok",
+      "unit": "count",
+      "value": "number",
+    },
+    {
+      "aggregation": "rate",
+      "breakdown": {
+        "done": "number",
+        "triggered": "number",
+      },
+      "id": "throughput",
+      "severity": "ok",
+      "unit": "perMin",
+      "value": "number",
+    },
+    {
+      "aggregation": "ratio",
+      "delta": {
+        "dir": "flat",
+      },
+      "id": "failures",
+      "normal": "number",
+      "series": "series",
+      "severity": "ok",
+      "unit": "ratio",
+      "value": "number",
+    },
+    {
+      "aggregation": "p#",
+      "delta": {
+        "dir": "flat",
+      },
+      "id": "dur_p#",
+      "normal": "number",
+      "severity": "ok",
+      "unit": "ms",
+      "value": "number",
+    },
+    {
+      "availability": "unknown",
+      "id": "liveness",
+      "severity": "ok",
+      "unit": "ms",
+      "value": "number",
+    },
+    {
+      "breakdown": {
+        "limit": "number",
+      },
+      "id": "concurrency",
+      "series": "series",
+      "severity": "ok",
+      "unit": "count",
+      "value": "number",
+    },
+    {
+      "id": "throttled",
+      "severity": "ok",
+      "unit": "ratio",
+      "value": "number",
+    },
+    {
+      "delta": {
+        "dir": "flat",
+      },
+      "id": "triggered",
+      "normal": "number",
+      "severity": "ok",
+      "unit": "perMin",
+      "value": "number",
+    },
+  ],
+  "period": "last #h",
+  "scope": "dev",
+  "summary": {
+    "severity": "ok",
+    "statements": [
+      {
+        "findingType": "flow",
+        "severity": "ok",
+      },
+      {
+        "findingType": "execution",
+        "severity": "ok",
+      },
+      {
+        "findingType": "liveness",
+        "reason": "freshness_unknown",
+        "severity": "ok",
+      },
+    ],
+  },
+  "title": "health",
+  "windowMinutes": "number",
+}
+`;
+
+exports[`an environment where runs fail and wait, in each format 1`] = `
+{
+  "baselineLabel": "vs your #d normal",
+  "facts": {
+    "flowEvidence": {
+      "dlqDelta": "number",
+      "envLimit": "number",
+      "runningBucketsMs": "runningBucketsMs",
+      "runningSeries": "runningSeries",
+      "sampling": {
+        "bucketMinutes": "number",
+        "expectedBuckets": "number",
+      },
+      "throttledShare": "number",
+      "worstQueue": {
+        "name": "busy",
+        "share": "number",
+      },
+    },
+    "flowSource": "queue_metrics_v#",
+    "pendingEstimated": false,
+    "telemetry": "fresh",
+    "throughput": {
+      "completedPerMin": "number",
+      "finishedPerMin": "number",
+      "normalTriggeredPerMin": "number",
+      "triggeredPerMin": "number",
+    },
+    "trustworthy": true,
+  },
+  "findings": [
+    {
+      "metricIds": [
+        "start_latency_p#",
+        "pending",
+        "throughput",
+      ],
+      "read": "starting_normally",
+      "reason": "healthy",
+      "severity": "ok",
+      "type": "flow",
+    },
+    {
+      "metricIds": [
+        "failures",
+        "dur_p#",
+      ],
+      "read": "runs_are_fine",
+      "reason": "healthy",
+      "severity": "ok",
+      "type": "execution",
+    },
+    {
+      "metricIds": [
+        "liveness",
+      ],
+      "reason": "fresh",
+      "severity": "ok",
+      "type": "liveness",
+    },
+  ],
+  "footer": [
+    {
+      "code": "nothing_to_do",
+    },
+  ],
+  "generatedAt": "#-#-#T#:#:#Z",
+  "links": [],
+  "metrics": [
+    {
+      "aggregation": "p#",
+      "availability": "measured",
+      "delta": {
+        "dir": "flat",
+        "mult": "number",
+      },
+      "id": "start_latency_p#",
+      "normal": "number",
+      "series": "series",
+      "severity": "ok",
+      "unit": "ms",
+      "value": "number",
+    },
+    {
+      "availability": "measured",
+      "delta": {
+        "dir": "down",
+        "mult": "number",
+      },
+      "id": "pending",
+      "normal": "number",
+      "series": "series",
+      "severity": "ok",
+      "unit": "count",
+      "value": "number",
+    },
+    {
+      "aggregation": "rate",
+      "breakdown": {
+        "done": "number",
+        "triggered": "number",
+      },
+      "id": "throughput",
+      "severity": "ok",
+      "unit": "perMin",
+      "value": "number",
+    },
+    {
+      "aggregation": "ratio",
+      "delta": {
+        "dir": "flat",
+        "mult": "number",
+      },
+      "id": "failures",
+      "normal": "number",
+      "series": "series",
+      "severity": "ok",
+      "unit": "ratio",
+      "value": "number",
+    },
+    {
+      "aggregation": "p#",
+      "delta": {
+        "dir": "flat",
+        "mult": "number",
+      },
+      "id": "dur_p#",
+      "normal": "number",
+      "severity": "ok",
+      "unit": "ms",
+      "value": "number",
+    },
+    {
+      "availability": "measured",
+      "id": "liveness",
+      "severity": "ok",
+      "unit": "ms",
+      "value": "number",
+    },
+    {
+      "breakdown": {
+        "limit": "number",
+      },
+      "id": "concurrency",
+      "series": "series",
+      "severity": "ok",
+      "unit": "count",
+      "value": "number",
+    },
+    {
+      "id": "throttled",
+      "severity": "ok",
+      "unit": "ratio",
+      "value": "number",
+    },
+    {
+      "delta": {
+        "dir": "up",
+        "mult": "number",
+      },
+      "id": "triggered",
+      "normal": "number",
+      "severity": "ok",
+      "unit": "perMin",
+      "value": "number",
+    },
+  ],
+  "period": "last #h",
+  "scope": "dev",
+  "summary": {
+    "severity": "ok",
+    "statements": [
+      {
+        "findingType": "flow",
+        "severity": "ok",
+      },
+      {
+        "findingType": "execution",
+        "severity": "ok",
+      },
+      {
+        "findingType": "liveness",
+        "severity": "ok",
+      },
+    ],
+  },
+  "title": "health",
+  "windowMinutes": "number",
+}
+`;
+
+exports[`an environment where runs fail and wait, in each format 2`] = `
+[
+  200,
+  "text/markdown; charset=utf-8",
+  
+"/report health        dev · last #h · vs your #d normal
+
+🟢 Flow healthy — starting normally
+
+  start latency   p# #   → flat   ~   (normal ~#)
+
+  pending         #           ↓ #×     ~   (normal ~#)
+
+  throughput      −#/min
+    done          #/min
+    triggered     #/min
+
+🟢 EXECUTION   runs are executing normally
+
+🟢 LIVENESS    fresh — telemetry current, updated # ago
+
+  read: runs are starting on time
+        runs are completing normally
+
+→ nothing to do"
+,
+]
+`;
+
+exports[`an environment where runs fail and wait, in each format 3`] = `
+[
+  200,
+  "text/plain; charset=utf-8",
+  
+"/report health        \x1B[#mdev · last #h · vs your #d normal\x1B[#
+
+\x1B[#✓\x1B[# Flow healthy — starting normally
+
+  start latency   p# #   \x1B[#→ flat\x1B[#   \x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#   \x1B[#(normal ~#)\x1B[#
+
+  pending         #           \x1B[#↓ #×\x1B[#     \x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#\x1B[#~\x1B[#   \x1B[#(normal ~#)\x1B[#
+
+  throughput      −#/min
+    done          #/min
+    triggered     #/min
+
+\x1B[#✓\x1B[# EXECUTION   runs are executing normally
+
+\x1B[#✓\x1B[# LIVENESS    fresh — telemetry current, updated # ago
+
+\x1B[#  read: runs are starting on time\x1B[#
+\x1B[#        runs are completing normally\x1B[#
+
+→ nothing to do"
+,
+]
+`;
+
+exports[`what it refuses 1`] = `
+[
+  "nothing",
+  403,
+  {
+    "code": "unauthorized",
+    "error": "Unauthorized. Missing permission: read",
+    "param": "access_token",
+    "type": "authorization",
+  },
+]
+`;
+
+exports[`what it refuses 2`] = `
+[
+  "toString",
+  403,
+  {
+    "code": "unauthorized",
+    "error": "Unauthorized. Missing permission: read",
+    "param": "access_token",
+    "type": "authorization",
+  },
+]
+`;
+
+exports[`what it refuses 3`] = `
+[
+  "health?period=1y",
+  400,
+  {
+    "details": [
+      {
+        "code": "invalid_format",
+        "format": "regex",
+        "message": "period must be a shorthand like '30m', '1h' or '7d' — minutes (m), hours (h), days (d) or weeks (w); seconds are not supported",
+        "origin": "string",
+        "path": [
+          "period",
+        ],
+        "pattern": "/^[1-9]\\d*[mhdw]$/",
+      },
+    ],
+    "error": "Query Error",
+  },
+]
+`;
+
+exports[`what it refuses 4`] = `
+[
+  "health?period=30s",
+  400,
+  {
+    "details": [
+      {
+        "code": "invalid_format",
+        "format": "regex",
+        "message": "period must be a shorthand like '30m', '1h' or '7d' — minutes (m), hours (h), days (d) or weeks (w); seconds are not supported",
+        "origin": "string",
+        "path": [
+          "period",
+        ],
+        "pattern": "/^[1-9]\\d*[mhdw]$/",
+      },
+    ],
+    "error": "Query Error",
+  },
+]
+`;
+
+exports[`what it refuses 5`] = `
+[
+  "health?period=100d",
+  400,
+  {
+    "details": [
+      {
+        "code": "custom",
+        "message": "period is too large (max 90d)",
+        "path": [
+          "period",
+        ],
+      },
+    ],
+    "error": "Query Error",
+  },
+]
+`;
+
+exports[`what it refuses 6`] = `
+[
+  "health?period=0h",
+  400,
+  {
+    "details": [
+      {
+        "code": "invalid_format",
+        "format": "regex",
+        "message": "period must be a shorthand like '30m', '1h' or '7d' — minutes (m), hours (h), days (d) or weeks (w); seconds are not supported",
+        "origin": "string",
+        "path": [
+          "period",
+        ],
+        "pattern": "/^[1-9]\\d*[mhdw]$/",
+      },
+    ],
+    "error": "Query Error",
+  },
+]
+`;
+
+exports[`what it refuses 7`] = `
+[
+  "health?format=xml",
+  400,
+  {
+    "details": [
+      {
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of "markdown"|"json"|"ansi"",
+        "path": [
+          "format",
+        ],
+        "values": [
+          "markdown",
+          "json",
+          "ansi",
+        ],
+      },
+    ],
+    "error": "Query Error",
+  },
+]
+`;
+
+exports[`a public token reads it when it opens every table of it 1`] = `
+[
+  [
+    true,
+    200,
+  ],
+  [
+    [
+      "runs",
+    ],
+    403,
+  ],
+  [
+    [
+      "runs",
+      "env_metrics",
+      "concurrency_metrics",
+    ],
+    200,
+  ],
+  [
+    "another",
+    403,
+  ],
+]
+`;
+
+exports[`the official CLI prints it 1`] = `
+[
+  0,
+  "",
+  
+"/report health        dev · last #h · vs your #d normal
+
+🟢 Flow healthy — starting normally
+
+  start latency   p# #   → flat   ~   (normal ~#)
+
+  pending         #           ↓ #×     ~   (normal ~#)
+
+  throughput      −#/min
+    done          #/min
+    triggered     #/min
+
+🟢 EXECUTION   runs are executing normally
+
+🟢 LIVENESS    fresh — telemetry current, updated # ago
+
+  read: runs are starting on time
+        runs are completing normally
+
+→ nothing to do
+"
+,
+]
+`;

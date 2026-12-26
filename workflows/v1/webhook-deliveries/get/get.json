@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhook-deliveries/get",
+  "description": "One event that came, whole, with what became of it at each one who listens.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/webhooks/deliveries/:deliveryId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "webhooks-read"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/get-delivery",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.deliveryId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": {
+    "$http": {
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${found.rows.0.delivery}"
+    }
+  }
+}

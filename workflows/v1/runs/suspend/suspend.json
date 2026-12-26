@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/suspend",
+  "description": "Takes the checkpoint of a waiting run, whose runner then stops.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/worker-actions/runs/:runId/snapshots/:snapshotId/suspend",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-supervisor@1",
+        "access": "supervisor"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "success"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "checkpoint": {
+            "type": "object",
+            "required": [
+              "type",
+              "location"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "DOCKER",
+                  "KUBERNETES",
+                  "COMPUTE"
+                ]
+              },
+              "location": {
+                "type": "string",
+                "minLength": 1
+              },
+              "imageRef": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "digest": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/suspend",
+        "params": {
+          "id": "${request.params.runId}",
+          "snapshotId": "${request.params.snapshotId}",
+          "caller": "${auth.subject}",
+          "checkpoint": "${request.body.checkpoint}",
+          "said": "${request.headers.x-trigger-worker-environment-id}"
+        }
+      }
+    }
+  ],
+  "result": "${done.rows.0.answer}"
+}

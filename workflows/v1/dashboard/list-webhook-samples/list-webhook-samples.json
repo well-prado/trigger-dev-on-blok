@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/list-webhook-samples",
+  "description": "Lists the samples of what providers send, or gives one of them.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/webhooks/samples",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "errorBody": {
+        "body": {
+          "kind": "error",
+          "error": "${message}"
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "read",
+      "node": "webhook-samples/read@1",
+      "inputs": {
+        "provider": "${request.query.provider}",
+        "eventType": "${request.query.eventType}"
+      }
+    }
+  ],
+  "result": "${read}"
+}

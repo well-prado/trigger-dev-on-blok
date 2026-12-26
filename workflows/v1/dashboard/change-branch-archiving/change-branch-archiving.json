@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-branch-archiving",
+  "description": "Sets when preview branches are archived by themselves, or counts what a choice would do.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/branches/auto-archive",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-asked"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "environmentId",
+          "intent"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "save"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-archiving",
+        "params": {
+          "userId": "${auth.subject}",
+          "asked": "${request.body}"
+        }
+      }
+    }
+  ],
+  "result": "${done.rows.0.answer}"
+}

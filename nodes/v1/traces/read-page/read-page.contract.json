@@ -1,0 +1,68 @@
+{
+  "id": "traces/read-page@1",
+  "description": "Reads whether a caller wants a page of a trace, and which: how many rows, after which place.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "query"
+    ],
+    "properties": {
+      "query": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "isPaged",
+      "size",
+      "startedNs",
+      "spanId",
+      "wrong"
+    ],
+    "properties": {
+      "isPaged": {
+        "type": "boolean"
+      },
+      "size": {
+        "type": "integer",
+        "minimum": 1000,
+        "maximum": 10000
+      },
+      "startedNs": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "spanId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "wrong": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Why there can be no such page."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "data/cursor@1",
+      "validate/schema@1"
+    ],
+    "why": "The cursor and the limits of a page are Trigger.dev's own; its client sends them."
+  }
+}

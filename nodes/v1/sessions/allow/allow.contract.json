@@ -1,0 +1,117 @@
+{
+  "id": "sessions/allow@1",
+  "description": "Refuses a caller whose scopes do not open a session, by its id or the name its maker gave it, or one of its channels. A session that is not there is left to the route.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "action",
+      "environmentId"
+    ],
+    "properties": {
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "What the caller may do, like read:sessions:chat-1. Absent reads as none: BLOK leaves out an empty list."
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "read",
+          "write",
+          "admin"
+        ]
+      },
+      "environmentId": {
+        "type": "string"
+      },
+      "session": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The session's id or name."
+      },
+      "io": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The channel to the task, `in`, or from it, `out`; any other is refused."
+      },
+      "channel": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The name of a channel beside the session's own two."
+      },
+      "stream": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Instead of those three: the name of a stream that opening a channel gave."
+      },
+      "role": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Needed with `stream`: `public` for a public token."
+      },
+      "task": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The route makes the session, with runs of this task."
+      },
+      "must": {
+        "type": "boolean",
+        "description": "The route has nothing to say when the session is not there."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "allowed"
+    ],
+    "properties": {
+      "allowed": {
+        "type": "boolean",
+        "const": true
+      }
+    }
+  },
+  "errors": [
+    "missing_permission",
+    "forbidden",
+    "invalid_params"
+  ],
+  "errorMeanings": {
+    "missing_permission": "The scopes do not open it; the message says which ones would.",
+    "forbidden": "The same, where the original does not say which.",
+    "invalid_params": "The address names no channel."
+  },
+  "effects": [
+    "db.read"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "tokens/allow@1",
+      "runs/allow@1",
+      "db/query@1"
+    ],
+    "why": "A scope may name a session by either of its two names, which are in its row, or only one of its channels, and the refusal names what is missing."
+  }
+}

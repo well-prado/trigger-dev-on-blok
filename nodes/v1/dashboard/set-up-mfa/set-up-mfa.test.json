@@ -1,0 +1,507 @@
+{
+  "node": "dashboard/set-up-mfa@1",
+  "now": "2026-06-01T00:00:00Z",
+  "setup": [
+    {
+      "sql": "INSERT INTO blok_auth_users (id, email, password_hash, adapter, created_at) VALUES ('u1', 'ana@example.com', '!', 'sql', '2026-01-01')"
+    }
+  ],
+  "cases": [
+    {
+      "name": "a new secret, not on before its first code",
+      "input": {
+        "userId": "u1",
+        "action": "enable-mfa"
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "action": "enable-mfa"
+          },
+          "changed": false
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM blok_auth_totp WHERE confirmed_at IS NOT NULL",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        }
+      ]
+    },
+    {
+      "name": "the first code turns it on and gives the recovery codes",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', NULL, 0)"
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "action": "validate-totp",
+        "code": "609388"
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "success": true
+          },
+          "changed": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM blok_auth_totp WHERE confirmed_at IS NOT NULL",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          },
+          {
+            "sql": "SELECT count(*)::int AS n FROM blok_auth_recovery_codes",
+            "rows": [
+              {
+                "n": 10
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a wrong first code",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', NULL, 0)"
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "action": "validate-totp",
+        "code": "000000"
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "success": false,
+            "error": "Invalid code provided. Please try again."
+          },
+          "changed": false
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM blok_auth_totp WHERE confirmed_at IS NOT NULL",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a new secret in place of one that is on asks for a code",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 1, 0)"
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "action": "enable-mfa",
+        "code": "000000"
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "toast": {
+              "type": "error"
+            }
+          }
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM blok_auth_totp WHERE confirmed_at IS NOT NULL",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "off, with a code",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 1, 0)"
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "action": "disable-mfa",
+        "code": "609388"
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "success": true
+          },
+          "changed": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM blok_auth_totp",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "off, with a wrong code",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 1, 0)"
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "action": "disable-mfa",
+        "code": "000000"
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "success": false
+          }
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM blok_auth_totp WHERE confirmed_at IS NOT NULL",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an organization that requires it keeps it on",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 1, 0)"
+        },
+        {
+          "sql": "INSERT INTO organizations (id, slug, title) VALUES ('o1', 'acme', 'Acme')"
+        },
+        {
+          "sql": "INSERT INTO organization_members (id, organization_id, user_id, role) VALUES ('m1', 'o1', 'u1', 'ADMIN')"
+        },
+        {
+          "sql": "INSERT INTO organization_security (organization_id, mfa_required) VALUES ('o1', true)"
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "action": "disable-mfa",
+        "code": "609388"
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "success": false,
+            "error": "Your organization requires multi-factor authentication, so it can't be turned off."
+          }
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM blok_auth_totp WHERE confirmed_at IS NOT NULL",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a code given again is remembered by that sign-in",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 1, 0)"
+        },
+        {
+          "sql": "INSERT INTO dashboard_sessions (id, user_id, token_hash, expires_at) VALUES ('s1', 'u1', 'd7e83e28a04b537e64424546b14caf9b67bad2f28dabce68116e0d372319fa00', '2030-01-01')"
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "action": "check-code",
+        "code": "609388",
+        "session": "cookie"
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "success": true
+          }
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM dashboard_sessions WHERE code_given_at IS NOT NULL",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a wrong one is not",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 1, 0)"
+        },
+        {
+          "sql": "INSERT INTO dashboard_sessions (id, user_id, token_hash, expires_at) VALUES ('s1', 'u1', 'd7e83e28a04b537e64424546b14caf9b67bad2f28dabce68116e0d372319fa00', '2030-01-01')"
+        }
+      ],
+      "input": {
+        "userId": "u1",
+        "action": "check-code",
+        "code": "000000",
+        "session": "cookie"
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "success": false
+          }
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM dashboard_sessions WHERE code_given_at IS NOT NULL",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "giving up",
+      "input": {
+        "userId": "u1",
+        "action": "cancel-totp"
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "success": true
+          },
+          "changed": false
+        }
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        }
+      ]
+    }
+  ]
+}

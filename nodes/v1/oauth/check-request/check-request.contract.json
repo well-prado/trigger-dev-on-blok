@@ -1,0 +1,131 @@
+{
+  "id": "oauth/check-request@1",
+  "description": "Reads what an application asks of a person when it sends them to sign in, and says what is wrong with it.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "asked",
+      "resource",
+      "scopes"
+    ],
+    "properties": {
+      "asked": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "redirect_uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "response_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "code_challenge": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "code_challenge_method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resource": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "registered": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "description": "Where the application said it may be answered; null when nobody knows it."
+      },
+      "resource": {
+        "type": "string",
+        "description": "What a person lets in to here: the address of the MCP server."
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "All there is to agree to."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "error",
+      "description",
+      "scopes"
+    ],
+    "properties": {
+      "error": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "description": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "What it asks for; when it does not say, all that reads but the names of environment variables."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "validate/schema@1",
+      "data/map@1"
+    ],
+    "why": "An address of the person's own computer is the registered one whatever its port, which takes reading both as URLs."
+  },
+  "properties": [
+    {
+      "name": "nothing is asked for that is not there",
+      "holds": "output.error == null => len(output.scopes) > 0",
+      "when": "len(input.scopes) > 1"
+    }
+  ]
+}

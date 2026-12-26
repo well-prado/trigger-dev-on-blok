@@ -1,0 +1,125 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/replay-run",
+  "description": "Runs a run again, with what its form changed.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/taskruns/:runParam/replay",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-run"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_payload": 422,
+        "invalid_metadata": 422,
+        "invalid_tags": 422,
+        "invalid_number": 422,
+        "invalid_machine": 422,
+        "cannot_start": 422,
+        "too_many_tags": 422,
+        "invalid_limit": 422,
+        "stored_payload": 422,
+        "queue_missing": 422,
+        "archived": 422,
+        "random_unavailable": 503,
+        "payload_not_copied": 422,
+        "invalid_input": 502,
+        "unauthorized": 502,
+        "conflict": 502,
+        "rate_limited": 503,
+        "upstream_unavailable": 503,
+        "version_missing": 422,
+        "not_a_list": 422,
+        "invalid_debounce": 422,
+        "delay_too_far": 400
+      },
+      "body": {
+        "type": "object"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "old",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/replayed",
+        "params": {
+          "id": "${access.rows.0.id}",
+          "from": null,
+          "to": "${request.body.environment}",
+          "queue": "${request.body.queue}",
+          "version": "${request.body.version}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${old.rows.0} == null",
+      "message": "Environment not found"
+    },
+    {
+      "fail": "archived",
+      "if": "${old.rows.0.archived} == true",
+      "message": "Can't replay a run on an archived environment"
+    },
+    {
+      "fail": "queue_missing",
+      "if": "${old.rows.0.queueMissing} == true",
+      "message": "Queue \"${request.body.queue}\" was not found in this environment"
+    },
+    {
+      "fail": "version_missing",
+      "if": "${old.rows.0.versionMissing} == true",
+      "message": "Version ${request.body.version} was not found in this environment"
+    },
+    {
+      "name": "read",
+      "node": "dashboard/read-run-form@1",
+      "inputs": {
+        "form": "${request.body}",
+        "old": "${old.rows.0.old}"
+      }
+    },
+    {
+      "name": "copied",
+      "node": "dashboard/copy-payloads@1",
+      "if": "${old.rows.0.files} != null",
+      "inputs": {
+        "files": "${old.rows.0.files}"
+      },
+      "connect": {
+        "s3": "s3"
+      },
+      "retries": 0
+    },
+    {
+      "fail": "payload_not_copied",
+      "if": "${old.rows.0.files} != null && ${copied.runs.0} == null",
+      "message": "The run's payload couldn't be copied to that environment"
+    },
+    {
+      "name": "started",
+      "node": "workflows/runs/start@1",
+      "inputs": {
+        "environmentId": "${old.rows.0.environmentId}",
+        "task": "${old.rows.0.task}",
+        "payload": "${read.payload}",
+        "options": "${read.options}",
+        "replayOf": "${access.rows.0.id}",
+        "source": "dashboard"
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "Replaying run",
+      "type": "success"
+    },
+    "redirectTo": "${started.path}"
+  }
+}

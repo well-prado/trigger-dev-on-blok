@@ -1,0 +1,69 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/abandon",
+  "description": "Cancels the runs of a `trigger dev` that is closing.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/dev/disconnect",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "dev-worker"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "runFriendlyIds"
+        ],
+        "properties": {
+          "runFriendlyIds": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "errors": {
+        "only_in_development": 403
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "ids",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body.runFriendlyIds}"
+      }
+    },
+    {
+      "name": "ended",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/abandon",
+        "params": {
+          "ids": "${ids.text}",
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "only_in_development",
+      "if": "${ended.rows.0.canceled} == null",
+      "message": "This endpoint is only available for dev environments"
+    }
+  ],
+  "result": {
+    "cancelled": "${ended.rows.0.canceled}"
+  }
+}

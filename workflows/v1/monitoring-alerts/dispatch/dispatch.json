@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "monitoring-alerts/dispatch",
+  "description": "Every second, hands out the alerts to evaluate.",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "* * * * * *"
+    }
+  },
+  "steps": [
+    {
+      "transaction": "take",
+      "steps": [
+        {
+          "name": "taken",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "monitoring-alerts/take",
+            "params": {
+              "most": 200
+            }
+          }
+        },
+        {
+          "name": "queued",
+          "node": "queue/enqueue@1",
+          "inputs": {
+            "queue": "monitoring-alerts",
+            "payload": {
+              "id": "${item.id}",
+              "lease": "${item.lease}"
+            }
+          },
+          "each": "${taken.rows}"
+        }
+      ]
+    }
+  ]
+}

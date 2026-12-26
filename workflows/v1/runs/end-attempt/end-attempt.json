@@ -1,0 +1,261 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/end-attempt",
+  "description": "Takes the end of an attempt: the run ends with it, or is tried again.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/dev/runs/:runId/snapshots/:snapshotId/attempts/complete",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-runner@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "header": "x-trigger-workload-deployment-id",
+        "access": "runner"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "completion"
+        ],
+        "properties": {
+          "completion": {
+            "type": "object",
+            "required": [
+              "ok"
+            ],
+            "properties": {
+              "ok": {
+                "type": "boolean"
+              },
+              "output": {
+                "type": "string"
+              },
+              "outputType": {
+                "type": "string"
+              },
+              "error": {
+                "type": "object"
+              },
+              "retry": {
+                "type": "object",
+                "required": [
+                  "timestamp",
+                  "delay"
+                ],
+                "properties": {
+                  "timestamp": {
+                    "type": "number"
+                  },
+                  "delay": {
+                    "type": "number"
+                  }
+                }
+              },
+              "usage": {
+                "type": "object",
+                "properties": {
+                  "durationMs": {
+                    "type": "number"
+                  }
+                }
+              },
+              "flushedMetadata": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "string"
+                  },
+                  "dataType": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "not_found": 401,
+        "snapshot_changed": 409,
+        "metadata_too_large": 413
+      },
+      "aliases": [
+        {
+          "path": "/engine/v1/worker-actions/runs/:runId/snapshots/:snapshotId/attempts/complete"
+        },
+        {
+          "path": "/api/v1/workload-actions/runs/:runId/snapshots/:snapshotId/attempts/complete"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "current",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/current",
+        "params": {
+          "id": "${request.params.runId}",
+          "caller": "${auth.subject}",
+          "said": "${request.headers.x-trigger-worker-environment-id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${current.rows.0} == null",
+      "message": "You don't have permissions for this run"
+    },
+    {
+      "name": "outcome",
+      "node": "runs/decide-outcome@1",
+      "inputs": {
+        "completion": {
+          "ok": "${request.body.completion.ok}",
+          "output": "${request.body.completion.output}",
+          "outputType": "${request.body.completion.outputType}",
+          "error": "${request.body.completion.error}",
+          "retry": "${request.body.completion.retry}",
+          "usage": "${request.body.completion.usage}"
+        },
+        "executionStatus": "${current.rows.0.executionStatus}",
+        "environmentType": "${current.rows.0.environmentType}",
+        "retry": "${current.rows.0.retry}",
+        "attempt": "${current.rows.0.attempt}",
+        "maxAttempts": "${current.rows.0.maxAttempts}",
+        "machine": "${current.rows.0.machine}"
+      }
+    },
+    {
+      "transaction": "end",
+      "steps": [
+        {
+          "name": "locked",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/lock-metadata",
+            "params": {
+              "id": "${request.params.runId}",
+              "environmentId": "${current.rows.0.environmentId}",
+              "family": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "required": [
+              "rows"
+            ],
+            "properties": {
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "metadata",
+                    "metadataType",
+                    "parentId",
+                    "rootId"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "metadata": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "metadataType": {
+                      "type": "string"
+                    },
+                    "parentId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "rootId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "if": "${request.body.completion.flushedMetadata.data} != null"
+        },
+        {
+          "name": "applied",
+          "node": "runs/apply-metadata@1",
+          "inputs": {
+            "runId": "${request.params.runId}",
+            "runs": "${locked.rows}",
+            "flushed": "${request.body.completion.flushedMetadata.data}",
+            "flushedType": "${request.body.completion.flushedMetadata.dataType}"
+          },
+          "if": "${request.body.completion.flushedMetadata.data} != null"
+        },
+        {
+          "name": "saved",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/set-metadata",
+            "params": {
+              "changed": "${applied.changed}",
+              "environmentId": "${current.rows.0.environmentId}"
+            }
+          },
+          "if": "${request.body.completion.flushedMetadata.data} != null"
+        },
+        {
+          "name": "ended",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/end-attempt",
+            "params": {
+              "id": "${request.params.runId}",
+              "snapshotId": "${request.params.snapshotId}",
+              "environmentId": "${current.rows.0.environmentId}",
+              "next": "${outcome.next}",
+              "status": "${outcome.status}",
+              "note": "${outcome.note}",
+              "output": "${outcome.output}",
+              "outputType": "${outcome.outputType}",
+              "error": "${outcome.error}",
+              "lostError": "${outcome.lostError}",
+              "readyAt": "${outcome.readyAt}",
+              "machine": "${outcome.machine}",
+              "durationMs": "${outcome.durationMs}"
+            }
+          }
+        },
+        {
+          "fail": "snapshot_changed",
+          "if": "${ended.rows.0} == null",
+          "message": "Snapshot changed, the attempt had already ended"
+        }
+      ]
+    }
+  ],
+  "result": {
+    "result": {
+      "attemptStatus": "${outcome.attemptStatus}",
+      "snapshot": "${ended.rows.0.snapshot}",
+      "run": "${ended.rows.0.run}"
+    }
+  }
+}

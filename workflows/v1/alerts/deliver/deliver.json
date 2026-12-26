@@ -1,0 +1,265 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "alerts/deliver",
+  "description": "Sends one alert, by webhook, to Slack or by e-mail. One that is refused is tried again by the next hand out, three times in all.",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "alerts",
+      "concurrency": 20,
+      "deadLetter": true
+    }
+  },
+  "steps": [
+    {
+      "name": "told",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "alerts/facts",
+        "params": {
+          "id": "${request.body.id}",
+          "slack": "${env.SLACK_URL}"
+        }
+      }
+    },
+    {
+      "name": "worded",
+      "node": "alerts/word@1",
+      "if": "${told.rows.0} != null",
+      "inputs": {
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "facts": "${told.rows.0.facts}"
+      }
+    },
+    {
+      "conditions": [
+        {
+          "if": "${told.rows.0} != null && ${worded.kind} == 'webhook'",
+          "steps": [
+            {
+              "name": "opened",
+              "node": "crypto/decrypt@1",
+              "inputs": {
+                "ciphertext": "${told.rows.0.sealedSecret}",
+                "aad": "alert-channel"
+              },
+              "connect": {
+                "key": "token-key"
+              }
+            },
+            {
+              "name": "written",
+              "node": "json/stringify@1",
+              "inputs": {
+                "value": "${worded.payload}"
+              }
+            },
+            {
+              "name": "signed",
+              "node": "alerts/sign@1",
+              "inputs": {
+                "body": "${written.text}",
+                "secret": "${opened.plaintext}"
+              }
+            },
+            {
+              "name": "posted",
+              "node": "http/request@1",
+              "retries": 0,
+              "inputs": {
+                "method": "POST",
+                "url": "${told.rows.0.facts.channel.address}",
+                "headers": {
+                  "content-type": "application/json",
+                  "x-trigger-signature-hmacsha256": "${signed.signature}"
+                },
+                "body": "${written.text}",
+                "timeoutMs": 5000
+              },
+              "onError": [
+                {
+                  "name": "postRefused",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "alerts/refused",
+                    "params": {
+                      "id": "${request.body.id}",
+                      "problem": "${error.message}",
+                      "code": "${error.code}"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "name": "postSent",
+              "node": "db/write@1",
+              "inputs": {
+                "query": "alerts/sent",
+                "params": {
+                  "id": "${request.body.id}",
+                  "answer": "${posted.status}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "if": "${told.rows.0} != null && ${worded.kind} == 'email'",
+          "steps": [
+            {
+              "name": "html",
+              "node": "render/template@1",
+              "inputs": {
+                "template": "alerts/alert.html",
+                "data": "${worded.mail}"
+              }
+            },
+            {
+              "name": "text",
+              "node": "render/template@1",
+              "inputs": {
+                "template": "alerts/alert.txt",
+                "data": "${worded.mail}"
+              }
+            },
+            {
+              "name": "mailed",
+              "node": "mail/send-template@1",
+              "retries": 0,
+              "connect": {
+                "mail": "mail"
+              },
+              "inputs": {
+                "to": "${told.rows.0.facts.channel.address}",
+                "template": "alert",
+                "subject": "${worded.subject}",
+                "html": "${html.text}",
+                "text": "${text.text}"
+              },
+              "onError": [
+                {
+                  "name": "mailRefused",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "alerts/refused",
+                    "params": {
+                      "id": "${request.body.id}",
+                      "problem": "${error.message}",
+                      "code": "${error.code}"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "name": "mailSent",
+              "node": "db/write@1",
+              "inputs": {
+                "query": "alerts/sent",
+                "params": {
+                  "id": "${request.body.id}",
+                  "answer": "${mailed.messageId}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "if": "${told.rows.0} != null && ${worded.kind} == 'slack' && ${told.rows.0.slackSender} == null",
+          "steps": [
+            {
+              "name": "unconnected",
+              "node": "db/write@1",
+              "inputs": {
+                "query": "alerts/refused",
+                "params": {
+                  "id": "${request.body.id}",
+                  "problem": "Slack integration not found",
+                  "code": "unconnected"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "if": "${told.rows.0} != null && ${worded.kind} == 'slack'",
+          "steps": [
+            {
+              "name": "said",
+              "node": "http/request@1",
+              "inputs": {
+                "method": "POST",
+                "url": "${told.rows.0.slackUrl}/api/chat.postMessage",
+                "body": "${worded.payload}",
+                "timeoutMs": 10000
+              },
+              "retries": 0,
+              "onError": [
+                {
+                  "name": "sayRefused",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "alerts/refused",
+                    "params": {
+                      "id": "${request.body.id}",
+                      "problem": "${error.message}",
+                      "code": "${error.code}"
+                    }
+                  }
+                }
+              ],
+              "sealed": {
+                "auth": {
+                  "value": "${told.rows.0.slackSender}",
+                  "key": "token-key",
+                  "field": "authorization",
+                  "aad": "${told.rows.0.slackOwner}"
+                }
+              }
+            },
+            {
+              "conditions": [
+                {
+                  "if": "${said.body.ok} == true",
+                  "steps": [
+                    {
+                      "name": "saySent",
+                      "node": "db/write@1",
+                      "inputs": {
+                        "query": "alerts/sent",
+                        "params": {
+                          "id": "${request.body.id}",
+                          "answer": "${said.body.ts}"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "else": [
+                    {
+                      "name": "sayWrong",
+                      "node": "db/write@1",
+                      "inputs": {
+                        "query": "alerts/refused",
+                        "params": {
+                          "id": "${request.body.id}",
+                          "problem": "${said.body.error}",
+                          "code": "${said.body.error}"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": {
+    "id": "${request.body.id}"
+  }
+}

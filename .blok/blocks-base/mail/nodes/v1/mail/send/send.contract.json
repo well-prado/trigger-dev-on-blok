@@ -1,0 +1,27 @@
+{
+  "id": "mail/send-template@1",
+  "description": "Renders and sends a transactional email via smtp.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "to": { "type": "string" },
+      "template": { "type": "string", "description": "The mail's kind; its body too when html and text are absent." },
+      "subject": { "type": "string" },
+      "html": { "type": "string", "description": "The body as HTML (render/template@1 writes one)." },
+      "text": { "type": "string", "description": "The body as plain text, alone or beside html." },
+      "replyTo": { "type": "string" },
+      "idempotencyKey": { "type": "string", "description": "The provider sends one key once; the step's own key when absent." }
+    },
+    "required": ["to", "template", "subject"]
+  },
+  "output": {
+    "type": "object",
+    "properties": { "messageId": { "type": "string" } },
+    "required": ["messageId"],
+    "additionalProperties": false
+  },
+  "errors": ["invalid_input", "mail_not_configured"],
+  "errorMeanings": { "mail_not_configured": "Under serve the mail connection is empty (no apiKey for resend, no host for smtp): nothing was sent." },
+  "effects": ["network"],
+  "connections": { "mail": { "provider": "smtp", "optional": true } }
+}

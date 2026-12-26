@@ -1,0 +1,90 @@
+{
+  "id": "runs/read-replay@1",
+  "description": "What a run that starts an old one again is asked with: the changes named, and the rest as the old one was.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "old"
+    ],
+    "properties": {
+      "old": {
+        "type": "object",
+        "required": [
+          "payloadType",
+          "tags",
+          "isTest"
+        ],
+        "properties": {
+          "payload": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payloadType": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isTest": {
+            "type": "boolean"
+          }
+        },
+        "description": "As replay_of tells it."
+      },
+      "changes": {
+        "type": [
+          "object",
+          "null"
+        ]
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "payload",
+      "options"
+    ],
+    "properties": {
+      "payload": {},
+      "options": {
+        "type": "object",
+        "description": "The options of a trigger call."
+      }
+    }
+  },
+  "errors": [
+    "not_a_list",
+    "invalid_payload"
+  ],
+  "errorMeanings": {
+    "not_a_list": "A run of a window can only be given a list of items.",
+    "invalid_payload": "A payload in superjson is not text."
+  },
+  "uses": {
+    "modules": [
+      "runs/options@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/merge@1",
+      "dashboard/read-run-form@1",
+      "runs/prepare@1"
+    ],
+    "why": "Which parts of a run go on to its replay, and how the items of a window are packed again, are Trigger.dev's own rules; read-run-form reads the texts of a form."
+  },
+  "properties": [
+    {
+      "name": "a replay of a test is a test",
+      "holds": "output.options.test == input.old.isTest"
+    }
+  ]
+}

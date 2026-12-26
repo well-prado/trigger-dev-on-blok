@@ -1,0 +1,4 @@
+{
+  "id": "runs/options@1",
+  "description": "Reads the options of a trigger call into the values a run is stored with."
+}

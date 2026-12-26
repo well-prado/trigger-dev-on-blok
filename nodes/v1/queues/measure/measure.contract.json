@@ -1,0 +1,158 @@
+{
+  "id": "queues/measure@1",
+  "description": "How a queue did lately: what started, how long runs waited and how deep it was.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "environment",
+      "queue",
+      "period"
+    ],
+    "properties": {
+      "environment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "projectId",
+          "organizationId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "projectRef": {
+            "type": "string"
+          }
+        }
+      },
+      "queue": {
+        "type": "string",
+        "description": "Its whole name; one nobody used has zeros."
+      },
+      "period": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]*[smhdw]$",
+        "description": "Like 1h, 7 days at most."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "queue",
+      "period",
+      "from",
+      "to",
+      "waitMs",
+      "peakQueued",
+      "startedCount",
+      "startedPerMin",
+      "throttledCount",
+      "bucketIntervalMs",
+      "depthTrend"
+    ],
+    "properties": {
+      "queue": {
+        "type": "string"
+      },
+      "period": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      },
+      "waitMs": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "p50",
+          "p95"
+        ],
+        "properties": {
+          "p50": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p95": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "peakQueued": {
+        "type": "number"
+      },
+      "startedCount": {
+        "type": "number"
+      },
+      "startedPerMin": {
+        "type": "number"
+      },
+      "throttledCount": {
+        "type": "number"
+      },
+      "bucketIntervalMs": {
+        "type": "number"
+      },
+      "depthTrend": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "description": "How deep it was at its deepest in each bucket, oldest first."
+      }
+    }
+  },
+  "errors": [
+    "invalid_input",
+    "upstream_unavailable",
+    "provider_rejected"
+  ],
+  "retryable": [
+    "upstream_unavailable"
+  ],
+  "errorMeanings": {
+    "invalid_input": "The time is longer than 7 days.",
+    "upstream_unavailable": "ClickHouse did not answer, or not to this user.",
+    "provider_rejected": "ClickHouse would not run the question."
+  },
+  "effects": [
+    "http.read"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "clickhouse/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "clickhouse/query@1 of the catalog",
+      "trql/query@1"
+    ],
+    "why": "Two questions at once over one grid of buckets, whose gaps keep the depth of the bucket before."
+  }
+}

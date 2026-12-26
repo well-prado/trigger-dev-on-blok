@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "telemetry/store-traces",
+  "description": "Keeps the spans the exporter of a run sends.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/otel/v1/traces",
+      "rateLimit": {
+        "limit": 6000,
+        "per": "1m"
+      },
+      "auth": {
+        "mode": "optional",
+        "access": "exporter"
+      },
+      "errors": {
+        "unsupported_media_type": 400,
+        "invalid_request": 400,
+        "invalid_base64": 400,
+        "too_large": 413
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "read",
+      "node": "otlp/decode@1",
+      "inputs": {
+        "signal": "traces",
+        "contentType": "${request.headers.content-type}",
+        "contentBase64": "${request.rawBase64}"
+      }
+    },
+    {
+      "name": "converted",
+      "node": "traces/from-otlp@1",
+      "inputs": {
+        "spans": "${read.spans}"
+      }
+    },
+    {
+      "if": "${converted.count} > 0",
+      "name": "stored",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "traces/store",
+        "params": {
+          "rows": "${converted.rows}"
+        }
+      }
+    }
+  ],
+  "result": "${read.answer}"
+}

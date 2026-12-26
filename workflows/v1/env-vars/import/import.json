@@ -1,0 +1,168 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "env-vars/import",
+  "description": "Saves many variables at once, refused as a whole when one is already set and override is not on.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/envvars/:environment/import",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-any@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "variables-write"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "variables"
+        ],
+        "properties": {
+          "variables": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "override": {
+            "type": "boolean"
+          },
+          "isSecret": {
+            "type": "boolean"
+          },
+          "availability": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "runs",
+              "builds"
+            ],
+            "properties": {
+              "runs": {
+                "type": "boolean"
+              },
+              "builds": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "wrong_project": 400,
+        "not_found": 404,
+        "no_valid_variable": 400,
+        "name_too_long": 400,
+        "available_nowhere": 400,
+        "runs_required": 400,
+        "already_set": 400,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "too_large": 413,
+        "random_unavailable": 503
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${request.params.environment}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "wrong_project",
+      "if": "${environment.rows.0.wrongProject} == true",
+      "message": "Invalid project ref for this API key. Make sure you are using an API key associated with that project."
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "${environment.rows.0.missing}"
+    },
+    {
+      "name": "accepted",
+      "node": "env-vars/accept@1",
+      "inputs": {
+        "variables": "${request.body.variables}",
+        "availability": "${request.body.availability}",
+        "environmentType": "${environment.rows.0.type}"
+      }
+    },
+    {
+      "name": "taken",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "env-vars/taken",
+        "params": {
+          "environmentId": "${environment.rows.0.id}",
+          "names": "${accepted.names}"
+        }
+      }
+    },
+    {
+      "fail": "already_set",
+      "if": "${request.body.override} != true && ${taken.rows.0} != null",
+      "message": "Some of the variables are already set for these environments. Set override to true to override them."
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "each": "${accepted.variables}",
+      "inputs": {
+        "plaintext": "${item.value}",
+        "aad": "${environment.rows.0.id}/${item.name}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "sealedText",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${sealed}"
+      }
+    },
+    {
+      "name": "saved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "env-vars/set",
+        "params": {
+          "environmentId": "${environment.rows.0.id}",
+          "names": "${accepted.names}",
+          "sealed": "${sealedText.text}",
+          "inRuns": "${accepted.inRuns}",
+          "inBuilds": "${accepted.inBuilds}",
+          "isSecret": "${request.body.isSecret}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "success": true
+  }
+}

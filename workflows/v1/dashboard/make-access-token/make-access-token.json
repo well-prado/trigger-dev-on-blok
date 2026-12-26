@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/make-access-token",
+  "description": "Makes a personal access token, or says what is wrong with its name or its last day.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "checked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/check-token",
+        "params": {
+          "name": "${request.body.name}",
+          "expiresAt": "${request.body.expiresAt}"
+        }
+      }
+    },
+    {
+      "if": "${checked.rows.0.problem} == null",
+      "name": "token",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_pat_"
+        ],
+        "length": 40,
+        "alphabet": "lower"
+      }
+    },
+    {
+      "if": "${checked.rows.0.problem} == null",
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/create-token",
+        "params": {
+          "userId": "${request.body.userId}",
+          "name": "${request.body.name}",
+          "expiresAt": "${request.body.expiresAt}",
+          "hash": "${token.tokens.0.hash}",
+          "hint": "${token.tokens.0.hint}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "problem": "${checked.rows.0.problem}",
+    "payload": {
+      "token": {
+        "id": "${made.rows.0.id}",
+        "name": "${made.rows.0.name}",
+        "token": "${token.tokens.0.token}",
+        "obfuscatedToken": "${made.rows.0.obfuscatedToken}",
+        "expiresAt": "${made.rows.0.expiresAt}"
+      }
+    }
+  }
+}

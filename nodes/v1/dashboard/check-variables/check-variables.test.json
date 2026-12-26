@@ -1,0 +1,287 @@
+{
+  "node": "dashboard/check-variables@1",
+  "now": "2026-06-01T00:00:00Z",
+  "cases": [
+    {
+      "name": "what is missing here and what is empty",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": []
+        },
+        "opened": [
+          {
+            "plaintext": "http://dev"
+          },
+          {
+            "plaintext": "http://prod"
+          },
+          {
+            "plaintext": "hush"
+          },
+          {
+            "plaintext": ""
+          },
+          {
+            "plaintext": " on"
+          }
+        ],
+        "query": {}
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "target": {
+              "id": "dev"
+            },
+            "counts": {
+              "empty": 1,
+              "missing": 1,
+              "recent": 0
+            },
+            "rows": [
+              {
+                "key": "TOKEN",
+                "kinds": [
+                  "missing"
+                ],
+                "value": "",
+                "notSetHere": {
+                  "setIn": [
+                    {
+                      "id": "prod"
+                    }
+                  ]
+                }
+              },
+              {
+                "key": "EMPTY",
+                "kinds": [
+                  "empty"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a reason someone ignored counts apart",
+      "input": {
+        "known": {
+          "environments": [
+            {
+              "id": "dev",
+              "type": "DEVELOPMENT",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "prod",
+              "type": "PRODUCTION",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "pre",
+              "type": "PREVIEW",
+              "branchName": null,
+              "parentEnvironmentId": null
+            },
+            {
+              "id": "b1",
+              "type": "PREVIEW",
+              "branchName": "fix-1",
+              "parentEnvironmentId": "pre"
+            }
+          ],
+          "current": {
+            "id": "dev",
+            "type": "DEVELOPMENT",
+            "branchName": null,
+            "parentEnvironmentId": null
+          },
+          "hasStaging": false,
+          "variables": [
+            {
+              "name": "API_URL",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "API_URL",
+              "environmentId": "prod",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "name": "TOKEN",
+              "environmentId": "prod",
+              "isSecret": true,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "EMPTY",
+              "environmentId": "dev",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            },
+            {
+              "name": "BRANCH",
+              "environmentId": "b1",
+              "isSecret": false,
+              "inRuns": true,
+              "inBuilds": true,
+              "version": 1,
+              "updatedBy": null,
+              "updatedAt": "2026-01-01T00:00:00.000Z"
+            }
+          ],
+          "ignores": [
+            {
+              "environmentId": "dev",
+              "name": "TOKEN",
+              "reason": "missing",
+              "createdAt": "2026-05-01T00:00:00Z",
+              "createdBy": null
+            }
+          ]
+        },
+        "opened": [
+          {
+            "plaintext": "http://dev"
+          },
+          {
+            "plaintext": "http://prod"
+          },
+          {
+            "plaintext": "hush"
+          },
+          {
+            "plaintext": ""
+          },
+          {
+            "plaintext": " on"
+          }
+        ],
+        "query": {}
+      },
+      "expect": {
+        "output": {
+          "page": {
+            "counts": {
+              "missing": 0,
+              "ignored": 1
+            },
+            "rows": [
+              {
+                "key": "EMPTY"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

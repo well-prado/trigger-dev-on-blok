@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-projects",
+  "description": "Lists the projects of an organization and what runs in production.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/settings/projects",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/organization-settings",
+        "params": {
+          "organizationId": "${access.rows.0.id}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "team",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/team",
+        "params": {
+          "organizationId": "${access.rows.0.id}",
+          "userId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.id}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/settings/projects",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "organizationSettingsProjects": "${shown.rows.0.projects}",
+    "organizationSettings": "${team.rows.0.settings}"
+  },
+  "response": {
+    "page": "Organizations/Projects",
+    "redirect": "${first.rows.0.path}"
+  }
+}

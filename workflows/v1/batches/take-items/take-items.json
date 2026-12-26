@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "batches/take-items",
+  "description": "Keeps some lines of a batch while the others still arrive.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "batch",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "batches/find",
+        "params": {
+          "id": "${request.params.batchId}",
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${batch.rows.0} == null",
+      "message": "Batch ${request.params.batchId} not found"
+    },
+    {
+      "fail": "timed_out",
+      "if": "${batch.rows.0.aborted} == true",
+      "message": "Batch ${request.params.batchId} is not in PENDING status (current: ABORTED)"
+    },
+    {
+      "name": "read",
+      "node": "batches/read-items@1",
+      "inputs": {
+        "lines": "${request.body.lines}",
+        "runCount": "${batch.rows.0.runCount}",
+        "scopes": "${auth.scopes}",
+        "environmentId": "${auth.subject}"
+      }
+    },
+    {
+      "name": "added",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "batches/add-items",
+        "params": {
+          "id": "${request.params.batchId}",
+          "items": "${read.items}",
+          "count": "${read.count}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "accepted": "${added.rows.0.accepted}",
+    "deduplicated": "${added.rows.0.deduplicated}"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-prompts",
+  "description": "The prompts of an environment, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_prompts",
+      "title": "List Prompts",
+      "description": "List all managed prompts in the project environment. Shows slug, current version, override status, and version count.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-prompts"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "prompts/list",
+        "params": {
+          "environmentId": "${access.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "prompts": "${found.rows}"
+  }
+}

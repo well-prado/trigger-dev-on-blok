@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-models",
+  "description": "Lists the known LLM models for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_models",
+      "title": "List Models",
+      "description": "List the LLM models this server knows the price of: each model's id, provider, context window, prices, release date, features and dated variants. Filter by provider or name; use get_model for one model's pricing tiers and your usage of it.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "llm/find-models@1",
+      "inputs": {
+        "provider": "${request.body.provider}",
+        "search": "${request.body.search}",
+        "limit": "${request.body.limit}",
+        "offset": "${request.body.offset}"
+      }
+    }
+  ],
+  "result": "${found}"
+}

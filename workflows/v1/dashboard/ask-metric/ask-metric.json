@@ -1,0 +1,194 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/ask-metric",
+  "description": "Answers the question of a widget.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/metric",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-asked"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "query",
+          "environmentId",
+          "projectId",
+          "organizationId",
+          "scope"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "environment",
+              "project",
+              "organization",
+              null
+            ]
+          },
+          "period": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taskIdentifiers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "queues": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "responseModels": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "promptSlugs": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "operations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "providers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "promptVersions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer"
+            }
+          },
+          "fillGaps": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "minBucketSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "environmentId": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "no_store": 400,
+        "too_many": 400,
+        "trql_invalid": 400,
+        "upstream_unavailable": 400
+      },
+      "errorBody": {
+        "body": {
+          "success": false,
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "success": false,
+              "error": "Invalid input"
+            }
+          },
+          "forbidden": {
+            "status": 400,
+            "body": {
+              "success": false,
+              "error": "You don't have permission for this resource"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "workflows/dashboard/ask-question@1",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "lane": "widgets",
+        "most": 30,
+        "asked": "${request.body}"
+      }
+    }
+  ],
+  "result": {
+    "success": true,
+    "data": "${asked}"
+  },
+  "response": {
+    "absentAsNull": true
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "files/get",
+  "description": "Gives the file of an address that files/sign@1 made, on a server without an object store.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/files",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "method",
+          "expires",
+          "signature"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "method": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "integer"
+          },
+          "signature": {
+            "type": "string"
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      },
+      "errors": {
+        "forbidden": 403,
+        "not_found": 404,
+        "invalid_input": 403,
+        "key_missing": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "link",
+      "node": "url/verify@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "path": "/files",
+        "query": "${request.query}"
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${link.valid} != true || ${request.query.method} != \"GET\"",
+      "message": "This address is not valid, or no longer."
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "files/get",
+        "params": {
+          "key": "${request.query.key}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "${found.rows.0.contentType}",
+        "cache-control": "private, no-store",
+        "content-security-policy": "default-src 'none'; sandbox",
+        "x-content-type-options": "nosniff"
+      },
+      "rawText": "${found.rows.0.body}"
+    }
+  }
+}

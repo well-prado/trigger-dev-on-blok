@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "packets/get",
+  "description": "Gives an address to get a file from.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/packets/*pointer",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "packet-read"
+      },
+      "errors": {
+        "invalid_path": 400,
+        "other_environment": 403,
+        "invalid_input": 500,
+        "unauthorized": 500
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "file",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "packets/find",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "pointer": "${request.params.pointer}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_path",
+      "if": "${file.rows.0.status} == 400",
+      "message": "${file.rows.0.problem}"
+    },
+    {
+      "fail": "other_environment",
+      "if": "${file.rows.0.status} == 403",
+      "message": "${file.rows.0.problem}"
+    },
+    {
+      "name": "signed",
+      "node": "files/sign@1",
+      "connect": {
+        "s3": "s3",
+        "key": "token-key"
+      },
+      "inputs": {
+        "key": "${file.rows.0.key}",
+        "method": "GET",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    }
+  ],
+  "result": {
+    "presignedUrl": "${signed.url}"
+  }
+}

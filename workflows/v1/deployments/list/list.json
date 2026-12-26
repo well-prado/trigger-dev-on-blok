@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/list",
+  "description": "The deployments of the environment of the key, newest first, filtered and in pages.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/deployments",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deployments-list"
+      },
+      "errors": {
+        "sql_invalid_value": 400,
+        "invalid_json": 500
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "PENDING",
+              "BUILDING",
+              "DEPLOYING",
+              "DEPLOYED",
+              "FAILED",
+              "CANCELED",
+              "TIMED_OUT"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "page[after]": {
+            "type": "string"
+          },
+          "page[size]": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "filters",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.query}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "deployments/list",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "query": "${filters.text}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.page}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

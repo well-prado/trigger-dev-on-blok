@@ -1,0 +1,78 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/delete-project",
+  "description": "Deletes a project for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "delete_project",
+      "title": "Delete Project",
+      "description": "Delete a project, like Delete project on the project's General settings page. Its schedules stop and its API keys stop working. This cannot be undone.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-manage-project"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/project-plan",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.body.projectRef}",
+          "action": "delete",
+          "value": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "delete_project",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "projectId": "${plan.rows.0.id}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/delete",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.body.projectRef}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "projectRef": "${request.body.projectRef}",
+    "deleted": true
+  }
+}

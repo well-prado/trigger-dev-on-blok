@@ -1,0 +1,120 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/write-cron",
+  "description": "Turns what a person says into the cron expression of a schedule.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/schedules/new/natural-language",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization"
+      },
+      "rateLimit": {
+        "limit": 30,
+        "per": "10m"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          }
+        }
+      },
+      "errors": {
+        "no_model": 400,
+        "model_failed": 502,
+        "forbidden": 404,
+        "conflict": 502,
+        "invalid_input": 502,
+        "not_found": 502,
+        "quota_exceeded": 502,
+        "rate_limited": 429,
+        "timeout": 504,
+        "unauthorized": 502,
+        "upstream_unavailable": 502,
+        "unclear": 422
+      },
+      "errorBody": {
+        "body": {
+          "isValid": false,
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400
+          },
+          "rate_limited": {
+            "status": 429
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "brief",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "prompts/write-cron.txt",
+        "data": {}
+      }
+    },
+    {
+      "name": "said",
+      "node": "workflows/dashboard/ask-model@1",
+      "inputs": {
+        "system": "${brief.text}",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is a valid CRON expression for this: ${request.body.message}"
+          }
+        ],
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cron",
+            "error"
+          ],
+          "properties": {
+            "cron": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "fail": "unclear",
+      "if": "${said.json.cron} == null && ${said.json.error} != null",
+      "message": "${said.json.error}"
+    },
+    {
+      "fail": "unclear",
+      "if": "${said.json.cron} == null",
+      "message": "No cron expression says that."
+    }
+  ],
+  "result": {
+    "isValid": true,
+    "cron": "${said.json.cron}"
+  }
+}

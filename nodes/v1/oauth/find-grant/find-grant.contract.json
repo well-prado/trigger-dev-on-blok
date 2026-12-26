@@ -1,0 +1,48 @@
+{
+  "id": "oauth/find-grant@1",
+  "description": "Which access an agent's token belongs to, the one it works with or the one it renews with. Null when it is neither, or no longer works.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "token": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tokenId"
+    ],
+    "properties": {
+      "tokenId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "errors": [],
+  "effects": [
+    "db.read"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "db/query@1",
+      "tokens/verify-agent@1"
+    ],
+    "why": "The token an agent works with is known by its signature alone, and one that is not known is no error here."
+  }
+}

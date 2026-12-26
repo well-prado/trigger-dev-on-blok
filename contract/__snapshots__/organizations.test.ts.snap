@@ -1,0 +1,263 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`an organization is renamed by its id or slug 1`] = `
+[
+  {
+    "body": {
+      "id": "id",
+      "slug": "slug",
+      "title": "Renamed",
+    },
+    "status": 200,
+  },
+  {
+    "body": {
+      "error": "Invalid request body",
+    },
+    "status": 400,
+  },
+  {
+    "body": {
+      "error": "Invalid request body",
+    },
+    "status": 400,
+  },
+  {
+    "body": {
+      "error": "Invalid request body",
+    },
+    "status": 400,
+  },
+  {
+    "body": {
+      "error": "Organization not found",
+    },
+    "status": 404,
+  },
+  {
+    "body": {
+      "error": "Organization not found",
+    },
+    "status": 404,
+  },
+]
+`;
+
+exports[`people are invited, join, are listed and are taken out 1`] = `
+{
+  "again": {
+    "body": {
+      "alreadyInvited": [
+        "guest@example.com",
+      ],
+      "alreadyMembers": [
+        "boss@example.com",
+      ],
+      "invited": [],
+    },
+    "status": 200,
+  },
+  "invited": {
+    "body": {
+      "alreadyInvited": [],
+      "alreadyMembers": [
+        "boss@example.com",
+      ],
+      "invited": [
+        {
+          "email": "guest@example.com",
+          "id": "id",
+        },
+        {
+          "email": "other@example.com",
+          "id": "id",
+        },
+      ],
+    },
+    "status": 201,
+  },
+  "joined": {
+    "body": {
+      "invites": [],
+      "members": [
+        {
+          "id": "id",
+          "role": "ADMIN",
+          "user": {
+            "avatarUrl": null,
+            "email": "boss@example.com",
+            "id": "id",
+            "name": null,
+          },
+        },
+        {
+          "id": "id",
+          "role": "MEMBER",
+          "user": {
+            "avatarUrl": null,
+            "email": "guest@example.com",
+            "id": "id",
+            "name": "Guest Person",
+          },
+        },
+      ],
+    },
+    "status": 200,
+  },
+  "no address": {
+    "body": "refused",
+    "status": 400,
+  },
+  "no longer there": {
+    "body": {
+      "error": "Organization not found",
+    },
+    "status": 404,
+  },
+  "nobody by that id": {
+    "body": {
+      "error": "Member not found in this organization",
+    },
+    "status": 404,
+  },
+  "nobody else yet": {
+    "body": {
+      "invites": [],
+      "members": [
+        {
+          "id": "id",
+          "role": "ADMIN",
+          "user": {
+            "avatarUrl": null,
+            "email": "boss@example.com",
+            "id": "id",
+            "name": null,
+          },
+        },
+      ],
+    },
+    "status": 200,
+  },
+  "not an address": {
+    "body": "refused",
+    "status": 400,
+  },
+  "outsider invites": {
+    "body": {
+      "error": "Organization not found",
+    },
+    "status": 404,
+  },
+  "outsider reads": {
+    "body": {
+      "error": "Organization not found",
+    },
+    "status": 404,
+  },
+  "outsider takes it back": {
+    "body": {
+      "error": "Organization not found",
+    },
+    "status": 404,
+  },
+  "taken back": {
+    "body": {
+      "email": "other@example.com",
+      "id": "id",
+    },
+    "status": 200,
+  },
+  "taken back twice": {
+    "body": {
+      "error": "Invite not found",
+    },
+    "status": 404,
+  },
+  "taken out": {
+    "body": {
+      "id": "id",
+      "user": {
+        "email": "guest@example.com",
+        "id": "id",
+        "name": "Guest Person",
+      },
+    },
+    "status": 200,
+  },
+  "the last one stays": {
+    "body": {
+      "error": "Cannot remove the last member of an organization",
+    },
+    "status": 400,
+  },
+  "too many": {
+    "body": "refused",
+    "status": 400,
+  },
+  "waiting": {
+    "body": {
+      "invites": [
+        {
+          "email": "guest@example.com",
+          "id": "id",
+          "inviter": {
+            "email": "boss@example.com",
+            "id": "id",
+            "name": null,
+          },
+          "updatedAt": "date",
+        },
+        {
+          "email": "other@example.com",
+          "id": "id",
+          "inviter": {
+            "email": "boss@example.com",
+            "id": "id",
+            "name": null,
+          },
+          "updatedAt": "date",
+        },
+      ],
+      "members": [
+        {
+          "id": "id",
+          "role": "ADMIN",
+          "user": {
+            "avatarUrl": null,
+            "email": "boss@example.com",
+            "id": "id",
+            "name": null,
+          },
+        },
+      ],
+    },
+    "status": 200,
+  },
+}
+`;
+
+exports[`audit events are not there until they are turned on 1`] = `
+[
+  {
+    "body": {
+      "error": "Not found",
+    },
+    "status": 404,
+  },
+  {
+    "body": {
+      "error": "Organization not found",
+    },
+    "status": 404,
+  },
+]
+`;
+
+exports[`an organization is deleted with its projects 1`] = `
+{
+  "body": {
+    "error": "Organization not found",
+  },
+  "status": 404,
+}
+`;

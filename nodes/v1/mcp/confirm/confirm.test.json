@@ -1,0 +1,346 @@
+{
+  "node": "mcp/confirm@1",
+  "connections": {
+    "key": {
+      "secret": "0123456789abcdef0123456789abcdef"
+    }
+  },
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'prod', 'PRODUCTION', 'h', 's')"
+    },
+    {
+      "sql": "INSERT INTO mcp_confirmations (id, user_id, asked_hash, tool, target, preview, is_cut, approved_at) SELECT 'mcpc_many_' || n, 'u_9', '2c233afbb50b4084568e0e8671adebd8bd72d2fc921aa7001731e99688a313e0', 'add_run_tags', 't', 'p', false, now() FROM generate_series(1, 1000) n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "the first call waits, and shows no secret and nothing hidden",
+      "input": {
+        "tool": "trigger_task",
+        "userId": "u_1",
+        "origin": "https://here.test",
+        "target": {
+          "environmentId": "env_1"
+        },
+        "arguments": {
+          "taskId": "a​b",
+          "payload": {
+            "apiKey": "hunter2",
+            "n": 1
+          }
+        },
+        "caller": "token:1"
+      },
+      "expect": {
+        "error": "confirmation_required",
+        "sql": [
+          {
+            "sql": "SELECT user_id, tool, target, is_cut, preview LIKE '%hunter2%' AS leaks, preview LIKE '%[hidden hmac:%' AS marked, preview LIKE '%a\\u200bb%' ESCAPE '~' AS written, expires_at > now() + interval '9 minutes' AS lasts FROM mcp_confirmations WHERE user_id = 'u_1'",
+            "rows": [
+              {
+                "user_id": "u_1",
+                "tool": "trigger_task",
+                "target": "\"Acme\" / \"Shop\" / prod",
+                "is_cut": false,
+                "leaks": false,
+                "marked": true,
+                "written": true,
+                "lasts": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "about the person's own account",
+      "input": {
+        "tool": "x",
+        "userId": "u_1",
+        "origin": "https://here.test",
+        "caller": "token:1"
+      },
+      "expect": {
+        "error": "confirmation_required",
+        "sql": [
+          {
+            "sql": "SELECT target, preview FROM mcp_confirmations WHERE tool = 'x'",
+            "rows": [
+              {
+                "target": "your account",
+                "preview": "x {}"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an environment that is not there",
+      "input": {
+        "tool": "x",
+        "userId": "u_1",
+        "origin": "https://here.test",
+        "target": {
+          "environmentId": "env_2"
+        },
+        "caller": "token:1"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "no key to hide secrets with",
+      "connections": {
+        "key": {}
+      },
+      "input": {
+        "tool": "x",
+        "userId": "u_1",
+        "origin": "https://here.test",
+        "caller": "token:1"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "approved: it goes on, and the approval is spent",
+      "setup": [
+        {
+          "sql": "INSERT INTO mcp_confirmations (id, user_id, asked_hash, tool, target, preview, is_cut, approved_at) VALUES ('mcpc_1', 'u_1', '82fb89f5f83e537abe9de1514f2fdb2ad132ba19d0f811ba35f363a7b5a456d5', 'add_run_tags', 't', 'p', false, now())"
+        }
+      ],
+      "input": {
+        "tool": "add_run_tags",
+        "userId": "u_1",
+        "origin": "https://here.test",
+        "about": {
+          "runId": "run_1"
+        },
+        "arguments": {
+          "tags": [
+            "a"
+          ]
+        },
+        "caller": "token:1"
+      },
+      "expect": {
+        "output": {
+          "id": "mcpc_1",
+          "arguments": {
+            "tags": [
+              "a"
+            ]
+          }
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM mcp_confirmations WHERE used_at IS NOT NULL AND user_id = 'u_1'",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "denied: it stops",
+      "setup": [
+        {
+          "sql": "INSERT INTO mcp_confirmations (id, user_id, asked_hash, tool, target, preview, is_cut, denied_at) VALUES ('mcpc_2', 'u_1', '70fbb431665e1d9967f6ddc6a06b91ff56db95031547f495e89d6532740496de', 'add_run_tags', 't', 'p', false, now())"
+        }
+      ],
+      "input": {
+        "tool": "add_run_tags",
+        "userId": "u_1",
+        "origin": "https://here.test",
+        "about": {
+          "runId": "run_1"
+        },
+        "arguments": {
+          "tags": [
+            "a"
+          ]
+        },
+        "caller": "token:2"
+      },
+      "expect": {
+        "error": "denied"
+      }
+    },
+    {
+      "name": "what is said takes a line for each line, with nothing hidden",
+      "input": {
+        "tool": "abort_bulk_action",
+        "userId": "u_4",
+        "origin": "https://here.test",
+        "caller": "token:1",
+        "target": {
+          "environmentId": "env_1"
+        },
+        "arguments": {
+          "bulkActionId": "bulk_1"
+        },
+        "note": "Stops it.\nNo​thing is undone.",
+        "now": "3 of 9 are done."
+      },
+      "expect": {
+        "error": "confirmation_required",
+        "sql": [
+          {
+            "sql": "SELECT preview FROM mcp_confirmations WHERE user_id = 'u_4'",
+            "rows": [
+              {
+                "preview": "abort_bulk_action {\"bulkActionId\":\"bulk_1\"}\nStops it.\nNo\\u200bthing is undone.\n3 of 9 are done."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a count that changed since asks nothing anew",
+      "setup": [
+        {
+          "sql": "UPDATE mcp_confirmations SET approved_at = now() WHERE user_id = 'u_4'"
+        }
+      ],
+      "input": {
+        "tool": "abort_bulk_action",
+        "userId": "u_4",
+        "origin": "https://here.test",
+        "caller": "token:1",
+        "target": {
+          "environmentId": "env_1"
+        },
+        "arguments": {
+          "bulkActionId": "bulk_1"
+        },
+        "note": "Stops it.\nNo​thing is undone.",
+        "now": "5 of 9 are done."
+      },
+      "expect": {
+        "output": {
+          "arguments": {
+            "bulkActionId": "bulk_1"
+          }
+        }
+      }
+    },
+    {
+      "name": "an agent does at once what the organization lets it do unasked",
+      "setup": [
+        {
+          "sql": "INSERT INTO oauth_clients (id, client_id, is_document, redirect_uris, family) VALUES ('c_1', 'c_1', false, '{}', 'f')"
+        },
+        {
+          "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint, oauth_client_id) VALUES ('t_a', 'u_7', 'agent', 'h_a', 'OAuth', 'c_1')"
+        },
+        {
+          "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint) VALUES ('t_b', 'u_7', 'cli', 'h_b', 'x')"
+        },
+        {
+          "sql": "INSERT INTO mcp_tool_policies (organization_id, tool, skips, changed_by) VALUES ('org_1', 'cancel_run', true, 'u_1')"
+        }
+      ],
+      "input": {
+        "tool": "cancel_run",
+        "userId": "u_7",
+        "origin": "https://here.test",
+        "target": {
+          "environmentId": "env_1"
+        },
+        "arguments": {
+          "runId": "run_1"
+        },
+        "caller": "token:t_a"
+      },
+      "expect": {
+        "output": {
+          "arguments": {
+            "runId": "run_1"
+          }
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM mcp_confirmations WHERE user_id = 'u_7'",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a personal token always asks",
+      "input": {
+        "tool": "cancel_run",
+        "userId": "u_7",
+        "origin": "https://here.test",
+        "target": {
+          "environmentId": "env_1"
+        },
+        "arguments": {
+          "runId": "run_1"
+        },
+        "caller": "token:t_b"
+      },
+      "expect": {
+        "error": "confirmation_required"
+      }
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "tool",
+      "userId",
+      "caller",
+      "origin",
+      "arguments"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "tool": {
+        "enum": [
+          "add_run_tags"
+        ]
+      },
+      "userId": {
+        "enum": [
+          "u_9"
+        ]
+      },
+      "caller": {
+        "enum": [
+          "token:9"
+        ]
+      },
+      "origin": {
+        "type": "string"
+      },
+      "arguments": {
+        "enum": [
+          {
+            "tags": [
+              "a"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

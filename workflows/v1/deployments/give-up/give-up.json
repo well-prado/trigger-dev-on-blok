@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/give-up",
+  "description": "Every ten seconds, ends the deployments nobody carried on in time.",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "*/10 * * * * *"
+    }
+  },
+  "steps": [
+    {
+      "name": "ended",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "deployments/give-up",
+        "params": {}
+      }
+    }
+  ]
+}

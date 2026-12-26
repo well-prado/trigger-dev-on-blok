@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-waitpoint-tokens",
+  "description": "The waitpoint tokens of an environment, newest first, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_waitpoint_tokens",
+      "title": "List Waitpoint Tokens",
+      "description": "List the waitpoint tokens of an environment, newest first, like the Waitpoint tokens page in the dashboard: each token's status, when it was created, timed out or completed, its idempotency key and tags. Filter by status, tag, idempotency key and time period. Pass the returned cursor to list older ones.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-waitpoints"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "limit": "${request.body.limit}",
+          "cursor": "${request.body.cursor}",
+          "statuses": "${request.body.statuses}",
+          "tags": "${request.body.tags}",
+          "idempotencyKey": "${request.body.idempotencyKey}",
+          "period": "${request.body.period}"
+        },
+        "as": {
+          "limit": "page[size]",
+          "cursor": "page[after]",
+          "statuses": "filter[status]",
+          "tags": "filter[tags]",
+          "idempotencyKey": "filter[idempotencyKey]",
+          "period": "filter[createdAt][period]"
+        },
+        "known": {
+          "statuses": [
+            "WAITING",
+            "COMPLETED",
+            "TIMED_OUT"
+          ]
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "waitpoints/list",
+        "params": {
+          "environmentId": "${access.id}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "scopes": "[\"admin\"]",
+          "asked": "${asked.text}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.page}"
+}

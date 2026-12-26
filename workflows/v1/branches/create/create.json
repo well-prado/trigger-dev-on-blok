@@ -1,0 +1,198 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "branches/create",
+  "description": "Makes a branch of a project's preview environment or of a person's development one, or finds the one there is.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/branches",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-root@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "branch-write"
+      },
+      "errors": {
+        "not_found": 404,
+        "wrong_key": 403,
+        "refused": 400,
+        "taken": 409,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "too_large": 413,
+        "random_unavailable": 503
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "branch",
+          "env"
+        ],
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "env": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "development"
+            ]
+          },
+          "createOnly": {
+            "type": "boolean"
+          },
+          "git": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string"
+              },
+              "ghUsername": {
+                "type": "string"
+              },
+              "ghUserAvatarUrl": {
+                "type": "string"
+              },
+              "commitAuthorName": {
+                "type": "string"
+              },
+              "commitMessage": {
+                "type": "string"
+              },
+              "commitRef": {
+                "type": "string"
+              },
+              "commitSha": {
+                "type": "string"
+              },
+              "remoteUrl": {
+                "type": "string"
+              },
+              "pullRequestTitle": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "trigger_github_app",
+                  "github_actions",
+                  "local"
+                ]
+              },
+              "dirty": {
+                "type": "boolean"
+              },
+              "pullRequestNumber": {
+                "type": "number"
+              },
+              "pullRequestState": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "closed",
+                  "merged"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "branches/place",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "env": "${request.body.env}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${place.rows.0} == null",
+      "message": "Project not found"
+    },
+    {
+      "fail": "wrong_key",
+      "if": "${place.rows.0.wrongKey} != null",
+      "message": "${place.rows.0.wrongKey}"
+    },
+    {
+      "fail": "refused",
+      "if": "${request.body.env} == 'development' && ${request.body.branch} == 'default'",
+      "message": "Cannot create dev branch with name 'default'."
+    },
+    {
+      "name": "key",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_branch_"
+        ],
+        "length": 24
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "inputs": {
+        "plaintext": "${key.tokens.0.token}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "git": "${request.body.git}"
+        }
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "branches/create",
+        "params": {
+          "projectId": "${place.rows.0.projectId}",
+          "person": "${place.rows.0.person}",
+          "type": "${place.rows.0.type}",
+          "branch": "${request.body.branch}",
+          "git": "${said.text}",
+          "hash": "${key.tokens.0.hash}",
+          "sealed": "${sealed.ciphertext}",
+          "createOnly": "${request.body.createOnly}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "fail": "taken",
+      "if": "${done.rows.0.taken} == true",
+      "message": "A branch named \"${done.rows.0.name}\" already exists"
+    }
+  ],
+  "result": {
+    "id": "${done.rows.0.id}",
+    "autoArchivedBranches": []
+  }
+}

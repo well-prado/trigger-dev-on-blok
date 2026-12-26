@@ -1,0 +1,73 @@
+{
+  "id": "traces/show-span@1",
+  "description": "Shows one span of a run with the runs it started.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "runId",
+      "spanId"
+    ],
+    "properties": {
+      "runId": {
+        "type": "string"
+      },
+      "spanId": {
+        "type": "string"
+      },
+      "spans": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The rows of span_message as JSON text; null when there is none."
+      },
+      "started": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The runs it started, as JSON text."
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "What the caller may do; it sees only the runs these open."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "span"
+    ],
+    "properties": {
+      "span": {
+        "type": "object"
+      }
+    }
+  },
+  "errors": [
+    "not_found"
+  ],
+  "errorMeanings": {
+    "not_found": "The run and the runs under it have no such span."
+  },
+  "uses": {
+    "modules": [
+      "traces/lib@1",
+      "tokens/lib@1",
+      "llm/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "json/parse@1"
+    ],
+    "why": "Reads the rows of the span and of the ones above it, hides the runner's own frames and attributes, and leaves out the runs the caller may not read."
+  }
+}

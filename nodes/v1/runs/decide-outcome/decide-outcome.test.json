@@ -1,0 +1,344 @@
+{
+  "node": "runs/decide-outcome@1",
+  "now": "2026-01-01T00:00:00Z",
+  "generate": {
+    "type": "object",
+    "required": [
+      "completion",
+      "executionStatus",
+      "environmentType",
+      "retry",
+      "attempt",
+      "maxAttempts",
+      "machine"
+    ],
+    "properties": {
+      "completion": {
+        "enum": [
+          {
+            "ok": true,
+            "output": "1"
+          },
+          {
+            "ok": false,
+            "error": {
+              "type": "STRING_ERROR",
+              "raw": "x"
+            }
+          },
+          {
+            "ok": false,
+            "error": {
+              "type": "STRING_ERROR",
+              "raw": "x"
+            },
+            "retry": {
+              "timestamp": 1767225601000,
+              "delay": 1000
+            }
+          },
+          {
+            "ok": false,
+            "error": {
+              "type": "STRING_ERROR",
+              "raw": "x"
+            },
+            "retry": {
+              "timestamp": 1767225660000,
+              "delay": 60000
+            }
+          },
+          {
+            "ok": false,
+            "error": {
+              "type": "INTERNAL_ERROR",
+              "code": "TASK_PROCESS_OOM_KILLED"
+            }
+          },
+          {
+            "ok": false,
+            "error": {
+              "type": "INTERNAL_ERROR",
+              "code": "TASK_PROCESS_SIGTERM"
+            }
+          },
+          {
+            "ok": false,
+            "error": {
+              "type": "INTERNAL_ERROR",
+              "code": "TASK_RUN_CANCELLED"
+            }
+          }
+        ]
+      },
+      "executionStatus": {
+        "enum": [
+          "EXECUTING",
+          "PENDING_CANCEL"
+        ]
+      },
+      "environmentType": {
+        "enum": [
+          "DEVELOPMENT",
+          "PRODUCTION"
+        ]
+      },
+      "retry": {
+        "enum": [
+          null,
+          "{\"maxAttempts\":3}",
+          "{\"outOfMemory\":{\"machine\":\"large-1x\"}}"
+        ]
+      },
+      "attempt": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      },
+      "maxAttempts": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      },
+      "machine": {
+        "enum": [
+          "small-1x",
+          "large-1x"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "an attempt that worked completes the run",
+      "input": {
+        "completion": {
+          "ok": true,
+          "output": "{}",
+          "outputType": "application/json",
+          "usage": {
+            "durationMs": 12.6
+          }
+        },
+        "executionStatus": "EXECUTING",
+        "environmentType": "PRODUCTION",
+        "retry": null,
+        "attempt": 1,
+        "maxAttempts": 3,
+        "machine": "small-1x"
+      },
+      "expect": {
+        "output": {
+          "next": "FINISHED",
+          "status": "COMPLETED",
+          "output": "{}",
+          "durationMs": 13
+        }
+      }
+    },
+    {
+      "name": "a short delay starts again in the same process",
+      "input": {
+        "completion": {
+          "ok": false,
+          "error": {
+            "type": "STRING_ERROR",
+            "raw": "x"
+          },
+          "retry": {
+            "timestamp": 1767225601000,
+            "delay": 1000
+          }
+        },
+        "executionStatus": "EXECUTING",
+        "environmentType": "PRODUCTION",
+        "retry": null,
+        "attempt": 1,
+        "maxAttempts": 3,
+        "machine": "small-1x"
+      },
+      "expect": {
+        "output": {
+          "next": "EXECUTING",
+          "attemptStatus": "RETRY_IMMEDIATELY",
+          "readyAt": "2026-01-01T00:00:01.000Z"
+        }
+      }
+    },
+    {
+      "name": "a long delay goes back to the queue",
+      "input": {
+        "completion": {
+          "ok": false,
+          "error": {
+            "type": "STRING_ERROR",
+            "raw": "x"
+          },
+          "retry": {
+            "timestamp": 1767225660000,
+            "delay": 60000
+          }
+        },
+        "executionStatus": "EXECUTING",
+        "environmentType": "PRODUCTION",
+        "retry": null,
+        "attempt": 1,
+        "maxAttempts": 3,
+        "machine": "small-1x"
+      },
+      "expect": {
+        "output": {
+          "next": "QUEUED",
+          "attemptStatus": "RETRY_QUEUED"
+        }
+      }
+    },
+    {
+      "name": "the last attempt fails the run",
+      "input": {
+        "completion": {
+          "ok": false,
+          "error": {
+            "type": "STRING_ERROR",
+            "raw": "x"
+          },
+          "retry": {
+            "timestamp": 1767225601000,
+            "delay": 1000
+          }
+        },
+        "executionStatus": "EXECUTING",
+        "environmentType": "PRODUCTION",
+        "retry": null,
+        "attempt": 3,
+        "maxAttempts": 3,
+        "machine": "small-1x"
+      },
+      "expect": {
+        "output": {
+          "next": "FINISHED",
+          "status": "FAILED"
+        }
+      }
+    },
+    {
+      "name": "a killed process is tried again as the task says",
+      "input": {
+        "completion": {
+          "ok": false,
+          "error": {
+            "type": "INTERNAL_ERROR",
+            "code": "TASK_PROCESS_SIGTERM"
+          }
+        },
+        "executionStatus": "EXECUTING",
+        "environmentType": "PRODUCTION",
+        "retry": "{\"minTimeoutInMs\":500,\"randomize\":false}",
+        "attempt": 1,
+        "maxAttempts": 3,
+        "machine": "small-1x"
+      },
+      "expect": {
+        "output": {
+          "next": "QUEUED",
+          "readyAt": "2026-01-01T00:00:00.500Z"
+        }
+      }
+    },
+    {
+      "name": "out of memory moves to the larger machine",
+      "input": {
+        "completion": {
+          "ok": false,
+          "error": {
+            "type": "INTERNAL_ERROR",
+            "code": "TASK_PROCESS_OOM_KILLED"
+          }
+        },
+        "executionStatus": "EXECUTING",
+        "environmentType": "PRODUCTION",
+        "retry": "{\"outOfMemory\":{\"machine\":\"large-1x\"}}",
+        "attempt": 1,
+        "maxAttempts": 3,
+        "machine": "small-1x"
+      },
+      "expect": {
+        "output": {
+          "next": "QUEUED",
+          "machine": "large-1x",
+          "lostError": "{\"type\":\"INTERNAL_ERROR\",\"code\":\"TASK_PROCESS_OOM_KILLED\"}"
+        }
+      }
+    },
+    {
+      "name": "out of memory on it crashes the run",
+      "input": {
+        "completion": {
+          "ok": false,
+          "error": {
+            "type": "INTERNAL_ERROR",
+            "code": "TASK_PROCESS_OOM_KILLED"
+          }
+        },
+        "executionStatus": "EXECUTING",
+        "environmentType": "PRODUCTION",
+        "retry": "{\"outOfMemory\":{\"machine\":\"large-1x\"}}",
+        "attempt": 1,
+        "maxAttempts": 3,
+        "machine": "large-1x"
+      },
+      "expect": {
+        "output": {
+          "next": "FINISHED",
+          "status": "CRASHED"
+        }
+      }
+    },
+    {
+      "name": "too long is a time out",
+      "input": {
+        "completion": {
+          "ok": false,
+          "error": {
+            "type": "INTERNAL_ERROR",
+            "code": "MAX_DURATION_EXCEEDED"
+          }
+        },
+        "executionStatus": "EXECUTING",
+        "environmentType": "PRODUCTION",
+        "retry": null,
+        "attempt": 1,
+        "maxAttempts": 3,
+        "machine": "small-1x"
+      },
+      "expect": {
+        "output": {
+          "next": "FINISHED",
+          "status": "TIMED_OUT"
+        }
+      }
+    },
+    {
+      "name": "a canceled run stays canceled",
+      "input": {
+        "completion": {
+          "ok": true,
+          "output": "1"
+        },
+        "executionStatus": "PENDING_CANCEL",
+        "environmentType": "PRODUCTION",
+        "retry": null,
+        "attempt": 1,
+        "maxAttempts": 3,
+        "machine": "small-1x"
+      },
+      "expect": {
+        "output": {
+          "next": "FINISHED",
+          "status": "CANCELED",
+          "output": null
+        }
+      }
+    }
+  ]
+}

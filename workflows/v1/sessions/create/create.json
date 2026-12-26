@@ -1,0 +1,283 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/create",
+  "description": "Makes a session and its first run, or finds the one with that name and sees that it has a run.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/sessions",
+      "maxBodyBytes": 32768,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "session-create"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "type",
+          "taskIdentifier",
+          "triggerConfig"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "externalId": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "\\S"
+          },
+          "taskIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "triggerConfig": {
+            "type": "object",
+            "required": [
+              "basePayload"
+            ],
+            "properties": {
+              "basePayload": {
+                "type": "object"
+              },
+              "machine": {
+                "type": "string",
+                "enum": [
+                  "micro",
+                  "small-1x",
+                  "small-2x",
+                  "medium-1x",
+                  "medium-2x",
+                  "large-1x",
+                  "large-2x"
+                ]
+              },
+              "queue": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "concurrencyKey": {
+                "type": [
+                  "string",
+                  "number",
+                  "object"
+                ],
+                "required": [
+                  "default"
+                ],
+                "properties": {
+                  "default": {
+                    "type": [
+                      "string",
+                      "number"
+                    ],
+                    "minLength": 1
+                  }
+                },
+                "propertyNames": {
+                  "pattern": "^[a-zA-Z0-9_-]{1,122}$"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "tags": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              },
+              "maxAttempts": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "maxDuration": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "lockToVersion": {
+                "type": "string"
+              },
+              "externalDeploymentId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 128
+              },
+              "region": {
+                "type": "string"
+              },
+              "idleTimeoutInSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3600
+              },
+              "ttl": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "minimum": 0
+              }
+            }
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(\\d{1,15}|\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])(T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)?)?)$"
+          }
+        }
+      },
+      "errors": {
+        "unsafe_name": 422,
+        "reserved_metadata": 422,
+        "unstorable_text": 400,
+        "too_many_tags": 422,
+        "invalid_metadata": 422,
+        "random_unavailable": 503,
+        "not_found": 500,
+        "reserved_name": 400,
+        "cannot_start": 422,
+        "invalid_limit": 400
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "session_",
+        "dashes": false
+      }
+    },
+    {
+      "name": "prepared",
+      "node": "sessions/prepare@1",
+      "inputs": {
+        "externalId": "${request.body.externalId}",
+        "metadata": "${request.body.metadata}",
+        "triggerConfig": "${request.body.triggerConfig}",
+        "id": "${id.id}",
+        "tags": "${request.body.tags}"
+      }
+    },
+    {
+      "name": "checked",
+      "node": "db/query@1",
+      "if": "${prepared.region} != null || ${prepared.limits} != null",
+      "inputs": {
+        "query": "runs/start-problem",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "task": "${request.body.taskIdentifier}",
+          "region": "${prepared.region}",
+          "lockedVersion": null,
+          "limits": "${prepared.limits}",
+          "externalDeploymentId": null,
+          "queue": null,
+          "waiting": null,
+          "waits": null
+        }
+      }
+    },
+    {
+      "fail": "cannot_start",
+      "if": "(${prepared.region} != null || ${prepared.limits} != null) && ${checked.rows.0.problem} != null",
+      "message": "${checked.rows.0.problem}"
+    },
+    {
+      "name": "token",
+      "node": "tokens/sign@1",
+      "inputs": {
+        "environmentId": "${auth.subject}",
+        "type": "JWT",
+        "expiresInSeconds": 3600,
+        "claims": {
+          "sub": "${auth.subject}",
+          "pub": true,
+          "iss": "https://id.trigger.dev",
+          "aud": "https://api.trigger.dev",
+          "scopes": [
+            "read:sessions:${prepared.key}",
+            "write:sessions:${prepared.key}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "opened",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sessions/open",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${id.id}",
+          "externalId": "${prepared.externalId}",
+          "type": "${request.body.type}",
+          "task": "${request.body.taskIdentifier}",
+          "triggerConfig": "${prepared.triggerConfig}",
+          "runOptions": "${prepared.runOptions}",
+          "tags": "${prepared.tags}",
+          "metadata": "${prepared.metadata}",
+          "expiresAt": "${request.body.expiresAt}",
+          "token": "${token.token}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${opened.rows.0.status}",
+      "headers": {
+        "content-type": "${opened.rows.0.type}"
+      },
+      "rawText": "${opened.rows.0.body}"
+    }
+  }
+}

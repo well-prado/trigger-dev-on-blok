@@ -1,0 +1,135 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/start-agent-chat",
+  "description": "Starts a chat with an agent of the project, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "start_agent_chat",
+      "title": "Start Agent Chat",
+      "description": "Start a conversation with a chat agent. Returns a chatId you can use with send_agent_message.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "session_",
+        "dashes": false
+      }
+    },
+    {
+      "name": "newChat",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/chat-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "client": "${auth.scopes.0}",
+          "agent": "${request.body.agentId}",
+          "chatId": "${request.body.chatId}",
+          "newId": "${newChat.id}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "start_agent_chat",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "agentId": "${request.body.agentId}",
+          "chatId": "${request.body.chatId}",
+          "clientData": "${request.body.clientData}",
+          "preload": "${request.body.preload}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "prepared",
+      "node": "sessions/prepare@1",
+      "inputs": {
+        "externalId": "${plan.rows.0.chatId}",
+        "id": "${id.id}",
+        "triggerConfig": {
+          "basePayload": {
+            "messages": [],
+            "trigger": "preload",
+            "chatId": "${plan.rows.0.chatId}",
+            "metadata": "${approved.arguments.clientData}"
+          },
+          "tags": [
+            "chat:${plan.rows.0.chatId}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "started",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/start-chat",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "client": "${auth.scopes.0}",
+          "id": "${id.id}",
+          "chatId": "${prepared.externalId}",
+          "agent": "${approved.arguments.agentId}",
+          "triggerConfig": "${prepared.triggerConfig}",
+          "runOptions": "${prepared.runOptions}",
+          "clientData": "${approved.arguments.clientData}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${started.rows.0.problem} != null",
+      "message": "${started.rows.0.problem}; nothing changed."
+    }
+  ],
+  "result": {
+    "chatId": "${plan.rows.0.chatId}",
+    "sessionId": "${started.rows.0.sessionId}",
+    "agentId": "${approved.arguments.agentId}",
+    "runId": "${started.rows.0.runId}"
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "batches/make",
+  "description": "Makes a batch with all its items, starts their runs and signs a token to read it, or makes nothing.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "batch_",
+        "dashes": false
+      }
+    },
+    {
+      "transaction": "make",
+      "steps": [
+        {
+          "if": "${request.body.onceKey} != null",
+          "name": "used",
+          "node": "once/claim@1",
+          "inputs": {
+            "key": "public-token:${request.body.onceKey}",
+            "ttlMs": 2678400000
+          }
+        },
+        {
+          "fail": "token_used",
+          "if": "${request.body.onceKey} != null && ${used.first} == false",
+          "message": "Cannot batch trigger with a one-time use token as it has already been used."
+        },
+        {
+          "name": "made",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "batches/create",
+            "params": {
+              "id": "${id.id}",
+              "environmentId": "${request.body.environmentId}",
+              "runCount": "${request.body.count}",
+              "tasks": null,
+              "idempotencyKey": null,
+              "parentRunId": "${request.body.parentRunId}",
+              "resumeParent": "${request.body.resumeParent}",
+              "traceparent": "${request.body.traceparent}",
+              "fromWorker": "${request.body.fromWorker}",
+              "clientSource": "${request.body.clientSource}",
+              "asLink": "${request.body.asLink}"
+            }
+          }
+        },
+        {
+          "name": "waiting",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "batches/wait-for",
+            "params": {
+              "waiting": "${request.body.parentRunId}",
+              "batch": "${id.id}",
+              "environmentId": "${request.body.environmentId}"
+            }
+          },
+          "if": "${request.body.resumeParent} == true"
+        },
+        {
+          "fail": "parent_not_executing",
+          "if": "${request.body.resumeParent} == true && ${waiting.rows.0} == null",
+          "message": "The parent run is not executing"
+        },
+        {
+          "name": "added",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "batches/add-items",
+            "params": {
+              "id": "${id.id}",
+              "items": "${request.body.items}",
+              "count": "${request.body.count}"
+            }
+          }
+        },
+        {
+          "name": "sealed",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "batches/seal",
+            "params": {
+              "id": "${id.id}",
+              "accepted": "${request.body.count}",
+              "deduplicated": 0
+            }
+          }
+        },
+        {
+          "name": "started",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/trigger",
+            "params": {
+              "environmentId": "${request.body.environmentId}",
+              "batchId": "${id.id}",
+              "items": "[]"
+            }
+          }
+        },
+        {
+          "name": "counted",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "batches/count-ended",
+            "params": {
+              "id": "${id.id}"
+            }
+          }
+        },
+        {
+          "name": "sent",
+          "node": "db/query@1",
+          "inputs": {
+            "query": "batches/sent",
+            "params": {
+              "id": "${id.id}",
+              "environmentId": "${request.body.environmentId}"
+            }
+          }
+        },
+        {
+          "name": "token",
+          "node": "tokens/sign@1",
+          "inputs": {
+            "environmentId": "${request.body.environmentId}",
+            "type": "JWT",
+            "expiresInSeconds": 3600,
+            "claims": {
+              "sub": "${request.body.environmentId}",
+              "pub": true,
+              "iss": "https://id.trigger.dev",
+              "aud": "https://api.trigger.dev",
+              "scopes": [
+                "read:batch:${id.id}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "id": "${id.id}",
+    "answer": "${sent.rows.0.answer}",
+    "claims": "${sent.rows.0.claims}",
+    "runs": "${sent.rows.0.runIds}",
+    "token": "${token.token}"
+  }
+}

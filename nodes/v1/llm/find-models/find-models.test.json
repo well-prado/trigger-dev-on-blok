@@ -1,0 +1,43 @@
+{
+  "node": "llm/find-models@1",
+  "cases": [
+    {
+      "name": "finds a model by its provider and a part of its name",
+      "input": {
+        "provider": "openai",
+        "search": "GPT-4o-mini",
+        "limit": 1
+      },
+      "expect": {
+        "output": {
+          "models": [
+            {
+              "provider": "openai"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "nothing is like that",
+      "input": {
+        "search": "no such model"
+      },
+      "expect": {
+        "output": {
+          "models": [],
+          "total": 0
+        }
+      }
+    },
+    {
+      "name": "a page is never larger than 200",
+      "input": {
+        "limit": 201
+      },
+      "expect": {
+        "error": "invalid_params"
+      }
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+ "canceled": [
+  [
+   "a",
+   "isCancelled",
+   [
+    "Attempt 1",
+    "isCancelled",
+    [
+     "run()",
+     "isCancelled"
+    ]
+   ]
+  ]
+ ],
+ "lost": [
+  [
+   "a",
+   "isPartial",
+   [
+    "Attempt 1",
+    "isPartial",
+    [
+     "run()",
+     "isPartial"
+    ]
+   ],
+   [
+    "Retry #1 delay after OOM"
+   ]
+  ]
+ ],
+ "refused": {
+  "no number": {
+   "status": 400,
+   "body": {
+    "error": "page[size] must be a positive integer"
+   }
+  },
+  "zero": {
+   "status": 400,
+   "body": {
+    "error": "page[size] must be a positive integer"
+   }
+  },
+  "no cursor": {
+   "status": 400,
+   "body": {
+    "error": "page[after] is not a valid cursor; pass back pagination.next unchanged"
+   }
+  },
+  "a cursor of nothing": {
+   "status": 400,
+   "body": {
+    "error": "page[after] is not a valid cursor; pass back pagination.next unchanged"
+   }
+  },
+  "a cursor with no span": {
+   "status": 400,
+   "body": {
+    "error": "page[after] is not a valid cursor; pass back pagination.next unchanged"
+   }
+  },
+  "a time too large": {
+   "status": 400,
+   "body": {
+    "error": "page[after] is not a valid cursor; pass back pagination.next unchanged"
+   }
+  }
+ },
+ "spans": [
+  {
+   "message": "Attempt 1",
+   "isError": false,
+   "isPartial": false,
+   "isCancelled": false,
+   "level": "TRACE",
+   "attemptNumber": 1,
+   "parent": "a",
+   "ms": 9
+  },
+  {
+   "message": "a",
+   "isError": false,
+   "isPartial": true,
+   "isCancelled": false,
+   "level": "TRACE",
+   "parent": null,
+   "ms": 0
+  },
+  {
+   "message": "looking",
+   "isError": false,
+   "isPartial": false,
+   "isCancelled": false,
+   "level": "INFO",
+   "attemptNumber": 1,
+   "parent": "run()",
+   "ms": 0
+  },
+  {
+   "message": "not found",
+   "isError": true,
+   "isPartial": false,
+   "isCancelled": false,
+   "level": "ERROR",
+   "attemptNumber": 1,
+   "parent": "run()",
+   "ms": 0
+  },
+  {
+   "message": "run()",
+   "isError": true,
+   "isPartial": false,
+   "isCancelled": false,
+   "level": "TRACE",
+   "attemptNumber": 1,
+   "parent": "Attempt 1",
+   "ms": 7
+  },
+  {
+   "message": "still open",
+   "isError": false,
+   "isPartial": true,
+   "isCancelled": false,
+   "level": "TRACE",
+   "attemptNumber": 1,
+   "parent": "Attempt 1",
+   "ms": 0
+  }
+ ]
+}

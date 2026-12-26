@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-edit-schedule",
+  "description": "Shows the form of a schedule made in the dashboard or by the SDK.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/schedules/edit/:scheduleParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "zones",
+      "node": "schedules/timezones@1",
+      "inputs": {
+        "excludeUtc": false
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/schedule-form",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.scheduleParam}",
+          "userId": "${auth.subject}",
+          "timezones": "${zones.timezones}",
+          "model": "${env.AI_RUN_FILTER_MODEL}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${shown.rows.0.found} == false",
+      "message": "Schedule not found"
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/schedules/edit/${request.params.scheduleParam}",
+          "asked": "${request.query}",
+          "otherwise": "${shown.rows.0.goesTo}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "schedulesEditScheduleParam": "${shown.rows.0.form}"
+  },
+  "response": {
+    "page": "Schedules/Edit",
+    "redirect": "${first.rows.0.path}"
+  }
+}

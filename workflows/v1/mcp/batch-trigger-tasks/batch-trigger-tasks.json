@@ -1,0 +1,83 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/batch-trigger-tasks",
+  "description": "Triggers up to 20 runs for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "batch_trigger_tasks",
+      "title": "Batch Trigger Tasks",
+      "description": "Trigger several runs at once, one per item, in one batch. List the project's tasks first and ask the user to select them if it's not clear which ones to use. The runs execute in the background.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-tasks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "batch_trigger_tasks",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "items": "${request.body.items}"
+        }
+      }
+    },
+    {
+      "name": "named",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/batch-items",
+        "params": {
+          "items": "${approved.arguments.items}"
+        }
+      }
+    },
+    {
+      "name": "read",
+      "node": "batches/read-items@1",
+      "inputs": {
+        "items": "${named.rows.0.items}",
+        "runCount": 20,
+        "scopes": [
+          "admin"
+        ],
+        "environmentId": "${access.id}"
+      }
+    },
+    {
+      "name": "made",
+      "node": "workflows/batches/make@1",
+      "inputs": {
+        "environmentId": "${access.id}",
+        "items": "${read.items}",
+        "count": "${read.count}",
+        "clientSource": "mcp"
+      }
+    }
+  ],
+  "result": {
+    "id": "${made.id}",
+    "runs": "${made.runs}"
+  }
+}

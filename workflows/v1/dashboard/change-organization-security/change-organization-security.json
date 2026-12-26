@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-organization-security",
+  "description": "Changes what an organization asks of its people's second factor.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/settings/security",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "setRequired",
+              "setStepUpAction",
+              "setWindow"
+            ]
+          },
+          "enabled": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "stepUpAction": {
+            "type": "string",
+            "enum": [
+              "environmentVariables",
+              "accessTokens",
+              "organizationSecurity"
+            ]
+          },
+          "minutes": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "enum": [
+              "5",
+              "15",
+              "30",
+              "60",
+              5,
+              15,
+              30,
+              60
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-security",
+        "params": {
+          "organizationId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "token": "${request.cookies.blok_session}",
+          "said": "${request.body}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "toast": "${done.rows.0.toast}",
+    "redirectTo": "${done.rows.0.redirectTo}"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-dashboards",
+  "description": "Lists the dashboards of an organization for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_dashboards",
+      "title": "List Dashboards",
+      "description": "List the built-in dashboards and the organization's custom dashboards, with their widgets and queries. Use run_dashboard_query to run the query of a widget.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "theirs",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "query-dashboards/list",
+        "params": {
+          "environmentId": "${access.id}"
+        }
+      }
+    },
+    {
+      "name": "all",
+      "node": "query-dashboards/built-in@1",
+      "inputs": {
+        "custom": "${theirs.rows.0.dashboards}"
+      }
+    }
+  ],
+  "result": "${all}"
+}

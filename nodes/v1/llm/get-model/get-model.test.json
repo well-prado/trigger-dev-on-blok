@@ -1,0 +1,44 @@
+{
+  "node": "llm/get-model@1",
+  "cases": [
+    {
+      "name": "a model with its prices",
+      "input": {
+        "id": "llm_model_41xukh9x223c9jrg6i5lk"
+      },
+      "expect": {
+        "output": {
+          "model": {
+            "modelName": "gpt-4o",
+            "displayId": "openai:gpt-4o",
+            "inputPrice": 2.5e-06,
+            "outputPrice": 1e-05,
+            "contextWindow": 128000,
+            "matchPattern": "(?i)^(openai/)?(gpt-4o)$",
+            "pricingTiers": [
+              {
+                "isDefault": true,
+                "name": "Standard",
+                "prices": {
+                  "input": 2.5e-06,
+                  "input_cache_read": 1.25e-06,
+                  "input_cached_tokens": 1.25e-06,
+                  "output": 1e-05
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a model nobody knows",
+      "input": {
+        "id": "llm_model_x"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "oauth/describe-server",
+  "description": "Tells an agent where to register and to sign in to the MCP server.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/.well-known/oauth-authorization-server",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ]
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.MCP_SERVER_ENABLED} != 'true' && ${env.MCP_SERVER_ENABLED} != '1'",
+      "message": "Not found"
+    },
+    {
+      "name": "all",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "oauth/scopes",
+        "params": {}
+      }
+    }
+  ],
+  "result": {
+    "issuer": "${env.BLOK_PUBLIC_APP_URL}",
+    "authorization_endpoint": "${env.BLOK_PUBLIC_APP_URL}/oauth/authorize",
+    "token_endpoint": "${env.BLOK_PUBLIC_APP_URL}/oauth/token",
+    "registration_endpoint": "${env.BLOK_PUBLIC_APP_URL}/oauth/register",
+    "revocation_endpoint": "${env.BLOK_PUBLIC_APP_URL}/oauth/revoke",
+    "response_types_supported": [
+      "code"
+    ],
+    "grant_types_supported": [
+      "authorization_code",
+      "refresh_token"
+    ],
+    "code_challenge_methods_supported": [
+      "S256"
+    ],
+    "token_endpoint_auth_methods_supported": [
+      "none"
+    ],
+    "revocation_endpoint_auth_methods_supported": [
+      "none"
+    ],
+    "scopes_supported": "${all.rows.0.scopes}",
+    "authorization_response_iss_parameter_supported": true,
+    "client_id_metadata_document_supported": true
+  },
+  "response": {
+    "headers": {
+      "cache-control": "no-cache"
+    }
+  }
+}

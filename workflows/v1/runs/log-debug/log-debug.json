@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/log-debug",
+  "description": "Takes the debug notes of whoever runs a task and keeps none of them, as the official server does outside its own logs.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/dev/runs/:runId/logs/debug",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-runner@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "header": "x-trigger-workload-deployment-id",
+        "access": "runner"
+      },
+      "body": {
+        "type": "object"
+      },
+      "status": 204,
+      "aliases": [
+        {
+          "path": "/engine/v1/worker-actions/runs/:runId/logs/debug"
+        },
+        {
+          "path": "/api/v1/workload-actions/runs/:runId/logs/debug"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "ignored",
+      "node": "data/map@1",
+      "inputs": {
+        "value": null
+      }
+    }
+  ]
+}

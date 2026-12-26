@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/cancel",
+  "description": "Cancels a run that has not ended yet.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v2/runs/:runId/cancel",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-target@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-project-ref",
+            "x-trigger-environment",
+            "x-trigger-branch"
+          ]
+        },
+        "access": "run-write"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "aliases": [
+        {
+          "path": "/api/v1/runs/:runId/cancel"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "canceled",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/cancel",
+        "params": {
+          "id": "${request.params.runId}",
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${canceled.rows.0} == null",
+      "message": "Resource not found"
+    }
+  ],
+  "result": {
+    "id": "${canceled.rows.0.id}"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/deliver-email-change",
+  "description": "Sends the link that confirms a new address.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "mailUrl",
+      "node": "url/build@1",
+      "inputs": {
+        "base": "${env.BLOK_PUBLIC_APP_URL}/account/email/confirm",
+        "query": {
+          "token": "${request.body.token}"
+        }
+      }
+    },
+    {
+      "name": "mailText",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "auth/confirm-email.txt",
+        "data": {
+          "link": "${mailUrl.url}"
+        }
+      }
+    },
+    {
+      "name": "mail",
+      "node": "mail/send-template@1",
+      "inputs": {
+        "to": "${request.body.to}",
+        "template": "confirm-email",
+        "subject": "Confirm your new email address",
+        "text": "${mailText.text}"
+      },
+      "connect": {
+        "mail": "mail"
+      }
+    }
+  ],
+  "result": {
+    "sent": true
+  }
+}

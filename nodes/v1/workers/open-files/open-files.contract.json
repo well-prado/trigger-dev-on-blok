@@ -1,0 +1,47 @@
+{
+  "id": "workers/open-files@1",
+  "description": "Opens the source files of a version of the code, which the CLI sends deflated, for the API to show.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "worker"
+    ],
+    "properties": {
+      "worker": {
+        "type": "string",
+        "description": "JSON of the version, with `files` whose `contents` are deflated and in base64."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "worker"
+    ],
+    "properties": {
+      "worker": {
+        "type": "string",
+        "description": "The same, with the text of each file."
+      }
+    }
+  },
+  "errors": [
+    "too_large",
+    "invalid_source"
+  ],
+  "errorMeanings": {
+    "too_large": "The files open take more than 12 MiB.",
+    "invalid_source": "A file is not what the CLI makes."
+  },
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "encode/base64@1",
+      "zip/create@1",
+      "data/map@1"
+    ],
+    "why": "No ready node inflates, nor changes one field of each item of a list that way."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "signals/follow",
+  "description": "The signals of an environment, as they are sent: the latest of every name first.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/realtime/v1/signals",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "signals-read"
+      },
+      "live": {
+        "on": [
+          "stream:signals:${auth.subject}"
+        ],
+        "timeout": "1h"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "followed",
+      "node": "db/touch@1",
+      "if": "${request.live.look} == 1",
+      "inputs": {
+        "query": "realtime/follow",
+        "params": {
+          "channel": "stream:signals:${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "seen",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "signals/look",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "lastSeen": "${request.live.cursor}",
+          "wait": "${request.headers.timeout-seconds}"
+        }
+      }
+    }
+  ],
+  "result": "${seen.rows.0.answer}"
+}

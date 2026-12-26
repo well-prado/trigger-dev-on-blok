@@ -1,0 +1,100 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/update-dashboard",
+  "description": "Renames a dashboard or describes it anew, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "update_dashboard",
+      "title": "Update Dashboard",
+      "description": "Rename a custom dashboard or change its description. Its widgets are not changed; use update_dashboard_widget or set_dashboard_widgets for those.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/dashboard-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "dashboardId": "${request.body.dashboardId}",
+          "action": "update",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "title": "${request.body.title}",
+          "description": "${request.body.description}",
+          "widgets": null,
+          "widgetId": null,
+          "widget": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "update_dashboard",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "dashboardId": "${request.body.dashboardId}",
+          "title": "${request.body.title}",
+          "description": "${request.body.description}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "query-dashboards/change",
+        "params": {
+          "environmentId": "${access.id}",
+          "dashboardId": "${plan.rows.0.id}",
+          "revision": "${plan.rows.0.revision}",
+          "title": "${approved.arguments.title}",
+          "description": "${approved.arguments.description}",
+          "replaced": null,
+          "added": null,
+          "changed": null,
+          "removed": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.done.problem} != null",
+      "message": "${done.rows.0.done.message}"
+    }
+  ],
+  "result": {
+    "dashboard": "${done.rows.0.done}",
+    "url": "${plan.rows.0.url}"
+  }
+}

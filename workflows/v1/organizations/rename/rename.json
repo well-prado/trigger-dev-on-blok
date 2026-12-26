@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "organizations/rename",
+  "description": "Gives an organization another title.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/v1/orgs/:organization",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "organization-manage"
+      },
+      "errors": {
+        "not_found": 404,
+        "refused": 400,
+        "missing_permission": 403
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "mine",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "organizations/mine",
+        "params": {
+          "userId": "${auth.subject}",
+          "organization": "${request.params.organization}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${mine.rows.0} == null",
+      "message": "Organization not found"
+    },
+    {
+      "fail": "missing_permission",
+      "if": "${mine.rows.0.rights} == \"developer\"",
+      "message": "Your role doesn't allow this"
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "organizations/rename",
+        "params": {
+          "organizationId": "${mine.rows.0.id}",
+          "title": "${request.body.title}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0} == null",
+      "message": "Invalid request body"
+    }
+  ],
+  "result": "${done.rows.0}"
+}

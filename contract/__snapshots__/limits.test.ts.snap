@@ -1,0 +1,75 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`each group of routes has its own limit 1`] = `
+{
+  "branches": "1500",
+  "current deployment": null,
+  "deployments": "1500",
+  "dev engine": "1200",
+  "env vars": "750",
+  "packets": null,
+  "realtime": null,
+  "runs": "750",
+  "time zones": null,
+  "token's claims": null,
+  "unknown route": "750",
+  "unknown run": "750",
+  "whoami": "750",
+  "wrong key": "750",
+}
+`;
+
+exports[`without a key the limit's guard refuses 1`] = `
+[
+  [
+    "/api/v1/runs",
+    401,
+    "application/problem+json",
+    {
+      "detail": "No authorization header provided",
+      "error": "No authorization header provided",
+      "status": 401,
+      "title": "Unauthorized",
+      "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401",
+    },
+  ],
+  [
+    "/engine/v1/dev/config",
+    401,
+    "application/problem+json",
+    {
+      "detail": "No authorization header provided",
+      "error": "No authorization header provided",
+      "status": 401,
+      "title": "Unauthorized",
+      "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401",
+    },
+  ],
+  [
+    "/api/v1/deployments",
+    401,
+    "application/problem+json",
+    {
+      "detail": "No authorization header provided",
+      "error": "No authorization header provided",
+      "status": 401,
+      "title": "Unauthorized",
+      "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401",
+    },
+  ],
+]
+`;
+
+exports[`a public token stops at 60 requests a minute 1`] = `
+{
+  "detail": "Rate limit exceeded 0/60 requests remaining. Retry in N seconds.",
+  "error": "Rate limit exceeded 0/60 requests remaining. Retry in N seconds.",
+  "limit": 60,
+  "remaining": 0,
+  "reset": 0,
+  "secondsUntilReset": 0,
+  "status": 429,
+  "title": "Rate Limit Exceeded",
+  "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429",
+}
+`;

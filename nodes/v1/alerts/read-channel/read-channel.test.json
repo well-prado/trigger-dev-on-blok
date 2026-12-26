@@ -1,0 +1,266 @@
+{
+  "node": "alerts/read-channel@1",
+  "cases": [
+    {
+      "name": "an e-mail",
+      "input": {
+        "channel": "email",
+        "channelData": {
+          "email": "a@b.com"
+        }
+      },
+      "expect": {
+        "output": {
+          "address": "a@b.com",
+          "secret": "",
+          "ownSecret": false,
+          "wrong": null
+        }
+      }
+    },
+    {
+      "name": "no e-mail",
+      "input": {
+        "channel": "email",
+        "channelData": {}
+      },
+      "expect": {
+        "error": "address_required"
+      }
+    },
+    {
+      "name": "a Slack channel",
+      "input": {
+        "channel": "slack",
+        "channelData": {
+          "channelId": "C1"
+        }
+      },
+      "expect": {
+        "output": {
+          "address": "C1",
+          "secret": "",
+          "ownSecret": false,
+          "wrong": null
+        }
+      }
+    },
+    {
+      "name": "no Slack channel",
+      "input": {
+        "channel": "slack",
+        "channelData": {}
+      },
+      "expect": {
+        "error": "address_required"
+      }
+    },
+    {
+      "name": "no URL",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "email": "a@b.com"
+        }
+      },
+      "expect": {
+        "error": "address_required"
+      }
+    },
+    {
+      "name": "a secret is made",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "https://44.44.44.44/x"
+        }
+      },
+      "expect": {
+        "output": {
+          "ownSecret": false,
+          "wrong": null
+        }
+      }
+    },
+    {
+      "name": "a public address",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "http://44.44.44.44:81/x",
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "wrong": null,
+          "address": "http://44.44.44.44:81/x",
+          "secret": "s",
+          "ownSecret": true
+        }
+      }
+    },
+    {
+      "name": "not a URL",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "nope",
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "wrong": "Webhook URL is not a valid URL",
+          "address": "nope",
+          "secret": "s",
+          "ownSecret": true
+        }
+      }
+    },
+    {
+      "name": "another protocol",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "ftp://a.com/x",
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "wrong": "Webhook URL must use http or https (got ftp:)",
+          "address": "ftp://a.com/x",
+          "secret": "s",
+          "ownSecret": true
+        }
+      }
+    },
+    {
+      "name": "this machine",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "http://localhost/x",
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "wrong": "Webhook URL host is not allowed: localhost",
+          "address": "http://localhost/x",
+          "secret": "s",
+          "ownSecret": true
+        }
+      }
+    },
+    {
+      "name": "an inner name",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "http://db.internal/x",
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "wrong": "Webhook URL host is not allowed: db.internal",
+          "address": "http://db.internal/x",
+          "secret": "s",
+          "ownSecret": true
+        }
+      }
+    },
+    {
+      "name": "a private address",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "http://10.0.0.1/x",
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "wrong": "Webhook URL points at a private/loopback/link-local address: 10.0.0.1",
+          "address": "http://10.0.0.1/x",
+          "secret": "s",
+          "ownSecret": true
+        }
+      }
+    },
+    {
+      "name": "a private address written as a number",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "http://2130706433/x",
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "wrong": "Webhook URL points at a private/loopback/link-local address: 127.0.0.1",
+          "address": "http://2130706433/x",
+          "secret": "s",
+          "ownSecret": true
+        }
+      }
+    },
+    {
+      "name": "IPv6 loopback",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "http://[::1]/x",
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "wrong": "Webhook URL points at a private/loopback/link-local address: [::1]",
+          "address": "http://[::1]/x",
+          "secret": "s",
+          "ownSecret": true
+        }
+      }
+    },
+    {
+      "name": "IPv4 in IPv6",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "http://[::ffff:10.0.0.1]/x",
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "wrong": "Webhook URL points at a private/loopback/link-local address: [::ffff:a00:1]",
+          "address": "http://[::ffff:10.0.0.1]/x",
+          "secret": "s",
+          "ownSecret": true
+        }
+      }
+    },
+    {
+      "name": "the cloud's metadata",
+      "input": {
+        "channel": "webhook",
+        "channelData": {
+          "url": "http://169.254.169.254/x",
+          "secret": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "wrong": "Webhook URL points at a private/loopback/link-local address: 169.254.169.254",
+          "address": "http://169.254.169.254/x",
+          "secret": "s",
+          "ownSecret": true
+        }
+      }
+    }
+  ]
+}

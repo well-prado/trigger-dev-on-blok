@@ -1,0 +1,93 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/get-span",
+  "description": "Shows the panel of a span, or of the run it is.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/:runParam/spans/:spanParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/span",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.runParam}",
+          "spanId": "${request.params.spanParam}",
+          "linked": "${request.query.linkedRunId}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "store": "${env.ANALYTICS_STORE}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Event not found."
+    },
+    {
+      "if": "${found.rows.0.type} == 'run'",
+      "name": "shown",
+      "node": "dashboard/show-run@1",
+      "inputs": {
+        "run": "${found.rows.0.run}",
+        "context": "${found.rows.0.context}"
+      }
+    },
+    {
+      "if": "${found.rows.0.type} == 'run'",
+      "name": "measured",
+      "node": "workflows/dashboard/measure-wait@1",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "queue": "${found.rows.0.queue}"
+      }
+    },
+    {
+      "if": "${found.rows.0.type} == 'run'",
+      "name": "wait",
+      "node": "dashboard/explain-wait@1",
+      "inputs": {
+        "facts": "${found.rows.0.waitFacts}",
+        "waiting": "${found.rows.0.waiting}",
+        "metrics": "${measured.metrics}"
+      }
+    },
+    {
+      "if": "${found.rows.0.type} == 'span'",
+      "name": "span",
+      "node": "dashboard/show-span@1",
+      "inputs": {
+        "spanId": "${request.params.spanParam}",
+        "environmentId": "${access.rows.0.id}",
+        "spans": "${found.rows.0.spans}",
+        "waitpoint": "${found.rows.0.waitpoint}",
+        "prompt": "${found.rows.0.prompt}",
+        "triggeredRuns": "${found.rows.0.triggeredRuns}"
+      }
+    }
+  ],
+  "result": {
+    "type": "${found.rows.0.type}",
+    "run": "${shown.run}",
+    "waitingView": "${wait.view}",
+    "queueMetrics": "${found.rows.0.queueMetrics}",
+    "canWriteRuns": true,
+    "alertsEnabled": "${found.rows.0.alertsEnabled}",
+    "currentVersion": "${found.rows.0.currentVersion}",
+    "span": "${span.span}"
+  }
+}

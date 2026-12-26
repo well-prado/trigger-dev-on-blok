@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/get-commit",
+  "description": "The commit that the code of a run was deployed from.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/:environment/runs/:runId/commit",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "deployments-of-person"
+      },
+      "errors": {
+        "invalid_params": 400,
+        "not_found": 404,
+        "invalid_json": 500
+      },
+      "errorBody": {
+        "codes": {
+          "unauthorized": {
+            "body": {
+              "error": "Invalid or Missing Access Token"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_params",
+      "if": "${request.params.environment} != 'dev' && ${request.params.environment} != 'staging' && ${request.params.environment} != 'preview' && ${request.params.environment} != 'prod'",
+      "message": "Invalid Params"
+    },
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${request.params.environment}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "${environment.rows.0.missing}"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/commit",
+        "params": {
+          "environmentId": "${environment.rows.0.id}",
+          "runId": "${request.params.runId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "That run has no deployed commit (it may be a dev run)."
+    },
+    {
+      "name": "commit",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.commit}"
+      }
+    }
+  ],
+  "result": "${commit.value}"
+}

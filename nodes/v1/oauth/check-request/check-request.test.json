@@ -1,0 +1,344 @@
+{
+  "node": "oauth/check-request@1",
+  "cases": [
+    {
+      "name": "by default, all that reads but the variables; and any port of the person's computer",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://localhost:9/callback",
+          "response_type": "code",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "S256",
+          "resource": "https://t.example.com/mcp"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": null,
+          "scopes": [
+            "read:runs"
+          ]
+        }
+      }
+    },
+    {
+      "name": "what it asks for, once",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://localhost:9/callback",
+          "response_type": "code",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "S256",
+          "resource": "https://t.example.com/mcp",
+          "scope": " write:runs  read:envvars write:runs"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": null,
+          "scopes": [
+            "write:runs",
+            "read:envvars"
+          ]
+        }
+      }
+    },
+    {
+      "name": "nobody knows it",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://localhost:9/callback",
+          "response_type": "code",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "S256",
+          "resource": "https://t.example.com/mcp"
+        },
+        "registered": null,
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_client",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "another page",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://localhost:9/other",
+          "response_type": "code",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "S256",
+          "resource": "https://t.example.com/mcp"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_request",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "another name of the same computer",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://127.0.0.1:9/callback",
+          "response_type": "code",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "S256",
+          "resource": "https://t.example.com/mcp"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_request",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "with a user in the address",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://me@localhost:9/callback",
+          "response_type": "code",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "S256",
+          "resource": "https://t.example.com/mcp"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_request",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "a token at once",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://localhost:9/callback",
+          "response_type": "token",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "S256",
+          "resource": "https://t.example.com/mcp"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": "unsupported_response_type",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "no challenge",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://localhost:9/callback",
+          "response_type": "code",
+          "code_challenge_method": "S256",
+          "resource": "https://t.example.com/mcp"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_request",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "a challenge in the open",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://localhost:9/callback",
+          "response_type": "code",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "plain",
+          "resource": "https://t.example.com/mcp"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_request",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "more than there is",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://localhost:9/callback",
+          "response_type": "code",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "S256",
+          "resource": "https://t.example.com/mcp",
+          "scope": "read:runs admin"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_scope",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "another server",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://localhost:9/callback",
+          "response_type": "code",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "S256",
+          "resource": "https://elsewhere.example.com/mcp"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_target",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "no resource",
+      "input": {
+        "asked": {
+          "client_id": "c",
+          "redirect_uri": "http://localhost:9/callback",
+          "response_type": "code",
+          "code_challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "code_challenge_method": "S256"
+        },
+        "registered": [
+          "http://localhost:43110/callback"
+        ],
+        "resource": "https://t.example.com/mcp",
+        "scopes": [
+          "read:runs",
+          "write:runs",
+          "read:envvars"
+        ]
+      },
+      "expect": {
+        "output": {
+          "error": "invalid_target",
+          "scopes": []
+        }
+      }
+    }
+  ]
+}

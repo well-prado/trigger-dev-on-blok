@@ -1,0 +1,564 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`a person makes branches, lists them and archives them 1`] = `
+{
+  "alike": [
+    200,
+    {
+      "autoArchivedBranches": [],
+      "id": "<id>",
+    },
+  ],
+  "archive": [
+    200,
+    {
+      "branch": {
+        "id": "<id>",
+      },
+      "success": true,
+    },
+  ],
+  "archiveAgain": [
+    400,
+    {
+      "error": "Branch already archived",
+    },
+  ],
+  "archiveInvalid": [
+    400,
+    {
+      "error": "Invalid branch name",
+    },
+  ],
+  "archiveMine": [
+    200,
+    {
+      "branch": {
+        "id": "<id>",
+      },
+      "success": true,
+    },
+  ],
+  "archiveOfOtherKind": [
+    404,
+    {
+      "error": "Branch not found",
+    },
+  ],
+  "archiveUnknown": [
+    404,
+    {
+      "error": "Branch not found",
+    },
+  ],
+  "devDefault": [
+    400,
+    {
+      "error": "Cannot create dev branch with name 'default'.",
+    },
+  ],
+  "development": [
+    200,
+    {
+      "branches": [
+        {
+          "createdAt": "<createdAt>",
+          "id": "<id>",
+          "isConnected": false,
+          "isPaused": false,
+          "name": "mine",
+          "updatedAt": "<updatedAt>",
+        },
+      ],
+      "env": "development",
+    },
+  ],
+  "dots": [
+    400,
+    {
+      "error": "Invalid branch name, contains disallowed character sequences",
+    },
+  ],
+  "empty": [
+    400,
+    {
+      "error": "Branch name has an invalid format",
+    },
+  ],
+  "list": [
+    200,
+    {
+      "branches": [
+        {
+          "createdAt": "<createdAt>",
+          "id": "<id>",
+          "isPaused": false,
+          "name": "feature-one",
+          "updatedAt": "<updatedAt>",
+        },
+        {
+          "createdAt": "<createdAt>",
+          "git": {
+            "commitMessage": "One",
+            "commitSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "dirty": false,
+            "provider": "github",
+            "source": "trigger_github_app",
+          },
+          "id": "<id>",
+          "isPaused": false,
+          "name": "feature/one",
+          "updatedAt": "<updatedAt>",
+        },
+      ],
+    },
+  ],
+  "lock": [
+    400,
+    {
+      "error": "Invalid branch name, contains disallowed character sequences",
+    },
+  ],
+  "noEnv": [
+    400,
+    {
+      "error": "<refused>",
+    },
+  ],
+  "noToken": [
+    401,
+    {
+      "error": "Invalid or Missing Access Token",
+    },
+  ],
+  "none": [
+    200,
+    {
+      "branches": [],
+    },
+  ],
+  "noneInDevelopment": [
+    200,
+    {
+      "branches": [],
+      "env": "development",
+    },
+  ],
+  "onlyNew": [
+    409,
+    {
+      "error": "A branch named "feature/one" already exists",
+    },
+  ],
+  "production": [
+    400,
+    {
+      "error": "<refused>",
+    },
+  ],
+  "ref": [
+    400,
+    {
+      "error": "Branch name has an invalid format",
+    },
+  ],
+  "spaces": [
+    400,
+    {
+      "error": "Invalid branch name, contains disallowed character sequences",
+    },
+  ],
+  "unknownProject": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+  "unknownProjectList": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+  "wrongEnv": [
+    400,
+    {
+      "error": "<refused>",
+    },
+  ],
+}
+`;
+
+exports[`the preview key works in the branch named beside it 1`] = `
+{
+  "afterArchive": [
+    401,
+    {
+      "error": "No matching branch env",
+    },
+  ],
+  "byProdKey": [
+    403,
+    {
+      "error": "API keys must belong to the parent Preview environment.",
+    },
+  ],
+  "changeInBranch": [
+    200,
+    {
+      "success": true,
+    },
+  ],
+  "deleteInBranch": [
+    200,
+    {
+      "success": true,
+    },
+  ],
+  "developmentByPreviewKey": [
+    403,
+    {
+      "error": "API keys must belong to the root Development environment.",
+    },
+  ],
+  "env": [
+    200,
+    {
+      "apiKey": "<apiKey>",
+      "apiUrl": "<apiUrl>",
+      "defaultRuntime": "node-24",
+      "name": "<name>",
+      "projectId": "<projectId>",
+    },
+  ],
+  "findProject": [
+    200,
+    {
+      "branch": "feature/one",
+      "environment": "preview",
+      "projectRef": "<projectRef>",
+    },
+  ],
+  "given": {
+    "ABOVE": "changed",
+    "BOTH": "above",
+    "TRIGGER_PREVIEW_BRANCH": "feature/one",
+    "sameKey": true,
+  },
+  "listByKey": [
+    401,
+    {
+      "error": "Invalid or Missing Access Token",
+    },
+  ],
+  "noBranch": [
+    401,
+    {
+      "error": "x-trigger-branch header required for preview env",
+    },
+  ],
+  "otherKey": [
+    200,
+    {
+      "id": "<id>",
+      "isCached": false,
+    },
+  ],
+  "otherProject": [
+    404,
+    {
+      "error": "Project not found",
+    },
+  ],
+  "readAbove": [
+    200,
+    [
+      {
+        "availability": {
+          "builds": true,
+          "runs": true,
+        },
+        "isSecret": false,
+        "name": "ABOVE",
+        "value": "above",
+      },
+      {
+        "availability": {
+          "builds": true,
+          "runs": true,
+        },
+        "isSecret": false,
+        "name": "BOTH",
+        "value": "above",
+      },
+    ],
+  ],
+  "readAfter": [
+    200,
+    [
+      {
+        "availability": {
+          "builds": true,
+          "runs": true,
+        },
+        "isSecret": false,
+        "name": "ABOVE",
+        "value": "changed",
+      },
+      {
+        "availability": {
+          "builds": true,
+          "runs": true,
+        },
+        "isSecret": false,
+        "name": "BOTH",
+        "value": "above",
+      },
+    ],
+  ],
+  "readInBranch": [
+    200,
+    [
+      {
+        "availability": {
+          "builds": true,
+          "runs": true,
+        },
+        "isSecret": false,
+        "name": "ABOVE",
+        "value": "above",
+      },
+      {
+        "availability": {
+          "builds": true,
+          "runs": true,
+        },
+        "isSecret": false,
+        "name": "BOTH",
+        "value": "branch",
+      },
+    ],
+  ],
+  "readOne": [
+    200,
+    {
+      "availability": {
+        "builds": true,
+        "runs": true,
+      },
+      "isSecret": false,
+      "name": "ABOVE",
+      "value": "above",
+    },
+  ],
+  "root": [
+    200,
+    {
+      "apiKey": "<apiKey>",
+      "apiUrl": "<apiUrl>",
+      "defaultRuntime": "node-24",
+      "name": "<name>",
+      "projectId": "<projectId>",
+    },
+  ],
+  "rootUnknownBranch": [
+    404,
+    {
+      "error": "Branch not found",
+    },
+  ],
+  "run": [
+    200,
+    {
+      "attemptCount": 0,
+      "attempts": [],
+      "baseCostInCents": 0,
+      "costInCents": 0,
+      "createdAt": "<createdAt>",
+      "depth": 0,
+      "durationMs": 0,
+      "id": "<id>",
+      "isCancelled": false,
+      "isCompleted": false,
+      "isExecuting": false,
+      "isFailed": false,
+      "isQueued": true,
+      "isSuccess": false,
+      "isTest": false,
+      "isWaiting": false,
+      "payload": {},
+      "region": "<region>",
+      "relatedRuns": {
+        "children": [],
+      },
+      "status": "QUEUED",
+      "tags": [],
+      "taskIdentifier": "one",
+      "triggerFunction": "trigger",
+      "updatedAt": "<updatedAt>",
+    },
+  ],
+  "runArchive": [
+    200,
+    {
+      "branch": {
+        "id": "<id>",
+      },
+      "success": true,
+    },
+  ],
+  "runOutside": [
+    401,
+    {
+      "error": "x-trigger-branch header required for preview env",
+    },
+  ],
+  "runsOfProject": [
+    200,
+    {
+      "appliedFilters": {
+        "createdAt": {
+          "isDefault": true,
+          "period": "7d",
+        },
+      },
+      "data": [],
+      "pagination": {},
+    },
+  ],
+  "setInBranch": [
+    200,
+    {
+      "success": true,
+    },
+  ],
+  "setRoot": [
+    401,
+    {
+      "error": "x-trigger-branch header required for preview env",
+    },
+  ],
+  "unknownBranch": [
+    401,
+    {
+      "error": "No matching branch env",
+    },
+  ],
+  "whoami": [
+    401,
+    {
+      "error": "Invalid or Missing Access Token",
+    },
+  ],
+}
+`;
+
+exports[`a branch is deployed to, and a development one has a session of its own 1`] = `
+{
+  "deployAbove": [
+    401,
+    {
+      "error": "x-trigger-branch header required for preview env",
+    },
+  ],
+  "deployKeyUnknown": [
+    404,
+    {
+      "error": "Branch not found",
+    },
+  ],
+  "deployKeyWithoutBranch": [
+    200,
+    {
+      "apiKey": "<apiKey>",
+      "apiUrl": "<apiUrl>",
+      "defaultRuntime": "node-24",
+      "name": "<name>",
+      "projectId": "<projectId>",
+    },
+  ],
+  "deployment": [
+    200,
+    {
+      "canceledReason": null,
+      "commitSHA": null,
+      "contentHash": "<contentHash>",
+      "createdAt": "<createdAt>",
+      "errorData": null,
+      "externalBuildData": {
+        "buildId": "-",
+        "buildToken": "-",
+        "projectId": "<projectId>",
+      },
+      "id": "<id>",
+      "imagePlatform": "linux/amd64",
+      "imageReference": "<imageReference>",
+      "shortCode": "<shortCode>",
+      "status": "BUILDING",
+      "supportsMachineImages": true,
+      "version": "<version>",
+    },
+  ],
+  "deploymentAbove": [
+    401,
+    {
+      "error": "x-trigger-branch header required for preview env",
+    },
+  ],
+  "devStatus": [
+    200,
+    {
+      "isConnected": false,
+    },
+  ],
+  "jwt": [
+    404,
+    {
+      "error": "Branch not found",
+    },
+  ],
+  "list": [
+    200,
+    {
+      "branches": [
+        {
+          "createdAt": "<createdAt>",
+          "id": "<id>",
+          "isConnected": false,
+          "isPaused": false,
+          "name": "mine",
+          "updatedAt": "<updatedAt>",
+        },
+      ],
+      "env": "development",
+    },
+  ],
+  "register mine": [
+    200,
+    {
+      "contentHash": "<contentHash>",
+      "id": "<id>",
+      "version": "<version>",
+      "warnings": [],
+    },
+  ],
+  "register undefined": [
+    401,
+    {
+      "error": "Invalid dev session for this branch",
+    },
+  ],
+  "sessionInvalid": [
+    400,
+    {
+      "error": "Invalid development branch",
+    },
+  ],
+  "sessionUnknown": [
+    404,
+    {
+      "error": "Development environment or branch not found",
+    },
+  ],
+}
+`;

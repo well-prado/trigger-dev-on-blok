@@ -1,0 +1,29 @@
+{
+  "node": "monitoring-alerts/read-query@1",
+  "cases": [
+    {
+      "name": "a count",
+      "input": {
+        "body": {
+          "query": "SELECT count() AS n FROM runs"
+        }
+      },
+      "expect": {
+        "output": {
+          "status": 200
+        }
+      }
+    },
+    {
+      "name": "no query",
+      "input": {
+        "body": {}
+      },
+      "expect": {
+        "output": {
+          "status": 400
+        }
+      }
+    }
+  ]
+}

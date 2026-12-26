@@ -1,0 +1,15 @@
+{{{title}}}
+
+{{#about}}{{{name}}}: {{{value}}}
+{{/about}}
+{{#message}}{{{message}}}
+{{/message}}
+{{#stack}}{{{stack}}}
+{{/stack}}
+{{#causes}}Caused by: {{{message}}}
+{{#stack}}{{{stack}}}
+{{/stack}}{{/causes}}
+{{{action}}} {{{url}}}
+
+{{#rows}}{{{name}}}: {{{text}}} {{{url}}} {{{more}}}
+{{/rows}}

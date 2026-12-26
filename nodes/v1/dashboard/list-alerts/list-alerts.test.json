@@ -1,0 +1,464 @@
+{
+  "node": "dashboard/list-alerts@1",
+  "now": "2026-01-08T00:00:00Z",
+  "cases": [
+    {
+      "name": "those that need a person come first, those stopped last",
+      "input": {
+        "listed": {
+          "alerts": [
+            {
+              "alert": {
+                "id": "alert_a",
+                "organizationId": "o",
+                "projectId": "p",
+                "environmentId": "e",
+                "name": "Many",
+                "query": null,
+                "capabilityKey": "runs.volume",
+                "params": {
+                  "scope": {
+                    "type": "all"
+                  },
+                  "windowSec": 600,
+                  "environmentId": "e"
+                },
+                "condition": {
+                  "kind": "threshold",
+                  "operator": ">",
+                  "value": 20,
+                  "windowSec": 600
+                },
+                "notifiers": [
+                  {
+                    "type": "channel",
+                    "channelId": "c"
+                  }
+                ],
+                "groupId": null,
+                "lifecycle": "active",
+                "attention": "needs_attention",
+                "observedCondition": "unknown",
+                "evaluatorState": null,
+                "createdBy": "u",
+                "createdAt": "2026-01-01T00:00:00Z",
+                "updatedAt": "2026-01-01T00:00:00Z",
+                "expiresAt": null,
+                "stoppedAt": null,
+                "stoppedBy": null,
+                "resolvedAt": null,
+                "resolvedBy": null,
+                "lastEvaluatedAt": null,
+                "nextEvaluationAt": null,
+                "pendingMetSince": null,
+                "lastOccurrenceAt": null,
+                "observedConditionChangedAt": null,
+                "occurrencesTotal": 0,
+                "occurrencesSinceRaise": 0,
+                "evaluationLeaseId": null,
+                "evaluationLeaseUntil": null
+              },
+              "times": {
+                "latest": "2026-01-07T23:00:00Z",
+                "raised": "2026-01-07T23:00:00Z",
+                "recovered": null
+              },
+              "events": [
+                {
+                  "type": "raised",
+                  "at": "2026-01-07T23:00:00Z"
+                }
+              ]
+            },
+            {
+              "alert": {
+                "id": "alert_b",
+                "organizationId": "o",
+                "projectId": "p",
+                "environmentId": "e",
+                "name": "Quiet",
+                "query": null,
+                "capabilityKey": "queue.depth",
+                "params": {
+                  "scope": {
+                    "type": "all"
+                  },
+                  "windowSec": 600,
+                  "environmentId": "e"
+                },
+                "condition": {
+                  "kind": "threshold",
+                  "operator": ">",
+                  "value": 20,
+                  "windowSec": 600
+                },
+                "notifiers": [
+                  {
+                    "type": "channel",
+                    "channelId": "c"
+                  }
+                ],
+                "groupId": null,
+                "lifecycle": "active",
+                "attention": "clear",
+                "observedCondition": "unknown",
+                "evaluatorState": null,
+                "createdBy": "u",
+                "createdAt": "2026-01-01T00:00:00Z",
+                "updatedAt": "2026-01-01T00:00:00Z",
+                "expiresAt": null,
+                "stoppedAt": null,
+                "stoppedBy": null,
+                "resolvedAt": null,
+                "resolvedBy": null,
+                "lastEvaluatedAt": null,
+                "nextEvaluationAt": null,
+                "pendingMetSince": null,
+                "lastOccurrenceAt": null,
+                "observedConditionChangedAt": null,
+                "occurrencesTotal": 0,
+                "occurrencesSinceRaise": 0,
+                "evaluationLeaseId": null,
+                "evaluationLeaseUntil": null
+              },
+              "times": {
+                "latest": null,
+                "raised": null,
+                "recovered": null
+              },
+              "events": []
+            },
+            {
+              "alert": {
+                "id": "alert_c",
+                "organizationId": "o",
+                "projectId": "p",
+                "environmentId": "e",
+                "name": "Old",
+                "query": null,
+                "capabilityKey": "runs.volume",
+                "params": {
+                  "scope": {
+                    "type": "all"
+                  },
+                  "windowSec": 600,
+                  "environmentId": "e"
+                },
+                "condition": {
+                  "kind": "threshold",
+                  "operator": ">",
+                  "value": 20,
+                  "windowSec": 600
+                },
+                "notifiers": [
+                  {
+                    "type": "channel",
+                    "channelId": "c"
+                  }
+                ],
+                "groupId": null,
+                "lifecycle": "stopped",
+                "attention": "clear",
+                "observedCondition": "unknown",
+                "evaluatorState": null,
+                "createdBy": "u",
+                "createdAt": "2026-01-01T00:00:00Z",
+                "updatedAt": "2026-01-01T00:00:00Z",
+                "expiresAt": null,
+                "stoppedAt": "2026-01-07T23:00:00Z",
+                "stoppedBy": null,
+                "resolvedAt": null,
+                "resolvedBy": null,
+                "lastEvaluatedAt": null,
+                "nextEvaluationAt": null,
+                "pendingMetSince": null,
+                "lastOccurrenceAt": null,
+                "observedConditionChangedAt": null,
+                "occurrencesTotal": 0,
+                "occurrencesSinceRaise": 0,
+                "evaluationLeaseId": null,
+                "evaluationLeaseUntil": null
+              },
+              "times": {
+                "latest": null,
+                "raised": null,
+                "recovered": null
+              },
+              "events": []
+            }
+          ],
+          "channels": [
+            {
+              "id": "c",
+              "name": "Ops",
+              "type": "WEBHOOK",
+              "enabled": true,
+              "connected": true,
+              "environmentTypes": [
+                "DEVELOPMENT"
+              ]
+            }
+          ],
+          "environmentType": "DEVELOPMENT",
+          "hasLegacyAlerts": false,
+          "hasMigratableLegacyAlerts": false
+        },
+        "asked": {},
+        "since": 1767657600000
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "alerts": [
+              {
+                "id": "alert_a"
+              },
+              {
+                "id": "alert_b"
+              },
+              {
+                "id": "alert_c"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a search by name",
+      "input": {
+        "listed": {
+          "alerts": [
+            {
+              "alert": {
+                "id": "alert_a",
+                "organizationId": "o",
+                "projectId": "p",
+                "environmentId": "e",
+                "name": "Many",
+                "query": null,
+                "capabilityKey": "runs.volume",
+                "params": {
+                  "scope": {
+                    "type": "all"
+                  },
+                  "windowSec": 600,
+                  "environmentId": "e"
+                },
+                "condition": {
+                  "kind": "threshold",
+                  "operator": ">",
+                  "value": 20,
+                  "windowSec": 600
+                },
+                "notifiers": [
+                  {
+                    "type": "channel",
+                    "channelId": "c"
+                  }
+                ],
+                "groupId": null,
+                "lifecycle": "active",
+                "attention": "needs_attention",
+                "observedCondition": "unknown",
+                "evaluatorState": null,
+                "createdBy": "u",
+                "createdAt": "2026-01-01T00:00:00Z",
+                "updatedAt": "2026-01-01T00:00:00Z",
+                "expiresAt": null,
+                "stoppedAt": null,
+                "stoppedBy": null,
+                "resolvedAt": null,
+                "resolvedBy": null,
+                "lastEvaluatedAt": null,
+                "nextEvaluationAt": null,
+                "pendingMetSince": null,
+                "lastOccurrenceAt": null,
+                "observedConditionChangedAt": null,
+                "occurrencesTotal": 0,
+                "occurrencesSinceRaise": 0,
+                "evaluationLeaseId": null,
+                "evaluationLeaseUntil": null
+              },
+              "times": {
+                "latest": "2026-01-07T23:00:00Z",
+                "raised": "2026-01-07T23:00:00Z",
+                "recovered": null
+              },
+              "events": [
+                {
+                  "type": "raised",
+                  "at": "2026-01-07T23:00:00Z"
+                }
+              ]
+            },
+            {
+              "alert": {
+                "id": "alert_b",
+                "organizationId": "o",
+                "projectId": "p",
+                "environmentId": "e",
+                "name": "Quiet",
+                "query": null,
+                "capabilityKey": "queue.depth",
+                "params": {
+                  "scope": {
+                    "type": "all"
+                  },
+                  "windowSec": 600,
+                  "environmentId": "e"
+                },
+                "condition": {
+                  "kind": "threshold",
+                  "operator": ">",
+                  "value": 20,
+                  "windowSec": 600
+                },
+                "notifiers": [
+                  {
+                    "type": "channel",
+                    "channelId": "c"
+                  }
+                ],
+                "groupId": null,
+                "lifecycle": "active",
+                "attention": "clear",
+                "observedCondition": "unknown",
+                "evaluatorState": null,
+                "createdBy": "u",
+                "createdAt": "2026-01-01T00:00:00Z",
+                "updatedAt": "2026-01-01T00:00:00Z",
+                "expiresAt": null,
+                "stoppedAt": null,
+                "stoppedBy": null,
+                "resolvedAt": null,
+                "resolvedBy": null,
+                "lastEvaluatedAt": null,
+                "nextEvaluationAt": null,
+                "pendingMetSince": null,
+                "lastOccurrenceAt": null,
+                "observedConditionChangedAt": null,
+                "occurrencesTotal": 0,
+                "occurrencesSinceRaise": 0,
+                "evaluationLeaseId": null,
+                "evaluationLeaseUntil": null
+              },
+              "times": {
+                "latest": null,
+                "raised": null,
+                "recovered": null
+              },
+              "events": []
+            },
+            {
+              "alert": {
+                "id": "alert_c",
+                "organizationId": "o",
+                "projectId": "p",
+                "environmentId": "e",
+                "name": "Old",
+                "query": null,
+                "capabilityKey": "runs.volume",
+                "params": {
+                  "scope": {
+                    "type": "all"
+                  },
+                  "windowSec": 600,
+                  "environmentId": "e"
+                },
+                "condition": {
+                  "kind": "threshold",
+                  "operator": ">",
+                  "value": 20,
+                  "windowSec": 600
+                },
+                "notifiers": [
+                  {
+                    "type": "channel",
+                    "channelId": "c"
+                  }
+                ],
+                "groupId": null,
+                "lifecycle": "stopped",
+                "attention": "clear",
+                "observedCondition": "unknown",
+                "evaluatorState": null,
+                "createdBy": "u",
+                "createdAt": "2026-01-01T00:00:00Z",
+                "updatedAt": "2026-01-01T00:00:00Z",
+                "expiresAt": null,
+                "stoppedAt": "2026-01-07T23:00:00Z",
+                "stoppedBy": null,
+                "resolvedAt": null,
+                "resolvedBy": null,
+                "lastEvaluatedAt": null,
+                "nextEvaluationAt": null,
+                "pendingMetSince": null,
+                "lastOccurrenceAt": null,
+                "observedConditionChangedAt": null,
+                "occurrencesTotal": 0,
+                "occurrencesSinceRaise": 0,
+                "evaluationLeaseId": null,
+                "evaluationLeaseUntil": null
+              },
+              "times": {
+                "latest": null,
+                "raised": null,
+                "recovered": null
+              },
+              "events": []
+            }
+          ],
+          "channels": [
+            {
+              "id": "c",
+              "name": "Ops",
+              "type": "WEBHOOK",
+              "enabled": true,
+              "connected": true,
+              "environmentTypes": [
+                "DEVELOPMENT"
+              ]
+            }
+          ],
+          "environmentType": "DEVELOPMENT",
+          "hasLegacyAlerts": false,
+          "hasMigratableLegacyAlerts": false
+        },
+        "asked": {
+          "search": "qui"
+        },
+        "since": 1767657600000
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "alerts": [
+              {
+                "id": "alert_b"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "where alerts can't ask, the channels",
+      "input": {
+        "listed": null,
+        "asked": {},
+        "since": 0,
+        "otherwise": {
+          "mode": "legacy"
+        }
+      },
+      "expect": {
+        "output": {
+          "shown": {
+            "mode": "legacy"
+          }
+        }
+      }
+    }
+  ]
+}

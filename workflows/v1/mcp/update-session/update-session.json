@@ -1,0 +1,99 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/update-session",
+  "description": "Changes the tags or the metadata of a session, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "update_session",
+      "title": "Update Session",
+      "description": "Replace a session's tags, its metadata, or both, like the public API's session update. Omitted fields keep their values; pass metadata null to clear it. This also works on a closed session. The external ID can't be changed.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "tags": "${request.body.tags}",
+          "metadata": "${request.body.metadata}"
+        }
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/session-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "session": "${request.body.sessionId}",
+          "action": "update",
+          "asked": "${said.text}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "update_session",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "sessionId": "${request.body.sessionId}",
+          "tags": "${request.body.tags}",
+          "metadata": "${request.body.metadata}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sessions/change",
+        "params": {
+          "environmentId": "${access.id}",
+          "session": "${plan.rows.0.id}",
+          "change": "${said.text}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.status} != 200",
+      "message": "The session changed meanwhile, or this was refused: ${done.rows.0.body}"
+    }
+  ],
+  "result": {
+    "id": "${plan.rows.0.id}",
+    "updated": true
+  }
+}

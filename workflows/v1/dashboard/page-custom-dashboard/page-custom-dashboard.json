@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-custom-dashboard",
+  "description": "Shows a dashboard people of the organization made.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/dashboards/custom/:dashboardId",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/dashboard",
+        "params": {
+          "dashboardId": "${request.params.dashboardId}",
+          "environmentId": "${access.rows.0.id}",
+          "organizationId": "${access.rows.0.organizationId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${shown.rows.0} == null",
+      "message": "Dashboard not found"
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/dashboards/custom/${request.params.dashboardId}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "dashboardsCustomDashboardId": {
+      "friendlyId": "${shown.rows.0.dashboard.friendlyId}",
+      "title": "${shown.rows.0.dashboard.title}",
+      "layout": "${shown.rows.0.dashboard.layout}",
+      "widgetCount": "${shown.rows.0.dashboard.widgetCount}",
+      "defaultPeriod": "1d",
+      "queryDefaultQuery": "SELECT\n  run_id,\n  task_identifier,\n  triggered_at,\n  status\nFROM\n  runs\nORDER BY\n  triggered_at DESC\nLIMIT\n  100",
+      "queryHistory": "${shown.rows.0.history}",
+      "isAdmin": false,
+      "maxRows": 10000,
+      "possibleTasks": "${shown.rows.0.tasks}"
+    }
+  },
+  "response": {
+    "page": "Dashboards/Custom",
+    "redirect": "${first.rows.0.path}"
+  }
+}

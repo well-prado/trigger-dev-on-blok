@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-models",
+  "description": "Lists the models this server knows and how the environment uses them.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/models",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "known",
+      "node": "llm/list-models@1",
+      "inputs": {}
+    },
+    {
+      "name": "used",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/model-uses",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "asked": "${request.query}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/models",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "modelsIndex": {
+      "catalog": "${known.catalog}",
+      "allProviders": "${known.allProviders}",
+      "allFeatures": "${known.allFeatures}",
+      "popularModels": "${used.rows.0.popular}",
+      "projectUsage": "${used.rows.0.mine}",
+      "usageSparklines": "${used.rows.0.sparklines}",
+      "organizationId": "${access.rows.0.organizationId}",
+      "projectId": "${access.rows.0.projectId}",
+      "environmentId": "${access.rows.0.id}"
+    }
+  },
+  "response": {
+    "page": "Models/Index",
+    "redirect": "${first.rows.0.path}"
+  }
+}

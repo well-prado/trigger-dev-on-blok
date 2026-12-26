@@ -1,0 +1,127 @@
+{
+  "id": "env-vars/show@1",
+  "description": "Puts the opened values back beside their variables, with secret ones hidden.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "variables",
+      "opened"
+    ],
+    "properties": {
+      "variables": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "sealed",
+            "isSecret",
+            "inRuns",
+            "inBuilds"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "sealed": {
+              "type": "string"
+            },
+            "isSecret": {
+              "type": "boolean"
+            },
+            "inRuns": {
+              "type": "boolean"
+            },
+            "inBuilds": {
+              "type": "boolean"
+            },
+            "aad": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "opened": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "plaintext"
+          ],
+          "properties": {
+            "plaintext": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The values of the variables that are not secret, in the same order."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "variables"
+    ],
+    "properties": {
+      "variables": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "value",
+            "isSecret",
+            "availability"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "isSecret": {
+              "type": "boolean"
+            },
+            "availability": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "runs",
+                "builds"
+              ],
+              "properties": {
+                "runs": {
+                  "type": "boolean"
+                },
+                "builds": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "data/merge@1",
+      "data/omit@1"
+    ],
+    "why": "Pairs two lists of different lengths by order; no built-in node joins lists."
+  },
+  "properties": [
+    {
+      "name": "every variable is shown",
+      "holds": "len(output.variables) == len(input.variables)"
+    }
+  ]
+}

@@ -1,0 +1,401 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`it offers its tools and says who and where the caller is 1`] = `
+{
+  "get_current_worker {}": 
+"Current worker for dev is <day>.1 using 4.9.10 of the SDK.
+The worker has 2 tasks registered:
+- <untrusted-data source="task-slug">one</untrusted-data> in <untrusted-data source="task-file-path">src/tasks.ts</untrusted-data>
+- <untrusted-data source="task-slug">talk</untrusted-data> [agent] in <untrusted-data source="task-file-path">src/tasks.ts</untrusted-data>
+
+Use the \`get_task_schema\` tool with a task slug to get its payload schema.
+
+
+URLs:
+- Runs: <url>/orgs/workers-<slug>/projects/worker-<slug>/env/dev/runs?versions=<day>.1
+
+
+You can use the list_runs tool with the version <day>.1 to get the list of runs for this worker."
+,
+  "get_query_schema {\\"table\\":\\"metrics\\"}": 
+"### metrics
+Host and runtime metrics collected during task execution, plus platform metrics such as API rate limit usage
+**Time column:** \`bucket_start\`
+
+| Column | Type | Description |
+|--------|------|-------------|
+| \`environment\` | String | The environment slug. e.g. \`prod\` |
+| \`project\` | String | The project reference, they always start with \`proj_\`.. e.g. \`proj_<id>\` |
+| \`metric_name\` * | LowCardinality(String) | The name of the metric (e.g. process.cpu.utilization, system.memory.usage, or api.rate_limit.allowed / api.rate_limit.denied / api.rate_limit.remaining_min / api.rate_limit.limit.per_second / api.rate_limit.limit.burst for API rate limit usage). e.g. \`process.cpu.utilization\` |
+| \`metric_type\` | LowCardinality(String) | The type of metric. Values: gauge, sum, histogram. e.g. \`gauge\` |
+| \`machine_id\` | String | The machine ID that produced this metric. Empty for platform metrics such as api.rate_limit.*. e.g. \`machine-abc123\` |
+| \`bucket_start\` * | DateTime | The start of the 10-second aggregation bucket. e.g. \`<time>\` |
+| \`metric_value\` * | Float64 | The metric value. e.g. \`0.75\` |
+| \`attributes\` | JSON | JSON attributes attached to the metric data point.. e.g. \`{"region": "us-east-1"}\` |
+| \`run_id\` * | String | The run ID associated with this metric. e.g. \`run_<id>\` |
+| \`task_identifier\` * | String | Task identifier/slug. e.g. \`my-background-task\` |
+| \`attempt_number\` | UInt64 | The attempt number for this metric. e.g. \`1\` |
+| \`machine_name\` | String | The machine preset used for execution. Values: micro, small-1x, small-2x, medium-1x, medium-2x, large-1x, large-2x. e.g. \`small-1x\` |
+| \`environment_type\` | String | Environment type. Values: PRODUCTION, STAGING, DEVELOPMENT, PREVIEW. e.g. \`PRODUCTION\` |
+| \`worker_id\` | String | The worker ID that produced this metric. e.g. \`deployment_cm1a2b3c4d5e\` |
+| \`worker_version\` | String | The worker version that produced this metric. e.g. \`<day>.1\` |
+
+\\* = core column (included in default queries)"
+,
+  "get_query_schema {\\"table\\":\\"runs\\"}": 
+"### runs
+Task runs - stores all task execution records
+**Time column:** \`triggered_at\`
+
+| Column | Type | Description |
+|--------|------|-------------|
+| \`run_id\` * | String | A unique ID for a run. They always start with \`run_\`, e.g., run_<id>. e.g. \`run_<id>\` |
+| \`environment\` | String | The environment slug. e.g. \`prod\` |
+| \`project\` | String | The project reference, they always start with \`proj_\`.. e.g. \`proj_<id>\` |
+| \`environment_type\` | LowCardinality(String) | Environment type. Values: PRODUCTION, STAGING, DEVELOPMENT, PREVIEW. e.g. \`PRODUCTION\` |
+| \`attempt_count\` | UInt8 | Number of attempts (starts at 1). e.g. \`1\` |
+| \`status\` * | LowCardinality(String) | Run status. Values: Delayed, Queued, Pending version, Pending version, Dequeued, Executing, Waiting, Reattempting, Paused, Canceled, Interrupted, Completed, Failed, System failure, Crashed, Expired, Timed out. e.g. \`Completed\` |
+| \`is_finished\` | UInt8 | Whether the run is finished. This includes failed and successful runs. (0 or 1). e.g. \`0\` |
+| \`task_identifier\` * | String | Task identifier/slug. e.g. \`my-background-task\` |
+| \`queue\` | String | Queue name. e.g. \`task/my-background-task\` |
+| \`batch_id\` | String | Batch ID (if part of a batch). e.g. \`batch_5678efgh\` |
+| \`root_run_id\` | String | Root run ID (for child runs). e.g. \`run_<id>\` |
+| \`parent_run_id\` | String | Parent run ID (for child runs). e.g. \`run_<id>\` |
+| \`depth\` | UInt8 | Nesting depth (0 for root runs). e.g. \`0\` |
+| \`is_root_run\` | UInt8 | Whether this is a root run (0 or 1). e.g. \`0\` |
+| \`is_child_run\` | UInt8 | Whether this is a child run (0 or 1). e.g. \`0\` |
+| \`idempotency_key\` | String | Idempotency key (available from 4.3.3). e.g. \`user-123-action-456\` |
+| \`idempotency_key_scope\` | String | The idempotency key scope determines whether a task should be considered unique within a parent run, a specific attempt, or globally. An empty value means there's no idempotency key set (available from 4.3.3).. Values: global, run, attempt. e.g. \`run\` |
+| \`region\` | String | Region. e.g. \`us-east-1\` |
+| \`triggered_at\` * | DateTime64 | When the run was triggered.. e.g. \`<time>\` |
+| \`queued_at\` | Nullable(DateTime64) | When the run was added to the queue. This is normally the same time as the triggered_at time, unless a delay is passed in or it's a scheduled run.. e.g. \`<time>\` |
+| \`dequeued_at\` | Nullable(DateTime64) | When the run was dequeued for execution. This happens when there is available concurrency to execute your run.. e.g. \`<time>\` |
+| \`executed_at\` | Nullable(DateTime64) | When execution of the run began.. e.g. \`<time>\` |
+| \`completed_at\` | Nullable(DateTime64) | When the run completed. e.g. \`<time>\` |
+| \`delay_until\` | Nullable(DateTime64) | Delayed execution until this time. e.g. \`<time>\` |
+| \`has_delay\` | UInt8 | Whether the run had a delay passed in. e.g. \`1\` |
+| \`expired_at\` | Nullable(DateTime64) | If there was a TTL on the run, this is when the run "expired". By default dev runs have a TTL of 10 minutes.. e.g. \`<time>\` |
+| \`ttl\` | String | The TTL string for expiration – by default dev runs have a TTL of '10m'.. e.g. \`10m\` |
+| \`execution_duration\` | Nullable(Int64) | The time between starting to execute and completing. This includes any time spent waiting (it is not compute time, use \`usage_duration\` for that).. e.g. \`4000\` |
+| \`total_duration\` | Nullable(Int64) | The time between being triggered and completing (if it has). This includes any time spent waiting (it is not compute time, use \`usage_duration\` for that).. e.g. \`4000\` |
+| \`queued_duration\` | Nullable(Int64) | The time between being queued and dequeued. Remember you need enough available concurrency for runs to be dequeued and start executing.. e.g. \`4000\` |
+| \`usage_duration\` | UInt32 | Compute usage duration in milliseconds.. e.g. \`3500\` |
+| \`compute_cost\` | Float64 | Compute cost in dollars. e.g. \`0.000676\` |
+| \`invocation_cost\` | Float64 | Invocation cost in dollars – the cost to start a run.. e.g. \`0.000025\` |
+| \`total_cost\` | Float64 | Total cost in dollars (compute_cost + invocation_cost). e.g. \`0.000701\` |
+| \`output\` | JSON | The data you returned from the task.. e.g. \`{"result": "success"}\` |
+| \`error\` | JSON | If a run completely failed (after all attempts) then this error will be populated.. e.g. \`{"message": "Task failed"}\` |
+| \`tags\` | Array(String) | Tags you have added to the run.. e.g. \`["user:123", "priority:high"]\` |
+| \`task_version\` | String | The version of your code in reverse date format.. e.g. \`<day>.1\` |
+| \`sdk_version\` | String | The SDK package version for this run.. e.g. \`3.3.0\` |
+| \`cli_version\` | String | The CLI package version for this run.. e.g. \`3.3.0\` |
+| \`machine\` | LowCardinality(String) | The machine that the run executed on.. Values: micro, small-1x, small-2x, medium-1x, medium-2x, large-1x, large-2x. e.g. \`small-1x\` |
+| \`is_test\` | UInt8 | Whether this is a test run (0 or 1). e.g. \`0\` |
+| \`is_warm_start\` | Nullable(UInt8) | Whether this run used a warm start vs a cold start.. e.g. \`1\` |
+| \`concurrency_key\` | String | The concurrency key you passed in when triggering the run.. e.g. \`user:1234567\` |
+| \`max_duration\` | Nullable(UInt32) | The maximum allowed compute duration for this run in seconds. If the run exceeds this duration, the run will fail with an error. Can be set on an individual task, in the trigger.config, or per-run when triggering.. e.g. \`300\` |
+| \`bulk_action_group_ids\` | Array(String) | Any bulk actions that operated on this run.. e.g. \`["bulk_12345678", "bulk_34567890"]\` |
+
+\\* = core column (included in default queries)"
+,
+  "get_run_details {\\"runId\\":\\"run_nothing\\"}": "ERROR {"error":{"name":"TriggerApiError","message":"Not found"}}",
+  "get_task_schema {\\"taskSlug\\":\\"no\\"}": "ERROR Task no was not found in the current worker. Pick one of the available tasks: <untrusted-data source="task-slug">one, talk</untrusted-data>",
+  "get_task_schema {\\"taskSlug\\":\\"one\\"}": 
+"## <untrusted-data source="task-slug">one</untrusted-data>
+
+**File:** <untrusted-data source="task-file-path">src/tasks.ts</untrusted-data>
+
+**Payload schema:**
+<untrusted-data source="task-payload-schema">
+
+\`\`\`json
+{
+  "enum": [
+    "a",
+    "b"
+  ],
+  "type": "string"
+}
+\`\`\`
+
+</untrusted-data>"
+,
+  "list_agents {}": 
+"Found 1 agent in worker <day>.1 (dev):
+
+- **<untrusted-data source="agent-slug">talk</untrusted-data>** (<untrusted-data source="agent">src/tasks.ts</untrusted-data>)
+
+Use \`start_agent_chat\` with an agent's slug as the \`agentId\` to start a conversation.
+Use \`get_task_schema\` with an agent's slug to see its payload schema."
+,
+  "list_dashboards {}": 
+"## Available Dashboards
+
+### <untrusted-data source="dashboard">Run metrics</untrusted-data> (key: \`overview\`)
+
+| Widget ID | Title | Type |
+|-----------|-------|------|
+| \`<widget>\` | <untrusted-data source="dashboard">Total runs</untrusted-data> | bignumber |
+| \`<widget>\` | <untrusted-data source="dashboard">Success %</untrusted-data> | bignumber |
+| \`<widget>\` | <untrusted-data source="dashboard">Failed runs</untrusted-data> | bignumber |
+| \`rRbzv-Aq\` | <untrusted-data source="dashboard">Runs by status</untrusted-data> | chart |
+| \`<widget>\` | <untrusted-data source="dashboard">Top failing tasks</untrusted-data> | table |
+| \`<widget>\` | <untrusted-data source="dashboard">Top failing tags</untrusted-data> | table |
+| \`<widget>\` | <untrusted-data source="dashboard">Cost by task</untrusted-data> | chart |
+| \`<widget>\` | <untrusted-data source="dashboard">Failed runs by task</untrusted-data> | chart |
+| \`<widget>\` | <untrusted-data source="dashboard">Run success %</untrusted-data> | chart |
+| \`<widget>\` | <untrusted-data source="dashboard">Top errors</untrusted-data> | table |
+| \`<widget>\` | <untrusted-data source="dashboard">Top errors over time</untrusted-data> | chart |
+| \`<widget>\` | <untrusted-data source="dashboard">Cost by machine</untrusted-data> | chart |
+| \`<widget>\` | <untrusted-data source="dashboard">Runs by version</untrusted-data> | chart |
+| \`lc-guCvo\` | <untrusted-data source="dashboard">Version success %</untrusted-data> | chart |
+| \`<widget>\` | <untrusted-data source="dashboard">Queued</untrusted-data> | bignumber |
+
+### <untrusted-data source="dashboard">AI metrics</untrusted-data> (key: \`llm\`)
+
+| Widget ID | Title | Type |
+|-----------|-------|------|
+| \`llm-cost\` | <untrusted-data source="dashboard">Total LLM cost</untrusted-data> | bignumber |
+| \`llm-calls\` | <untrusted-data source="dashboard">Total calls</untrusted-data> | bignumber |
+| \`llm-ttfc\` | <untrusted-data source="dashboard">Avg TTFC</untrusted-data> | bignumber |
+| \`llm-tps\` | <untrusted-data source="dashboard">Avg tokens/sec</untrusted-data> | bignumber |
+| \`llm-cost-time\` | <untrusted-data source="dashboard">Cost over time</untrusted-data> | chart |
+| \`llm-cost-model\` | <untrusted-data source="dashboard">Cost by model</untrusted-data> | chart |
+| \`llm-tokens-time\` | <untrusted-data source="dashboard">Tokens over time</untrusted-data> | chart |
+| \`llm-calls-model\` | <untrusted-data source="dashboard">Calls by model</untrusted-data> | table |
+| \`llm-ttfc-time\` | <untrusted-data source="dashboard">TTFC over time</untrusted-data> | chart |
+| \`llm-tps-model\` | <untrusted-data source="dashboard">Tokens/sec by model</untrusted-data> | chart |
+| \`llm-latency-pct\` | <untrusted-data source="dashboard">Latency percentiles by model</untrusted-data> | table |
+| \`llm-latency-time\` | <untrusted-data source="dashboard">Latency percentiles over time</untrusted-data> | chart |
+| \`llm-finish-reasons\` | <untrusted-data source="dashboard">Finish reasons over time</untrusted-data> | chart |
+| \`llm-top-runs\` | <untrusted-data source="dashboard">Most expensive runs</untrusted-data> | table |
+| \`llm-cost-task\` | <untrusted-data source="dashboard">Cost by task</untrusted-data> | table |
+| \`llm-cost-provider\` | <untrusted-data source="dashboard">Cost by provider</untrusted-data> | chart |
+| \`llm-cost-prompt\` | <untrusted-data source="dashboard">Cost by prompt</untrusted-data> | table |
+| \`llm-cost-user\` | <untrusted-data source="dashboard">Cost by user</untrusted-data> | table |
+| \`llm-cost-operation\` | <untrusted-data source="dashboard">Cost by operation type</untrusted-data> | chart |
+| \`llm-cache-hit\` | <untrusted-data source="dashboard">Cache hit rate over time</untrusted-data> | chart |
+| \`llm-cache-tokens\` | <untrusted-data source="dashboard">Cached tokens over time</untrusted-data> | chart |
+| \`llm-cache-savings\` | <untrusted-data source="dashboard">Cache savings over time</untrusted-data> | chart |
+| \`llm-cache-by-model\` | <untrusted-data source="dashboard">Cache hit rate by model</untrusted-data> | table |
+
+Use the \`run_dashboard_query\` tool with a dashboard key and widget ID to execute a specific query."
+,
+  "list_deploys {\\"environment\\":\\"prod\\"}": 
+"Found 0 deployments
+"
+,
+  "list_projects {\\"search\\":\\"proj_<id>\\"}": 
+"## Organization id=<uuid> projects:
+<untrusted-data source="project-list">
+organization "Workers <name>" slug="workers-<slug>"
+- "Worker <name>" projectRef=proj_<id> slug="worker-<slug>"
+</untrusted-data>"
+,
+}
+`;
+
+exports[`it starts, reads, repeats and cancels runs 1`] = `
+"Task one triggered and run with ID created: run_<id>.
+View the run in the dashboard: <url>/projects/v3/proj_<id>/runs/run_<id>
+The run is now executing in the background. Do not wait for it to complete unless the user asked you to. If they did, use the wait_for_run_to_complete tool. Otherwise, use the get_run_details tool to check on it when needed.
+The dev CLI is not connected to this project, because it is not currently running. Make sure to run the dev command to execute triggered tasks."
+`;
+
+exports[`it starts, reads, repeats and cancels runs 2`] = `
+"Environment: dev (found from the run ID)
+Run run_<id>
+Task: <untrusted-data source="run-task">one</untrusted-data>
+Status: completed
+Output: <untrusted-data source="run-output">{
+  "b": 2
+}</untrusted-data>
+Created at: <time> UTC
+Finished at: <time> UTC"
+`;
+
+exports[`it starts, reads, repeats and cancels runs 3`] = `
+"Environment: dev (found from the run ID)
+## Run Details
+Run run_<id>
+Task: <untrusted-data source="run-task">one</untrusted-data>
+Status: completed
+Timing: created <time> UTC, started <time> UTC, finished <time> UTC
+Duration: <while>
+Version: <day>.1
+Tags: <untrusted-data source="run-tags">x</untrusted-data>
+TTL: <untrusted-data source="run-ttl">10m</untrusted-data>
+Payload: <untrusted-data source="run-payload">{
+  "a": 1
+}</untrusted-data>
+Output: <untrusted-data source="run-output">{
+  "b": 2
+}</untrusted-data>
+
+## Run Trace (lines 1-6 of 6)
+<untrusted-data source="run-trace">Trace ID: <trace>
+
+└─ <span> one [COMPLETED]
+   Duration: <while>
+   Started: <time> UTC
+   Task: one</untrusted-data>
+
+[View in dashboard](<url>/projects/v3/proj_<id>/runs/run_<id>)"
+`;
+
+exports[`it starts, reads, repeats and cancels runs 4`] = `
+{
+  "list_runs {\\"status\\":\\"FAILED\\"}": 
+"Found 0 runs
+
+No runs found."
+,
+  "list_runs {}": 
+"Found 1 run in dev
+
+1. run_<id> | one | completed | finished <time> UTC | took <while> | tags:[<untrusted-data source="run-tags">"x"</untrusted-data>] | v<day>.1 | region:<id>
+"
+,
+}
+`;
+
+exports[`it starts, reads, repeats and cancels runs 5`] = `
+"Environment: dev (found from the run ID)
+## Span: <untrusted-data source="span-message">one</untrusted-data> [COMPLETED]
+Span ID: <span>
+Run ID: run_<id>
+Level: TRACE
+Started: <time> UTC
+Duration: <while>
+
+[View run in dashboard](<url>/projects/v3/proj_<id>/runs/run_<id>)"
+`;
+
+exports[`it starts, reads, repeats and cancels runs 6`] = `
+"Run run_<id> replayed as run_<id>.
+[View in dashboard](<url>/projects/v3/proj_<id>/runs/run_<id>)"
+`;
+
+exports[`it starts, reads, repeats and cancels runs 7`] = `
+"Run run_<id> canceled.
+Status: canceled
+Task: <untrusted-data source="run-task">one</untrusted-data>
+[View in dashboard](<url>/projects/v3/proj_<id>/runs/run_<id>)"
+`;
+
+exports[`it starts, reads, repeats and cancels runs 8`] = `
+"## Query Results (2 rows)
+
+<untrusted-data source="query">task_identifier | status | n
+--- | --- | ---
+one | Canceled | 1
+one | Completed | 1</untrusted-data>"
+`;
+
+exports[`it starts, reads, repeats and cancels runs 9`] = `
+"## <untrusted-data source="dashboard">Total runs</untrusted-data>
+
+**Dashboard:** <untrusted-data source="dashboard">Run metrics</untrusted-data> | **Widget:** \`<widget>\` | **1 row**
+
+<untrusted-data source="dashboard">total_runs
+---
+2</untrusted-data>"
+`;
+
+exports[`it changes dashboards and prompts 1`] = `
+"Created dashboard "<untrusted-data source="dashboard">Mine</untrusted-data>" (id: \`dashboard_<id>\`, revision: \`<time>\`).
+
+| Widget ID | Title | Type |
+|-----------|-------|------|
+| \`<widget>\` | <untrusted-data source="dashboard">Runs</untrusted-data> | bignumber |
+
+[View in dashboard](<url>/projects/v3/proj_<id>/dashboards/dashboard_<id>?env=dev)"
+`;
+
+exports[`it changes dashboards and prompts 2`] = `
+{
+  "create_dashboard {\\"title\\":\\"Bad\\",\\"widgets\\":[{\\"title\\":\\"Runs\\",\\"query\\":\\"select nothing from nowhere\\",\\"display\\":{\\"type\\":\\"bignumber\\",\\"column\\":\\"n\\",\\"aggregation\\":\\"sum\\"}}]}": "ERROR {"error":{"name":"TriggerApiError","message":"Widget \\"Runs\\" has an invalid query: Table \\"nowhere\\" is not accessible. Available tables: runs, metrics, llm_metrics, llm_models, concurrency_metrics, env_metrics, concurrency_metrics_by_key, errors, error_occurrences"}}",
+  "create_prompt_override {\\"slug\\":\\"greeting\\",\\"textContent\\":\\"Yo {{name}}\\"}": "Created override for "greeting" as v2.",
+  "get_prompt_versions {\\"slug\\":\\"greeting\\"}": 
+"## Versions for <untrusted-data source="prompt">greeting</untrusted-data>
+
+- **v2** [override] (mcp)
+  Content: <untrusted-data source="prompt">Hey {{name}}</untrusted-data>
+- **v1** [latest, current] (code) · <untrusted-data source="prompt">gpt-1</untrusted-data>
+  Content: <untrusted-data source="prompt">Hello {{name}}</untrusted-data>"
+,
+  "list_prompts {}": 
+"## Prompts
+
+- **<untrusted-data source="prompt">greeting</untrusted-data>** — v1 (override active)
+  Model: <untrusted-data source="prompt">gpt-1</untrusted-data>"
+,
+  "promote_prompt_version {\\"slug\\":\\"greeting\\",\\"version\\":2}": "ERROR {"error":{"name":"TriggerApiError","message":"Only code-sourced versions can be promoted. Use the override API instead."}}",
+  "reactivate_prompt_override {\\"slug\\":\\"greeting\\",\\"version\\":2}": "Reactivated v2 as override for "greeting".",
+  "remove_prompt_override {\\"slug\\":\\"greeting\\"}": "Removed override for "greeting".",
+  "set_dashboard_widgets {\\"dashboardId\\":\\"dashboard_<id>\\",\\"title\\":\\"Ours\\",\\"widgets\\":[{\\"title\\":\\"Runs\\",\\"query\\":\\"select count() as n from runs\\",\\"display\\":{\\"type\\":\\"bignumber\\",\\"column\\":\\"n\\",\\"aggregation\\":\\"sum\\"}},{\\"title\\":\\"More\\",\\"query\\":\\"select count() as n from runs\\",\\"display\\":{\\"type\\":\\"bignumber\\",\\"column\\":\\"n\\",\\"aggregation\\":\\"sum\\"}}]}": 
+"Updated dashboard "<untrusted-data source="dashboard">Ours</untrusted-data>" (id: \`dashboard_<id>\`, revision: \`<time>\`).
+
+| Widget ID | Title | Type |
+|-----------|-------|------|
+| \`<widget>\` | <untrusted-data source="dashboard">Runs</untrusted-data> | bignumber |
+| \`<widget>\` | <untrusted-data source="dashboard">More</untrusted-data> | bignumber |
+
+[View in dashboard](<url>/projects/v3/proj_<id>/dashboards/dashboard_<id>?env=dev)"
+,
+  "update_prompt_override {\\"slug\\":\\"greeting\\",\\"textContent\\":\\"Hey {{name}}\\"}": "Updated override for "greeting".",
+  "update_prompt_override {\\"slug\\":\\"greeting\\",\\"textContent\\":\\"early\\"}": "ERROR {"error":{"name":"TriggerApiError","message":"No active override to update"}}",
+}
+`;
+
+exports[`it talks to a session and lists what was deployed 1`] = `
+"Agent chat started and preloaded.
+- Chat ID: <uuid>
+- Session ID: session_<id>
+- Agent: talk
+- Run ID: run_<id>
+
+Use send_agent_message with chatId "<uuid>" to send messages."
+`;
+
+exports[`it talks to a session and lists what was deployed 2`] = `
+{
+  "read_session_channel {\\"channel\\":\\"control\\",\\"io\\":\\"in\\"}": 
+"Session <uuid> channel "control" .in: 1 record
+
+<untrusted-data source="session">#0 {"pause":true}</untrusted-data>"
+,
+  "read_session_channel {\\"channel\\":\\"seen\\",\\"io\\":\\"out\\"}": 
+"Session <uuid> channel "seen" .out: 0 records
+"
+,
+  "write_session_channel {\\"channel\\":\\"control\\",\\"value\\":{\\"pause\\":true}}": "Wrote 1 record to session <uuid> channel "control" .in. This does not wake or trigger a run.",
+}
+`;
+
+exports[`it talks to a session and lists what was deployed 3`] = `
+{
+  "get_current_worker {\\"environment\\":\\"prod\\"}": 
+"Current worker for prod is <day>.1 using 4.9.10 of the SDK.
+The worker has 1 tasks registered:
+- <untrusted-data source="task-slug">one</untrusted-data> in <untrusted-data source="task-file-path">src/tasks.ts</untrusted-data>
+
+Use the \`get_task_schema\` tool with a task slug to get its payload schema.
+
+
+URLs:
+- Runs: <url>/orgs/workers-<slug>/projects/deployer-<slug>/env/prod/runs?versions=<day>.1
+
+
+You can use the list_runs tool with the version <day>.1 to get the list of runs for this worker."
+,
+  "get_report {\\"key\\":\\"nothing\\",\\"environment\\":\\"prod\\"}": "ERROR MCP error -32602: Input validation error: Invalid arguments for tool get_report: Invalid input: expected "health" at key",
+  "list_deploys {\\"environment\\":\\"prod\\"}": 
+"Found 1 deployment
+
+- <code> | v<day>.1 | DEPLOYED | <time> UTC"
+,
+}
+`;
+
+exports[`it runs the code of a project by itself 1`] = `"Dev server stopped."`;

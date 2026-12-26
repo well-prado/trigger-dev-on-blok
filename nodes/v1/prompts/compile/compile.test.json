@@ -1,0 +1,63 @@
+{
+  "node": "prompts/compile@1",
+  "cases": [
+    {
+      "name": "variables are put in",
+      "input": {
+        "template": "Hi {{name}}, {{ name }} {{n}}{{gone}}!",
+        "variables": {
+          "name": "Ana",
+          "n": 0
+        }
+      },
+      "expect": {
+        "output": {
+          "text": "Hi Ana, Ana 0!"
+        }
+      }
+    },
+    {
+      "name": "a part is shown when its name has a value",
+      "input": {
+        "template": "a{{#x}}b{{x}}{{/x}}{{#y}}c{{/y}}{{#z}}\nd{{ x }}{{/z}}",
+        "variables": {
+          "x": 1,
+          "y": 0,
+          "z": true
+        }
+      },
+      "expect": {
+        "output": {
+          "text": "ab1\nd1"
+        }
+      }
+    },
+    {
+      "name": "what every object has is not a variable",
+      "input": {
+        "template": "{{constructor}}{{#toString}}a{{/toString}}",
+        "variables": null
+      },
+      "expect": {
+        "output": {
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "text of a variable is not read as a template again",
+      "input": {
+        "template": "{{a}}",
+        "variables": {
+          "a": "{{b}}",
+          "b": "x"
+        }
+      },
+      "expect": {
+        "output": {
+          "text": "{{b}}"
+        }
+      }
+    }
+  ]
+}

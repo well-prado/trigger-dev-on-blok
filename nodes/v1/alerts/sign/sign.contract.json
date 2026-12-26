@@ -1,0 +1,41 @@
+{
+  "id": "alerts/sign@1",
+  "description": "Signs a webhook's body with its channel's own secret (hex HMAC-SHA256).",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "body",
+      "secret"
+    ],
+    "properties": {
+      "body": {
+        "type": "string"
+      },
+      "secret": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "signature"
+    ],
+    "properties": {
+      "signature": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "crypto/hmac@1",
+      "webhook/sign@1"
+    ],
+    "why": "crypto/hmac@1 takes its secret only from a connection, and each channel has its own; webhook/sign@1 takes one but writes the Standard Webhooks format, which the official SDK does not read."
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "branches/archive",
+  "description": "Archives a branch: its history stays, and its name is free again.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/branches/archive",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-root@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "branch-write"
+      },
+      "errors": {
+        "not_found": 404,
+        "wrong_key": 403,
+        "refused": 400
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "branch"
+        ],
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "env": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "development"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "branches/place",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "env": "${request.body.env}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${place.rows.0} == null",
+      "message": "Project not found"
+    },
+    {
+      "fail": "wrong_key",
+      "if": "${place.rows.0.wrongKey} != null",
+      "message": "${place.rows.0.wrongKey}"
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "branches/archive",
+        "params": {
+          "projectId": "${place.rows.0.projectId}",
+          "person": "${place.rows.0.person}",
+          "type": "${place.rows.0.type}",
+          "branch": "${request.body.branch}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.invalid} == true",
+      "message": "Invalid branch name"
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.unknown} == true",
+      "message": "Branch not found"
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.id} == null",
+      "message": "Branch already archived"
+    }
+  ],
+  "result": {
+    "success": true,
+    "branch": {
+      "id": "${done.rows.0.id}"
+    }
+  }
+}

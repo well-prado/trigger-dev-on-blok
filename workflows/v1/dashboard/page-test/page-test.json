@@ -1,0 +1,97 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-test",
+  "description": "Shows the form that starts a test run of a task.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/test/tasks/:taskParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/test-tasks",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/test-task",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "task": "${request.params.taskParam}"
+        }
+      }
+    },
+    {
+      "name": "zones",
+      "node": "schedules/timezones@1",
+      "inputs": {
+        "excludeUtc": false
+      }
+    },
+    {
+      "name": "form",
+      "node": "dashboard/show-test@1",
+      "inputs": {
+        "found": "${found.rows.0.found}",
+        "payload": "${request.query.payload}",
+        "timezones": "${zones.timezones}"
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/test/tasks/${request.params.taskParam}",
+          "asked": "${request.query}",
+          "otherwise": "${found.rows.0.goesTo}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "test": "${shown.rows.0.page}",
+    "testTasksTaskParam": "${form.page}"
+  },
+  "response": {
+    "page": "Test/Task",
+    "redirect": "${first.rows.0.path}"
+  }
+}

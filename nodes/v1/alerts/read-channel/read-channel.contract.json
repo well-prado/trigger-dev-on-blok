@@ -1,0 +1,117 @@
+{
+  "id": "alerts/read-channel@1",
+  "description": "Reads where a channel's alerts go, makes a webhook's secret when none was given, and says why its URL may not be used.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "channel",
+      "channelData"
+    ],
+    "properties": {
+      "channel": {
+        "enum": [
+          "email",
+          "webhook",
+          "slack"
+        ]
+      },
+      "channelData": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "secret": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "channelId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "address",
+      "secret",
+      "ownSecret",
+      "wrong"
+    ],
+    "properties": {
+      "address": {
+        "type": "string",
+        "minLength": 1
+      },
+      "secret": {
+        "type": "string",
+        "description": "Empty for an e-mail and for Slack."
+      },
+      "ownSecret": {
+        "type": "boolean",
+        "description": "The caller chose the secret."
+      },
+      "wrong": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "What is wrong with the URL."
+      }
+    }
+  },
+  "errors": [
+    "address_required"
+  ],
+  "errorMeanings": {
+    "address_required": "The e-mail address, the URL or the Slack channel is missing."
+  },
+  "errorInputs": {
+    "address_required": [
+      "channelData"
+    ]
+  },
+  "effects": [
+    "network.read"
+  ],
+  "timeoutMs": 10000,
+  "reuse": {
+    "checked": [
+      "http/request@1",
+      "validate/email@1",
+      "crypto/random@1",
+      "url/build@1"
+    ],
+    "why": "http/request@1 refuses private addresses when it sends; nothing tells it while the URL is being saved, with the words the official server uses."
+  },
+  "properties": [
+    {
+      "name": "only a webhook has a secret",
+      "holds": "input.channel != \"webhook\" => output.secret == \"\"",
+      "errors": "allowed"
+    },
+    {
+      "name": "a webhook is always signed",
+      "holds": "input.channel == \"webhook\" && input.channelData.secret != \"\" => output.secret != \"\"",
+      "errors": "allowed"
+    }
+  ]
+}

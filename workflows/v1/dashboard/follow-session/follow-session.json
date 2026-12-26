@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/follow-session",
+  "description": "Tells what is written to a session, as it is written.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/sessions/:sessionParam/realtime/v1/:io",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "live": {
+        "on": [
+          "session:${request.params.sessionParam}"
+        ],
+        "every": "1s",
+        "timeout": "1h"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "seen",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/session-look",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "session": "${request.params.sessionParam}",
+          "io": "${request.params.io}",
+          "channel": "",
+          "lastSeen": "${request.live.cursor}",
+          "wait": "${request.headers.timeout-seconds}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${seen.rows.0} == null",
+      "message": "Session not found"
+    }
+  ],
+  "result": "${seen.rows.0.answer}"
+}

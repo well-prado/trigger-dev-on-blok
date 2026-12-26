@@ -1,0 +1,72 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-preview-branches",
+  "description": "Lists the preview branches of a project for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_preview_branches",
+      "title": "List Preview Branches",
+      "description": "List all preview branches of a project.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-person-read-branches"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.projectRef}",
+        "prefix": "proj_"
+      }
+    },
+    {
+      "name": "open",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/refusal",
+        "params": {
+          "userId": "${auth.subject}",
+          "caller": "${auth.scopes.0}",
+          "organization": null,
+          "projectRef": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${open.rows.0.refusal} != null",
+      "message": "${open.rows.0.refusal}"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "branches/list",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${wanted.id}",
+          "env": "preview"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Project not found. Call list_projects for those you can use."
+    }
+  ],
+  "result": "${found.rows.0.answer}"
+}

@@ -1,0 +1,202 @@
+{
+  "id": "alerts/word@1",
+  "description": "Writes an alert as the body of a webhook, as a message to a Slack channel or as what an e-mail says.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "origin",
+      "facts"
+    ],
+    "properties": {
+      "origin": {
+        "type": "string",
+        "description": "The dashboard's address."
+      },
+      "facts": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "createdAt",
+          "channel",
+          "environment",
+          "organization",
+          "project"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "email",
+                  "webhook",
+                  "slack"
+                ]
+              },
+              "address": {
+                "type": "string"
+              }
+            }
+          },
+          "environment": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "type",
+              "slug",
+              "branchName"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "PRODUCTION",
+                  "STAGING",
+                  "DEVELOPMENT",
+                  "PREVIEW"
+                ]
+              },
+              "slug": {
+                "type": "string"
+              },
+              "branchName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "organization": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "slug",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "project": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "ref",
+              "slug",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "run": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The run that failed."
+          },
+          "deployment": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The deployment that ended."
+          },
+          "error": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The error that is news."
+          },
+          "raised": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The monitoring alert that was raised, and by what."
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "kind",
+      "payload",
+      "subject",
+      "mail"
+    ],
+    "properties": {
+      "kind": {
+        "enum": [
+          "email",
+          "webhook",
+          "slack"
+        ]
+      },
+      "payload": {
+        "type": "object",
+        "description": "The webhook's body or Slack's message; empty for an e-mail."
+      },
+      "subject": {
+        "type": "string"
+      },
+      "mail": {
+        "type": "object",
+        "description": "What templates/alerts/alert.* show; empty for the others."
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "render/template@1",
+      "json/stringify@1"
+    ],
+    "why": "Four kinds of alert in the official server's own shapes, with links made from a git remote and the CLI's packed errors written out."
+  }
+}

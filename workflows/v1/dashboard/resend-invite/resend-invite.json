@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/resend-invite",
+  "description": "Sends the e-mail of an invite again.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/invite-resend",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_input": 422,
+        "mail_not_configured": 503,
+        "missing_param": 500,
+        "refused": 422
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "inviteId"
+        ],
+        "properties": {
+          "inviteId": {
+            "type": "string"
+          }
+        }
+      },
+      "rateLimit": {
+        "limit": 10,
+        "per": "1m"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "post",
+      "node": "mail/ready@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${post.ready} == false",
+      "message": "This server sends no email. The invite waits for them when they sign in."
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/renew-invite",
+        "params": {
+          "userId": "${auth.subject}",
+          "inviteId": "${request.body.inviteId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0} == null",
+      "message": "Couldn't resend the invite. Please try again."
+    },
+    {
+      "name": "mail",
+      "node": "workflows/dashboard/deliver-invite@1",
+      "inputs": {
+        "to": "${done.rows.0.email}",
+        "token": "${done.rows.0.token}",
+        "organization": "${done.rows.0.organization}",
+        "inviter": "${done.rows.0.inviter}"
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "Invite resent to ${done.rows.0.email}",
+      "type": "success"
+    },
+    "redirectTo": "${done.rows.0.goesTo}"
+  }
+}

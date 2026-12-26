@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "waitpoints/complete",
+  "description": "Completes a token: the runs waiting for it go on with what the caller sent.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/waitpoints/tokens/:waitpointId/complete",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "waitpoint-complete"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "data": {}
+        }
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "data",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "data": "${request.body.data}"
+        }
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "waitpoints/complete-with-data",
+        "params": {
+          "id": "${request.params.waitpointId}",
+          "environmentId": "${auth.subject}",
+          "output": "${data.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0} == null",
+      "message": "Waitpoint not found"
+    }
+  ],
+  "result": {
+    "success": true
+  }
+}

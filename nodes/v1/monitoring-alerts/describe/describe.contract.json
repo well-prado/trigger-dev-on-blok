@@ -1,0 +1,47 @@
+{
+  "id": "monitoring-alerts/describe@1",
+  "description": "Lists what an alert may watch, with what each takes.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "area": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "body"
+    ],
+    "properties": {
+      "body": {
+        "type": "string",
+        "description": "The answer, as JSON."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "monitoring-alerts/lib@1"
+    ],
+    "packages": {
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "data/filter@1"
+    ],
+    "why": "The list is the original's own code, which also evaluates the alerts."
+  }
+}

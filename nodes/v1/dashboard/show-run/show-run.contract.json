@@ -1,0 +1,46 @@
+{
+  "id": "dashboard/show-run@1",
+  "description": "Prints the payload, output, metadata and context of a run for its panel.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "run",
+      "context"
+    ],
+    "properties": {
+      "run": {
+        "type": "object",
+        "description": "As run_shown gives it."
+      },
+      "context": {
+        "type": "string",
+        "description": "What run_context gives, as JSON text: the order of its names is part of what is shown."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "run"
+    ],
+    "properties": {
+      "run": {
+        "type": "object"
+      }
+    }
+  },
+  "uses": {
+    "modules": [
+      "dashboard/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "json/stringify@1",
+      "data/omit@1"
+    ],
+    "why": "Four values of three packet types, printed the way the original prints them, without the keys the streams keep in the metadata."
+  }
+}

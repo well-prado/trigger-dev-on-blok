@@ -1,0 +1,182 @@
+{
+  "id": "llm/find-models@1",
+  "description": "Finds models this server knows the price of, by provider and by name, the newest of each provider first.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "provider": {
+        "type": "string",
+        "description": "Only this provider's models, e.g. openai or anthropic."
+      },
+      "search": {
+        "type": "string",
+        "description": "Only models whose name contains this text (case-insensitive)."
+      },
+      "limit": {
+        "type": "integer",
+        "description": "How many to return, from 1 to 200 (default 50)."
+      },
+      "offset": {
+        "type": "integer",
+        "description": "How many to skip, to get the next page."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "models",
+      "total",
+      "providers"
+    ],
+    "properties": {
+      "models": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "friendlyId",
+            "modelName",
+            "displayId",
+            "releaseDate",
+            "provider",
+            "description",
+            "contextWindow",
+            "maxOutputTokens",
+            "features",
+            "inputPrice",
+            "outputPrice",
+            "variants"
+          ],
+          "properties": {
+            "friendlyId": {
+              "type": "string"
+            },
+            "modelName": {
+              "type": "string"
+            },
+            "displayId": {
+              "type": "string"
+            },
+            "releaseDate": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "provider": {
+              "type": "string"
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "contextWindow": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "maxOutputTokens": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "inputPrice": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Dollars for one token."
+            },
+            "outputPrice": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "variants": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "friendlyId",
+                  "modelName",
+                  "displayId",
+                  "releaseDate"
+                ],
+                "properties": {
+                  "friendlyId": {
+                    "type": "string"
+                  },
+                  "modelName": {
+                    "type": "string"
+                  },
+                  "displayId": {
+                    "type": "string"
+                  },
+                  "releaseDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "total": {
+        "type": "integer",
+        "description": "How many there are in all pages."
+      },
+      "providers": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "errors": [
+    "invalid_params"
+  ],
+  "errorMeanings": {
+    "invalid_params": "A page that there is not."
+  },
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "llm/list-models@1",
+      "data/filter@1",
+      "data/page@1"
+    ],
+    "why": "The catalogue is grouped by provider, and its contract is what tells an agent the type and the meaning of each filter."
+  },
+  "properties": [
+    {
+      "name": "a page is never longer than what was found",
+      "holds": "len(output.models) <= output.total"
+    }
+  ],
+  "uses": {
+    "modules": [
+      "llm/lib@1"
+    ]
+  }
+}

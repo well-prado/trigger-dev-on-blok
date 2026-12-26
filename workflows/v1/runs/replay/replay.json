@@ -1,0 +1,187 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/replay",
+  "description": "Starts a new run with the payload and settings of an old one, or with others in their place.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/runs/:runId/replay",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-target@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-project-ref",
+            "x-trigger-environment",
+            "x-trigger-branch"
+          ]
+        },
+        "access": "run-replay"
+      },
+      "errors": {
+        "not_found": 404,
+        "queue_missing": 400,
+        "version_missing": 400,
+        "not_a_list": 400,
+        "invalid_payload": 400,
+        "cannot_start": 400,
+        "too_many_tags": 400,
+        "invalid_metadata": 400,
+        "invalid_limit": 400,
+        "stored_payload": 403,
+        "random_unavailable": 503,
+        "invalid_debounce": 400,
+        "delay_too_far": 400
+      },
+      "maxBodyBytes": 3145728,
+      "body": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "payload": {},
+          "payloadType": {
+            "enum": [
+              "application/json",
+              "application/super+json"
+            ]
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "tags": {
+            "type": [
+              "array",
+              "string"
+            ],
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "maxLength": 128
+          },
+          "queue": {
+            "type": "string"
+          },
+          "concurrencyKey": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "machine": {
+            "type": "string",
+            "enum": [
+              "micro",
+              "small-1x",
+              "small-2x",
+              "medium-1x",
+              "medium-2x",
+              "large-1x",
+              "large-2x"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "delay": {
+            "type": [
+              "string",
+              "number",
+              "null"
+            ]
+          },
+          "ttl": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "minimum": 0
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "idempotencyKeyTTL": {
+            "type": "string"
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxDuration": {
+            "type": "number",
+            "minimum": 0
+          },
+          "priority": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "old",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/replayed",
+        "params": {
+          "id": "${request.params.runId}",
+          "from": "${auth.subject}",
+          "to": null,
+          "queue": "${request.body.queue}",
+          "version": "${request.body.version}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${old.rows.0} == null",
+      "message": "Resource not found"
+    },
+    {
+      "fail": "queue_missing",
+      "if": "${old.rows.0.queueMissing} == true",
+      "message": "Queue \"${request.body.queue}\" was not found in this environment"
+    },
+    {
+      "fail": "version_missing",
+      "if": "${old.rows.0.versionMissing} == true",
+      "message": "Version ${request.body.version} was not found in this environment"
+    },
+    {
+      "name": "read",
+      "node": "runs/read-replay@1",
+      "inputs": {
+        "old": "${old.rows.0.old}",
+        "changes": "${request.body}"
+      }
+    },
+    {
+      "name": "started",
+      "node": "workflows/runs/start@1",
+      "inputs": {
+        "environmentId": "${auth.subject}",
+        "task": "${old.rows.0.task}",
+        "payload": "${read.payload}",
+        "options": "${read.options}",
+        "replayOf": "${request.params.runId}",
+        "clientSource": "${request.headers.x-trigger-source}"
+      }
+    }
+  ],
+  "result": {
+    "id": "${started.id}"
+  }
+}

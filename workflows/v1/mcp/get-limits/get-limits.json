@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-limits",
+  "description": "Shows the limits of an environment to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_limits",
+      "title": "Get Limits",
+      "description": "Get the limits that apply to an environment and its organization, like the Limits page in the dashboard: API and batch rate limits with the tokens available now, quotas with current usage, and features.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-environments"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/limits",
+        "params": {
+          "environmentId": "${access.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "rateLimits": "${found.rows.0.page.rateLimits}",
+    "quotas": "${found.rows.0.page.quotas}",
+    "features": "${found.rows.0.page.features}"
+  }
+}

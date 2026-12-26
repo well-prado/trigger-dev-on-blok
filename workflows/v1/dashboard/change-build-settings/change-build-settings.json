@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-build-settings",
+  "description": "Keeps how a project is built.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/settings/integrations",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "update-build-settings"
+            ]
+          },
+          "triggerConfigFilePath": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "installCommand": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\n]*$"
+          },
+          "preBuildCommand": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\n]*$"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-build-settings",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "triggerConfigFilePath": "${request.body.triggerConfigFilePath}",
+          "installCommand": "${request.body.installCommand}",
+          "preBuildCommand": "${request.body.preBuildCommand}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "toast": "${done.rows.0.toast}"
+  }
+}

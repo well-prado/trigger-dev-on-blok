@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "schedules/advance",
+  "description": "Every second, starts the runs of the schedules whose time came.",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "* * * * * *"
+    }
+  },
+  "steps": [
+    {
+      "name": "ticked",
+      "node": "schedules/advance@1",
+      "inputs": {
+        "most": 500
+      }
+    }
+  ]
+}

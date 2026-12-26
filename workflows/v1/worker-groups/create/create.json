@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "worker-groups/create",
+  "description": "Makes a group of supervisors and shows its token, once. Its operator runs it from a terminal.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "token",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_wgt_"
+        ],
+        "length": 40
+      }
+    },
+    {
+      "name": "ask",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "name": "${request.body.name}"
+        }
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "worker-groups/change",
+        "params": {
+          "ask": "${ask.text}",
+          "tokenHash": "${token.tokens.0.hash}"
+        }
+      }
+    },
+    {
+      "fail": "name_taken",
+      "if": "${done.rows.0.tokenId} == null",
+      "message": "There is a group with this name"
+    }
+  ],
+  "result": {
+    "name": "${done.rows.0.answer.workerGroup.name}",
+    "token": "${token.tokens.0.token}"
+  }
+}

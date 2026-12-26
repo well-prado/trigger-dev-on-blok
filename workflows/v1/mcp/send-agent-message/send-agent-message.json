@@ -1,0 +1,162 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/send-agent-message",
+  "description": "Sends a message to an agent and waits for its answer, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "send_agent_message",
+      "title": "Send Agent Message",
+      "description": "Send a message to an active agent chat and get the full response text back. Use the chatId from start_agent_chat. The agent remembers full context from previous messages in the same chat. When `isOver` is false the reply is still in progress: continue with read_session_channel, or send again later.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-person-write-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_params",
+      "if": "${request.body.chatId} == null || ${request.body.message} == null",
+      "message": "Pass chatId and message. Nothing was sent."
+    },
+    {
+      "name": "read",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "chatId": "${request.body.chatId}",
+          "message": "${request.body.message}"
+        },
+        "as": {
+          "chatId": "chatId",
+          "message": "message"
+        }
+      }
+    },
+    {
+      "name": "chat",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/claim-chat",
+        "params": {
+          "userId": "${auth.subject}",
+          "client": "${auth.scopes.0}",
+          "chatId": "${read.query.chatId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${chat.rows.0} == null",
+      "message": "No active chat with that chatId. Use start_agent_chat to start one."
+    },
+    {
+      "fail": "in_progress",
+      "if": "${chat.rows.0.isMine} == false",
+      "message": "The previous reply is still in progress. Continue with read_session_channel (sessionId ${chat.rows.0.sessionId}, afterEventId ${chat.rows.0.lastSeen})."
+    },
+    {
+      "name": "prior",
+      "node": "mcp/read-reply@1",
+      "inputs": {
+        "sessionId": "${chat.rows.0.sessionId}",
+        "after": "${chat.rows.0.lastSeen}",
+        "isAwaited": "${chat.rows.0.isAnswering}",
+        "waitMs": 0
+      }
+    },
+    {
+      "name": "sent",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/tell-chat",
+        "params": {
+          "sessionId": "${chat.rows.0.sessionId}",
+          "message": "${read.query.message}",
+          "isOver": "${prior.isOver}",
+          "lastSeen": "${prior.lastSeen}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${sent.rows.0.problem} != null",
+      "message": "${sent.rows.0.problem}."
+    },
+    {
+      "name": "stopped",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sessions/wait-until-stopped",
+        "params": {
+          "runId": "${sent.rows.0.leftRun}"
+        }
+      },
+      "if": "${sent.rows.0.leftRun} != null"
+    },
+    {
+      "name": "sentAgain",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/tell-chat",
+        "params": {
+          "sessionId": "${chat.rows.0.sessionId}",
+          "message": "${read.query.message}",
+          "isOver": "${prior.isOver}",
+          "lastSeen": "${prior.lastSeen}"
+        }
+      },
+      "if": "${sent.rows.0.leftRun} != null"
+    },
+    {
+      "fail": "refused",
+      "if": "${sent.rows.0.leftRun} != null && ${sentAgain.rows.0.problem} != null",
+      "message": "${sentAgain.rows.0.problem}."
+    },
+    {
+      "name": "reply",
+      "node": "mcp/read-reply@1",
+      "inputs": {
+        "sessionId": "${chat.rows.0.sessionId}",
+        "after": "${prior.lastSeen}",
+        "isAwaited": "${prior.isOver}",
+        "waitMs": 50000,
+        "before": "${prior.text}"
+      }
+    },
+    {
+      "name": "left",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "mcp/leave-chat",
+        "params": {
+          "sessionId": "${chat.rows.0.sessionId}",
+          "lastSeen": "${reply.lastSeen}",
+          "isOver": "${reply.isOver}"
+        }
+      }
+    },
+    {
+      "fail": "run_failed",
+      "if": "${reply.failure} != null",
+      "message": "The agent run ${reply.runId} failed (${reply.failure}). It said before: ${reply.text}"
+    }
+  ],
+  "result": {
+    "text": "${reply.text}",
+    "isOver": "${reply.isOver}",
+    "runId": "${reply.runId}",
+    "sessionId": "${chat.rows.0.sessionId}",
+    "lastEventId": "${reply.lastSeen}"
+  }
+}

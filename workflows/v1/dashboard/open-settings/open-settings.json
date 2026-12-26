@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-settings",
+  "description": "Leads the address of a project's settings to their first page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/settings",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/environment-path",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "moved": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${at.rows.0.path}/settings/general"
+  }
+}

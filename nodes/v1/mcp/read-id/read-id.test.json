@@ -1,0 +1,38 @@
+{
+  "node": "mcp/read-id@1",
+  "cases": [
+    {
+      "name": "an ID of the kind",
+      "input": {
+        "id": "run_1",
+        "prefix": "run_"
+      },
+      "expect": {
+        "output": {
+          "id": "run_1"
+        }
+      }
+    },
+    {
+      "name": "a name of any form",
+      "input": {
+        "id": "task/hello"
+      },
+      "expect": {
+        "output": {
+          "id": "task/hello"
+        }
+      }
+    },
+    {
+      "name": "an ID of another kind",
+      "input": {
+        "id": "batch_1",
+        "prefix": "run_"
+      },
+      "expect": {
+        "error": "invalid_params"
+      }
+    }
+  ]
+}

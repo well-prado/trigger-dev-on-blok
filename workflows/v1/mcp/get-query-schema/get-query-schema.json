@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-query-schema",
+  "description": "Shows an agent the columns of a table of TRQL.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_query_schema",
+      "title": "Get Query Schema",
+      "description": "Get the columns of a TRQL table: runs (task execution data), metrics (CPU, memory, custom metrics) or llm_metrics (LLM token usage, costs, latency), with their types, descriptions and allowed values.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.table}"
+      }
+    },
+    {
+      "name": "known",
+      "node": "trql/tables@1",
+      "inputs": {}
+    },
+    {
+      "name": "told",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${known.answer}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "data/filter@1",
+      "inputs": {
+        "items": "${told.value.tables}",
+        "where": {
+          "field": "name",
+          "op": "eq",
+          "value": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.items.0} == null",
+      "message": "There is no such table. The tables are runs, metrics and llm_metrics."
+    }
+  ],
+  "result": "${found.items.0}"
+}

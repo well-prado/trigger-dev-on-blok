@@ -1,0 +1,77 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/query",
+  "description": "Asks the data of an environment a question of an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "query",
+      "title": "Query",
+      "description": "Execute a TRQL query against your data. TRQL is a SQL-style language for analyzing runs, metrics and LLM usage. Call get_query_schema first for the tables and columns. Pass period, or from and to, for the time it looks at.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.query}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "period": "${request.body.period}",
+          "from": "${request.body.from}",
+          "to": "${request.body.to}",
+          "scope": "${request.body.scope}"
+        },
+        "as": {
+          "scope": "scope"
+        },
+        "known": {
+          "scope": [
+            "environment"
+          ]
+        }
+      }
+    },
+    {
+      "name": "answer",
+      "node": "workflows/dashboard/ask-question@1",
+      "inputs": {
+        "environmentId": "${access.id}",
+        "lane": "user",
+        "most": 3,
+        "asked": {
+          "query": "${request.body.query}",
+          "scope": "environment",
+          "period": "${request.body.period}",
+          "from": "${request.body.from}",
+          "to": "${request.body.to}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "rows": "${answer.rows}",
+    "columns": "${answer.columns}",
+    "timeRange": "${answer.timeRange}",
+    "reachedMaxRows": "${answer.reachedMaxRows}"
+  }
+}

@@ -1,0 +1,2 @@
+-- Every channel of a project with the form of a new one. `plaintext` are the opened secrets, in the order of `ids`.
+SELECT project_channels_shown(:projectId, COALESCE((SELECT jsonb_object_agg(i.id ->> 'id', o.opened -> 'plaintext') FROM jsonb_array_elements(CAST(:ids AS jsonb)) WITH ORDINALITY i (id, n) JOIN jsonb_array_elements(CAST(:plaintext AS jsonb)) WITH ORDINALITY o (opened, n) USING (n)), '{}'), CAST(:slack AS jsonb)) AS shown

@@ -1,0 +1,113 @@
+{
+  "node": "tokens/verify-agent@1",
+  "now": "2026-01-01T00:00:00Z",
+  "setup": [
+    {
+      "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint) VALUES ('t_1', 'u_1', 'agent', 'h1', 'OAuth'), ('t_2', 'u_1', 'cli', '1570174afbb8ef81bbab49c11a2575be6cd387caeb6e2666b05afba3553987fd', 'aaaa')"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string",
+        "enum": [
+          "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJjIiwicGF0IjoidF8xIn0sImNhcCI6WyJyZWFkOnJ1bnMiXSwiYXVkIjoiaHR0cHM6Ly90LmV4YW1wbGUuY29tL21jcCIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoxNzY3MjI5MjAwfQ.3Omk3jK2yzPoYrsd_QlGZ8mKzMfRDPjKL1KR5DmQMJo",
+          "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a personal token opens all",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "output": {
+          "subject": "u_1",
+          "roles": [
+            "personal"
+          ],
+          "scopes": [
+            "token:t_2",
+            "admin"
+          ]
+        }
+      }
+    },
+    {
+      "name": "an agent's own opens what its person agreed to",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJjIiwicGF0IjoidF8xIn0sImNhcCI6WyJyZWFkOnJ1bnMiXSwiYXVkIjoiaHR0cHM6Ly90LmV4YW1wbGUuY29tL21jcCIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoxNzY3MjI5MjAwfQ.3Omk3jK2yzPoYrsd_QlGZ8mKzMfRDPjKL1KR5DmQMJo"
+      },
+      "expect": {
+        "output": {
+          "subject": "u_1",
+          "roles": [
+            "connection"
+          ],
+          "scopes": [
+            "token:t_1",
+            "read:runs"
+          ]
+        }
+      }
+    },
+    {
+      "name": "one made for the API does not come in here",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJjIiwicGF0IjoidF8xIn0sImNhcCI6WyJyZWFkOnJ1bnMiXSwiaWF0IjoxNzY3MjI1NjAwLCJleHAiOjE3NjcyMjkyMDB9.KPWF7g98hejeWgIl60ep6p2nuDMV39HEtjp0iqJ193c"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "one signed with another hash",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJjIiwicGF0IjoidF8xIn0sImF1ZCI6Imh0dHBzOi8vdC5leGFtcGxlLmNvbS9tY3AiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzIyOTIwMH0.aSIJikjZ7EW5sxKA3oIhnEi2sbY6kJoN_lsc1QuVo0Y"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "one that is over",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJjIiwicGF0IjoidF8xIn0sImNhcCI6WyJyZWFkOnJ1bnMiXSwiYXVkIjoiaHR0cHM6Ly90LmV4YW1wbGUuY29tL21jcCIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoxNzY3MjI5MjAwfQ.3Omk3jK2yzPoYrsd_QlGZ8mKzMfRDPjKL1KR5DmQMJo"
+      },
+      "now": "2026-01-01T02:00:00Z",
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "one whose person ended it",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJjIiwicGF0IjoidF8xIn0sImNhcCI6WyJyZWFkOnJ1bnMiXSwiYXVkIjoiaHR0cHM6Ly90LmV4YW1wbGUuY29tL21jcCIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoxNzY3MjI5MjAwfQ.3Omk3jK2yzPoYrsd_QlGZ8mKzMfRDPjKL1KR5DmQMJo"
+      },
+      "setup": [
+        {
+          "sql": "UPDATE personal_tokens SET revoked_at = now()"
+        }
+      ],
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "another kind",
+      "input": {
+        "credential": "tr_dev_x"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    }
+  ]
+}

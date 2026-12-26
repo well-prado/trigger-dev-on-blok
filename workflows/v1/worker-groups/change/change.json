@@ -1,0 +1,154 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "worker-groups/change",
+  "description": "Makes a group of supervisors and shows its token once, or makes a group the region of a project's runs.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/admin/api/v1/workers",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-personal@1",
+        "access": "admin"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "makeDefaultForProject": {
+            "type": "boolean"
+          },
+          "removeDefaultFromProject": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MANAGED"
+            ]
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "workloadType": {
+            "type": "string",
+            "enum": [
+              "CONTAINER"
+            ]
+          },
+          "cloudProvider": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string",
+            "pattern": "^[^:\\s]+$"
+          },
+          "staticIPs": {
+            "type": "string"
+          },
+          "enableFastPath": {
+            "type": "boolean"
+          }
+        }
+      },
+      "errors": {
+        "random_unavailable": 503,
+        "invalid_input": 500,
+        "too_large": 500
+      },
+      "errorBody": {
+        "codes": {
+          "forbidden": {
+            "body": {
+              "error": "You must be an admin to perform this action"
+            }
+          },
+          "unauthorized": {
+            "body": {
+              "error": "Invalid or Missing API key"
+            }
+          },
+          "invalid_request": {
+            "body": {
+              "outcome": "unknown error",
+              "error": "${message}"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "outcome": "unknown error",
+              "error": "${message}"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "token",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "tr_wgt_"
+        ],
+        "length": 40
+      }
+    },
+    {
+      "name": "ask",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "worker-groups/change",
+        "params": {
+          "ask": "${ask.text}",
+          "tokenHash": "${token.tokens.0.hash}"
+        }
+      }
+    },
+    {
+      "name": "told",
+      "node": "data/omit@1",
+      "inputs": {
+        "fields": "${done.rows.0.absent}",
+        "value": {
+          "outcome": "${done.rows.0.answer.outcome}",
+          "error": "${done.rows.0.answer.error}",
+          "token": {
+            "id": "${done.rows.0.tokenId}",
+            "tokenHash": "${token.tokens.0.hash}",
+            "plaintext": "${token.tokens.0.token}"
+          },
+          "workerGroup": "${done.rows.0.answer.workerGroup}",
+          "project": "${done.rows.0.answer.project}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${done.rows.0.status}",
+      "body": "${told.value}"
+    }
+  }
+}

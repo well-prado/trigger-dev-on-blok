@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "telemetry/store-metrics",
+  "description": "Keeps what the exporter of a run measured, on its way to ClickHouse when there is one.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/otel/v1/metrics",
+      "rateLimit": {
+        "limit": 6000,
+        "per": "1m"
+      },
+      "auth": {
+        "mode": "optional",
+        "access": "exporter"
+      },
+      "errors": {
+        "unsupported_media_type": 400,
+        "invalid_request": 400,
+        "invalid_base64": 400,
+        "too_large": 413
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "read",
+      "node": "otlp/decode@1",
+      "inputs": {
+        "signal": "metrics",
+        "contentType": "${request.headers.content-type}",
+        "contentBase64": "${request.rawBase64}"
+      }
+    },
+    {
+      "if": "${env.ANALYTICS_STORE} == 'clickhouse'",
+      "name": "converted",
+      "node": "metrics/from-otlp@1",
+      "inputs": {
+        "points": "${read.points}"
+      }
+    },
+    {
+      "if": "${env.ANALYTICS_STORE} == 'clickhouse' && ${converted.count} > 0",
+      "name": "stored",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "metrics/store",
+        "params": {
+          "rows": "${converted.rows}"
+        }
+      }
+    }
+  ],
+  "result": "${read.answer}"
+}

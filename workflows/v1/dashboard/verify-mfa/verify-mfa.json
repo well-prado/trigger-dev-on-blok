@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/verify-mfa",
+  "description": "Takes the code of a signed-in person, so they go on.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/mfa/verify",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_input": 500
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "mfaCode"
+        ],
+        "properties": {
+          "mfaCode": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          }
+        }
+      },
+      "rateLimit": {
+        "limit": 10,
+        "per": "1m"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "dashboard/set-up-mfa@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "action": "check-code",
+        "code": "${request.body.mfaCode}",
+        "session": "${request.cookies.blok_session}"
+      },
+      "connect": {
+        "totp-key": "token-key"
+      }
+    },
+    {
+      "name": "next",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-verify",
+        "params": {
+          "userId": "${auth.subject}",
+          "next": "${request.query.redirectTo}"
+        }
+      },
+      "if": "${done.shown.success} == true"
+    }
+  ],
+  "result": {
+    "error": "${done.shown.error}",
+    "redirectTo": "${next.rows.0.page.redirectTo}"
+  }
+}

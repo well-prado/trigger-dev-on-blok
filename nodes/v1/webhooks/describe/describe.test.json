@@ -1,0 +1,38 @@
+{
+  "node": "webhooks/describe@1",
+  "cases": [
+    {
+      "name": "an address nobody listens to",
+      "input": {
+        "endpoint": {
+          "shown": {
+            "id": "wh_1",
+            "declaredId": "shop",
+            "source": "custom",
+            "secretProvisioning": "either",
+            "secretSet": false,
+            "url": "http://x/webhooks/v1/ingest/o"
+          },
+          "targets": [],
+          "verifier": {
+            "kind": "config",
+            "config": {
+              "scheme": "shared-secret",
+              "placement": "header",
+              "fieldName": "x-token"
+            }
+          },
+          "setupPrompt": null,
+          "projectRef": "proj_a",
+          "environmentType": "PRODUCTION",
+          "branch": null,
+          "page": "http://x/p"
+        },
+        "origin": "http://x"
+      },
+      "expect": {
+        "output": {}
+      }
+    }
+  ]
+}

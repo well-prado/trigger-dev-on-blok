@@ -1,0 +1,297 @@
+{
+  "id": "runs/prepare@1",
+  "description": "Turns the options of a trigger call into the values a run is stored with: times, texts and defaults as Trigger.dev reads them.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "task"
+    ],
+    "properties": {
+      "task": {
+        "type": "string"
+      },
+      "payload": {},
+      "options": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "idempotencyKey": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "idempotencyKeyTTL": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "environmentId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Whose files a payload may be in."
+      },
+      "role": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "payload",
+      "payloadType",
+      "metadata",
+      "metadataType",
+      "tags",
+      "queue",
+      "delayedUntil",
+      "ttl",
+      "ttlSeconds",
+      "maxAttempts",
+      "maxDurationSeconds",
+      "priorityMs",
+      "idempotencyKey",
+      "idempotencyOptions",
+      "idempotencyExpiresAt",
+      "concurrencyKey",
+      "limits",
+      "machine",
+      "isTest",
+      "parentRunId",
+      "lockedVersion",
+      "externalDeploymentId",
+      "region",
+      "debounce"
+    ],
+    "properties": {
+      "payload": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "payloadType": {
+        "type": "string"
+      },
+      "metadata": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "metadataType": {
+        "type": "string"
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "queue": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "null: the queue the task's code names."
+      },
+      "delayedUntil": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "ttl": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "ttlSeconds": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "maxAttempts": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "maxDurationSeconds": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "priorityMs": {
+        "type": "integer"
+      },
+      "idempotencyKey": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "idempotencyOptions": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "idempotencyExpiresAt": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "concurrencyKey": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "limits": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "What is asked of the limits the run holds; null: those of its task."
+      },
+      "machine": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "isTest": {
+        "type": "boolean"
+      },
+      "parentRunId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "lockedVersion": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "externalDeploymentId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "region": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "null: the project's own region."
+      },
+      "debounce": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "delay",
+          "mode",
+          "maxDelay",
+          "delaySeconds",
+          "maxDelaySeconds"
+        ],
+        "description": "The key whose delayed run this trigger pushes back.",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "delay": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "maxDelay": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delaySeconds": {
+            "type": "integer"
+          },
+          "maxDelaySeconds": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "errors": [
+    "too_many_tags",
+    "invalid_metadata",
+    "invalid_limit",
+    "stored_payload",
+    "invalid_debounce",
+    "delay_too_far"
+  ],
+  "errorMeanings": {
+    "too_many_tags": "More than 10 tags.",
+    "invalid_metadata": "The metadata is not a JSON object.",
+    "invalid_limit": "A concurrency limit has a name it cannot have, or an option holds text that cannot be kept.",
+    "invalid_debounce": "The debounce options cannot hold a run back.",
+    "delay_too_far": "The delay is past the last date there is."
+  },
+  "reuse": {
+    "checked": [
+      "time/add@1",
+      "json/stringify@1",
+      "data/map@1"
+    ],
+    "why": "Reads Trigger.dev's own formats: durations like 1h30m, a delay that is a date or a duration, and defaults that depend on both."
+  },
+  "properties": [
+    {
+      "name": "a run is never due before now for a priority that is not negative",
+      "when": "input.options == null",
+      "holds": "output.priorityMs == 0"
+    }
+  ],
+  "uses": {
+    "modules": [
+      "runs/options@1"
+    ]
+  },
+  "errorInputs": {
+    "stored_payload": [
+      "environmentId"
+    ],
+    "invalid_debounce": [
+      "options"
+    ],
+    "delay_too_far": [
+      "options"
+    ]
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "id": "tokens/verify-public@1",
+  "description": "Checks a secret key or a public token made from it, and says what it opens.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string"
+      },
+      "headers": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Which branch of its environment a key means.",
+        "properties": {
+          "x-trigger-branch": {
+            "type": "string"
+          }
+        }
+      },
+      "ip": {
+        "type": "string",
+        "description": "Where the request comes from, for a key that works from some addresses only."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "subject",
+      "tenantId",
+      "roles",
+      "scopes",
+      "rateLimit"
+    ],
+    "properties": {
+      "subject": {
+        "type": "string",
+        "description": "The environment's id."
+      },
+      "tenantId": {
+        "type": "string",
+        "description": "The environment's organization."
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "environment",
+            "public",
+            "person"
+          ]
+        },
+        "description": "A public token made for a person is `public` and `person`."
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "What it opens, like read:runs:run_1; admin opens everything."
+      },
+      "rateLimit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key"
+        ],
+        "description": "Whose allowance of blok.json's rateLimits a call spends.",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "public-token"
+            ],
+            "description": "The limit of what a browser holds, instead of the path's."
+          }
+        }
+      }
+    }
+  },
+  "errors": [
+    "unauthorized"
+  ],
+  "errorMeanings": {
+    "unauthorized": "The credential is of another kind, unknown, revoked or expired."
+  },
+  "effects": [
+    "db.read",
+    "db.touch"
+  ],
+  "connections": {
+    "key": {
+      "provider": "secret"
+    }
+  },
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "auth/api-key-verify@1",
+      "jwt/verify@1"
+    ],
+    "why": "A public token names its environment, whose own key signed it: the key to check with is a row of this app, sealed, and only known after reading the token."
+  },
+  "properties": [
+    {
+      "name": "a caller has exactly one kind",
+      "holds": "len(output.roles) == 1"
+    }
+  ]
+}

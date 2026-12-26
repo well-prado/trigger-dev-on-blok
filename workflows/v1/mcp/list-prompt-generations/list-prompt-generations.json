@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-prompt-generations",
+  "description": "Lists the calls to models that used a prompt, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_prompt_generations",
+      "title": "List Prompt Generations",
+      "description": "List the LLM generations that used a prompt, newest first: time, run, span, task, model, prompt version, operation, tokens, cost and duration, over a period (default 7d). It does not return the generated text; open the run to see that. Returns a cursor when there are more.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-prompts"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.slug}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "period": "${request.body.period}",
+          "versions": "${request.body.versions}",
+          "limit": "${request.body.limit}",
+          "cursor": "${request.body.cursor}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/prompt-generations",
+        "params": {
+          "environmentId": "${access.id}",
+          "slug": "${wanted.id}",
+          "asked": {
+            "period": "${request.body.period}",
+            "versions": "${request.body.versions}",
+            "cursor": "${request.body.cursor}",
+            "limit": "${asked.limit}"
+          }
+        }
+      }
+    }
+  ],
+  "result": {
+    "generations": "${found.rows.0.generations}",
+    "cursor": "${found.rows.0.pagination.next}"
+  }
+}

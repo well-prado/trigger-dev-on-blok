@@ -1,0 +1,2 @@
+-- Stores the tasks a deployment's image says it holds; null when it is not being built.
+SELECT index_deployment(:environmentId, :id, CAST(:about AS jsonb) || jsonb_build_object('queues', (SELECT jsonb_agg(name) FROM jsonb_array_elements(CAST(:queues AS jsonb)) q, jsonb_to_record(q.value) AS r (name text, "isGone" boolean) WHERE name NOT LIKE 'limit/%' AND "isGone" IS NOT TRUE)), CAST(:tasks AS jsonb), CAST(:queues AS jsonb)) AS worker

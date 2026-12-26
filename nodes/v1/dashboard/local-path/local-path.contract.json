@@ -1,0 +1,7 @@
+{
+  "id": "dashboard/local-path@1",
+  "description": "Keeps the page a form asks to go back to only when it is one of this app.",
+  "input": { "type": "object", "additionalProperties": false, "properties": { "path": { "type": ["string", "null"] } } },
+  "output": { "type": "object", "additionalProperties": false, "required": ["path"], "properties": { "path": { "type": "string" } } },
+  "reuse": { "checked": ["url/build@1", "url/verify@1"], "why": "An address of a form must not lead out of the app: `//host` and `/\\host` do." }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-batch-details",
+  "description": "One batch with the runs it made, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_batch_details",
+      "title": "Get Batch Details",
+      "description": "Get a batch, like the batch page in the dashboard: its status, run counts, idempotency key, timestamps and run creation errors, then the runs it created, in the order the batch recorded them, with each run's status, task and error, which need read:runs. Shows up to 50 runs per call with a cursor for the next ones; errors are shortened. The ID starts with batch_",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-batch"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.batchId}",
+        "prefix": "batch_"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "batches/get",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Batch not found"
+    },
+    {
+      "name": "batch",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.batch}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "limit": "${request.body.limit}",
+          "cursor": "${request.body.cursor}"
+        }
+      }
+    },
+    {
+      "name": "made",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/batch-runs",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}",
+          "limit": "${asked.limit}",
+          "cursor": "${request.body.cursor}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "batch": "${batch.value}",
+    "runs": "${made.rows.0.runs}",
+    "nextCursor": "${made.rows.0.nextCursor}"
+  }
+}

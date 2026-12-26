@@ -1,0 +1,2279 @@
+{
+ "events of health": [
+  [
+   "raised",
+   [
+    "components",
+    "failedComponents",
+    "unavailableComponents"
+   ]
+  ]
+ ],
+ "facts by task": [
+  "bucketSec",
+  "groupColumns",
+  "groupCount",
+  "measure",
+  "observedAt",
+  "offenderCount",
+  "offenders",
+  "threshold",
+  "unit",
+  "value",
+  "windowSec"
+ ],
+ "group": {
+  "capabilityKey": "alerts.group",
+  "condition": {
+   "kind": "state",
+   "stateKey": "group",
+   "compositeMode": "any",
+   "memberAlertIds": 2
+  },
+  "query": null,
+  "expiresAt": null,
+  "lifecycle": "active",
+  "attention": "clear",
+  "observedCondition": "unknown",
+  "observedConditionChangedAt": null,
+  "pendingMetSince": null,
+  "evaluatorState": null,
+  "evaluationLeaseId": null,
+  "evaluationLeaseUntil": null,
+  "lastEvaluatedAt": null,
+  "nextEvaluationAt": null,
+  "name": "Both",
+  "resolvedAt": null,
+  "resolvedBy": null,
+  "stoppedAt": null,
+  "stoppedBy": null,
+  "lastOccurrenceAt": null,
+  "occurrencesSinceRaise": 0,
+  "occurrencesTotal": 0,
+  "groupId": null,
+  "params": {
+   "scope": {
+    "type": "all"
+   }
+  },
+  "notifiers": 1
+ },
+ "in two groups": {
+  "status": 422,
+  "error": "An alert is already in a group"
+ },
+ "no query": {
+  "status": 400,
+  "error": "Invalid request body",
+  "at": [
+   "query"
+  ]
+ },
+ "number": {
+  "capabilityKey": "runs.volume",
+  "condition": {
+   "kind": "threshold",
+   "value": 0,
+   "operator": ">",
+   "windowSec": 600
+  },
+  "query": null,
+  "expiresAt": null,
+  "lifecycle": "active",
+  "attention": "clear",
+  "observedCondition": "unknown",
+  "observedConditionChangedAt": null,
+  "pendingMetSince": null,
+  "evaluatorState": null,
+  "evaluationLeaseId": null,
+  "evaluationLeaseUntil": null,
+  "lastEvaluatedAt": null,
+  "nextEvaluationAt": null,
+  "name": "Runs",
+  "resolvedAt": null,
+  "resolvedBy": null,
+  "stoppedAt": null,
+  "stoppedBy": null,
+  "lastOccurrenceAt": null,
+  "occurrencesSinceRaise": 0,
+  "occurrencesTotal": 0,
+  "groupId": null,
+  "params": {
+   "scope": {
+    "type": "all"
+   },
+   "windowSec": 600
+  },
+  "notifiers": 1
+ },
+ "of health": [
+  "health.flow",
+  "health.execution",
+  "health.liveness",
+  "health.all"
+ ],
+ "queries": {
+  "SELECT count() AS n FROM runs": {
+   "analysis": {
+    "ok": true,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [
+     {
+      "name": "n",
+      "type": "UInt64",
+      "role": "measure"
+     }
+    ],
+    "modes": [
+     {
+      "mode": "threshold",
+      "shape": "scalar",
+      "measures": [
+       {
+        "column": "n",
+        "type": "UInt64",
+        "countLike": true
+       }
+      ],
+      "groupColumns": [],
+      "absenceAllowed": true
+     }
+    ],
+    "unsupported": [
+     {
+      "mode": "match",
+      "code": "aggregated",
+      "message": "New-row alerts need one result row per source row, without GROUP BY or aggregates."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "n on runs"
+   }
+  },
+  "SELECT count() FROM runs": {
+   "analysis": {
+    "ok": true,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [
+     {
+      "name": "count",
+      "type": "UInt64",
+      "role": "measure"
+     }
+    ],
+    "modes": [
+     {
+      "mode": "threshold",
+      "shape": "scalar",
+      "measures": [
+       {
+        "column": "count",
+        "type": "UInt64",
+        "countLike": true
+       }
+      ],
+      "groupColumns": [],
+      "absenceAllowed": true
+     }
+    ],
+    "unsupported": [
+     {
+      "mode": "match",
+      "code": "aggregated",
+      "message": "New-row alerts need one result row per source row, without GROUP BY or aggregates."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "count on runs"
+   }
+  },
+  "SELECT task_identifier, count() AS n FROM runs GROUP BY task_identifier": {
+   "analysis": {
+    "ok": true,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [
+     {
+      "name": "task_identifier",
+      "type": "String",
+      "role": "group"
+     },
+     {
+      "name": "n",
+      "type": "UInt64",
+      "role": "measure"
+     }
+    ],
+    "modes": [
+     {
+      "mode": "threshold",
+      "shape": "grouped",
+      "measures": [
+       {
+        "column": "n",
+        "type": "UInt64",
+        "countLike": true
+       }
+      ],
+      "groupColumns": [
+       "task_identifier"
+      ],
+      "absenceAllowed": false
+     }
+    ],
+    "unsupported": [
+     {
+      "mode": "match",
+      "code": "aggregated",
+      "message": "New-row alerts need one result row per source row, without GROUP BY or aggregates."
+     },
+     {
+      "mode": "absence",
+      "code": "not_count_like",
+      "message": "\"No results\" alerts need a single count() measure without GROUP BY or HAVING."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "n on runs by task_identifier"
+   }
+  },
+  "SELECT run_id, status FROM runs": {
+   "analysis": {
+    "ok": false,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [
+     {
+      "name": "run_id",
+      "type": "String",
+      "role": "other"
+     },
+     {
+      "name": "status",
+      "type": "LowCardinality(String)",
+      "role": "other"
+     }
+    ],
+    "modes": [],
+    "unsupported": [
+     {
+      "mode": "threshold",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "absence",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "match",
+      "code": "no_event_column",
+      "message": "Also select completed_at from the same runs reference as run_id."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "SELECT run_id, status FROM runs"
+   }
+  },
+  "SELECT run_id, completed_at FROM runs": {
+   "analysis": {
+    "ok": true,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [
+     {
+      "name": "run_id",
+      "type": "String",
+      "role": "rowId"
+     },
+     {
+      "name": "completed_at",
+      "type": "Nullable(DateTime64)",
+      "role": "time"
+     }
+    ],
+    "modes": [
+     {
+      "mode": "match",
+      "sourceId": "runs",
+      "rowIdColumn": "run_id",
+      "eventColumn": "completed_at"
+     }
+    ],
+    "unsupported": [
+     {
+      "mode": "threshold",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "absence",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "New runs rows matching the query"
+   }
+  },
+  "SELECT status FROM runs": {
+   "analysis": {
+    "ok": false,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [
+     {
+      "name": "status",
+      "type": "LowCardinality(String)",
+      "role": "other"
+     }
+    ],
+    "modes": [],
+    "unsupported": [
+     {
+      "mode": "threshold",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "absence",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "match",
+      "code": "no_row_id",
+      "message": "Select a row id column (run_id from runs or span_id from llm_metrics) to alert on new rows."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "SELECT status FROM runs"
+   }
+  },
+  "SELECT * FROM runs": {
+   "analysis": {
+    "ok": false,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [
+     {
+      "name": "run_id",
+      "type": "String",
+      "role": "other"
+     },
+     {
+      "name": "status",
+      "type": "LowCardinality(String)",
+      "role": "other"
+     },
+     {
+      "name": "task_identifier",
+      "type": "String",
+      "role": "other"
+     },
+     {
+      "name": "triggered_at",
+      "type": "DateTime64",
+      "role": "time"
+     }
+    ],
+    "modes": [],
+    "unsupported": [
+     {
+      "mode": "threshold",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "absence",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "match",
+      "code": "no_row_id",
+      "message": "Select a row id column (run_id from runs or span_id from llm_metrics) to alert on new rows."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "SELECT * FROM runs"
+   }
+  },
+  "SELECT 1": {
+   "analysis": {
+    "ok": false,
+    "analyzerVersion": 1,
+    "sources": [],
+    "columns": [],
+    "modes": [],
+    "unsupported": [],
+    "errors": [
+     {
+      "code": "no_sources",
+      "message": "The query must read from at least one table."
+     }
+    ],
+    "limits": {
+     "minCadenceSec": 0,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "SELECT 1"
+   }
+  },
+  "SELECT avg(execution_duration) AS d, count() AS n FROM runs WHERE status = 'Failed'": {
+   "analysis": {
+    "ok": true,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [
+     {
+      "name": "d",
+      "type": "Float64",
+      "role": "measure"
+     },
+     {
+      "name": "n",
+      "type": "UInt64",
+      "role": "measure"
+     }
+    ],
+    "modes": [
+     {
+      "mode": "threshold",
+      "shape": "scalar",
+      "measures": [
+       {
+        "column": "d",
+        "type": "Float64",
+        "format": "duration",
+        "countLike": false
+       },
+       {
+        "column": "n",
+        "type": "UInt64",
+        "countLike": true
+       }
+      ],
+      "groupColumns": [],
+      "absenceAllowed": true
+     }
+    ],
+    "unsupported": [
+     {
+      "mode": "match",
+      "code": "aggregated",
+      "message": "New-row alerts need one result row per source row, without GROUP BY or aggregates."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "d on runs"
+   }
+  },
+  "SELECT count() AS n FROM metrics": {
+   "analysis": {
+    "ok": true,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "metrics"
+     }
+    ],
+    "columns": [
+     {
+      "name": "n",
+      "type": "UInt64",
+      "role": "measure"
+     }
+    ],
+    "modes": [
+     {
+      "mode": "threshold",
+      "shape": "scalar",
+      "measures": [
+       {
+        "column": "n",
+        "type": "UInt64",
+        "countLike": true
+       }
+      ],
+      "groupColumns": [],
+      "absenceAllowed": false
+     }
+    ],
+    "unsupported": [
+     {
+      "mode": "match",
+      "code": "aggregated",
+      "message": "New-row alerts need one result row per source row, without GROUP BY or aggregates."
+     },
+     {
+      "mode": "absence",
+      "code": "source_mode",
+      "message": "\"No results\" alerts aren't available for metrics."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 300,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "n on metrics"
+   }
+  },
+  "SELECT count() AS n FROM nothing": {
+   "analysis": {
+    "ok": false,
+    "analyzerVersion": 1,
+    "sources": [],
+    "columns": [],
+    "modes": [],
+    "unsupported": [],
+    "errors": [
+     {
+      "code": "unknown_table",
+      "message": "Table \"nothing\" doesn't exist."
+     }
+    ],
+    "limits": {
+     "minCadenceSec": 0,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "SELECT count() AS n FROM nothing"
+   }
+  },
+  "SELECT FROM": {
+   "analysis": {
+    "ok": false,
+    "analyzerVersion": 1,
+    "sources": [],
+    "columns": [],
+    "modes": [],
+    "unsupported": [],
+    "errors": [
+     {
+      "code": "no_sources",
+      "message": "The query must read from at least one table."
+     }
+    ],
+    "limits": {
+     "minCadenceSec": 0,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "SELECT FROM"
+   }
+  },
+  "SELECT count() AS n FROM runs LIMIT 1": {
+   "analysis": {
+    "ok": false,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [],
+    "modes": [],
+    "unsupported": [],
+    "errors": [
+     {
+      "code": "limit",
+      "message": "Remove LIMIT, OFFSET and LIMIT BY: an alert looks at every matching row, and a top-N cut makes it fire on ranking changes."
+     }
+    ],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "SELECT count() AS n FROM runs LIMIT 1"
+   }
+  },
+  "SELECT count() AS n FROM runs WHERE triggered_at > now() - INTERVAL 1 DAY": {
+   "analysis": {
+    "ok": false,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [],
+    "modes": [],
+    "unsupported": [],
+    "errors": [
+     {
+      "code": "window_column_filter",
+      "message": "Remove the filter on triggered_at: the alert window owns time."
+     }
+    ],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "SELECT count() AS n FROM runs WHERE triggered_at > now() - INTERVAL 1 DAY"
+   }
+  },
+  "SELECT max(max_queued) AS n FROM concurrency_metrics": {
+   "analysis": {
+    "ok": true,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "concurrency_metrics"
+     }
+    ],
+    "columns": [
+     {
+      "name": "n",
+      "type": "UInt32",
+      "role": "measure"
+     }
+    ],
+    "modes": [
+     {
+      "mode": "threshold",
+      "shape": "scalar",
+      "measures": [
+       {
+        "column": "n",
+        "type": "UInt32",
+        "countLike": false
+       }
+      ],
+      "groupColumns": [],
+      "absenceAllowed": false
+     }
+    ],
+    "unsupported": [
+     {
+      "mode": "match",
+      "code": "aggregated",
+      "message": "New-row alerts need one result row per source row, without GROUP BY or aggregates."
+     },
+     {
+      "mode": "absence",
+      "code": "source_mode",
+      "message": "\"No results\" alerts aren't available for concurrency_metrics."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 300,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "n on concurrency_metrics"
+   }
+  },
+  "SELECT n FROM (SELECT count() AS n FROM runs)": {
+   "analysis": {
+    "ok": false,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [
+     {
+      "name": "n",
+      "type": "String",
+      "role": "other"
+     }
+    ],
+    "modes": [],
+    "unsupported": [
+     {
+      "mode": "threshold",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "absence",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "match",
+      "code": "aggregated",
+      "message": "New-row alerts can't follow rows through GROUP BY, aggregates or DISTINCT."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "SELECT n FROM (SELECT count() AS n FROM runs)"
+   }
+  },
+  "SELECT r.run_id FROM runs r JOIN errors e ON r.task_identifier = e.task_identifier": {
+   "analysis": {
+    "ok": false,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs",
+      "alias": "r"
+     },
+     {
+      "sourceId": "errors",
+      "alias": "e"
+     }
+    ],
+    "columns": [
+     {
+      "name": "run_id",
+      "type": "String",
+      "role": "other"
+     }
+    ],
+    "modes": [],
+    "unsupported": [
+     {
+      "mode": "threshold",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "absence",
+      "code": "rows_need_aggregate",
+      "message": "Threshold alerts need an aggregate such as count() or avg()."
+     },
+     {
+      "mode": "match",
+      "code": "no_event_column",
+      "message": "Also select completed_at from the same runs reference as run_id."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "SELECT r.run_id FROM runs r JOIN errors e ON r.task_identifier = e.task_identif…"
+   }
+  },
+  "SELECT count() AS n FROM errors": {
+   "analysis": {
+    "ok": true,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "errors"
+     }
+    ],
+    "columns": [
+     {
+      "name": "n",
+      "type": "UInt64",
+      "role": "measure"
+     }
+    ],
+    "modes": [
+     {
+      "mode": "threshold",
+      "shape": "scalar",
+      "measures": [
+       {
+        "column": "n",
+        "type": "UInt64",
+        "countLike": true
+       }
+      ],
+      "groupColumns": [],
+      "absenceAllowed": false
+     }
+    ],
+    "unsupported": [
+     {
+      "mode": "match",
+      "code": "aggregated",
+      "message": "New-row alerts need one result row per source row, without GROUP BY or aggregates."
+     },
+     {
+      "mode": "absence",
+      "code": "source_mode",
+      "message": "\"No results\" alerts aren't available for errors."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 300,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "n on errors"
+   }
+  },
+  "SELECT count() AS n FROM runs HAVING n > 1": {
+   "analysis": {
+    "ok": true,
+    "analyzerVersion": 1,
+    "sources": [
+     {
+      "sourceId": "runs"
+     }
+    ],
+    "columns": [
+     {
+      "name": "n",
+      "type": "UInt64",
+      "role": "measure"
+     }
+    ],
+    "modes": [
+     {
+      "mode": "threshold",
+      "shape": "scalar",
+      "measures": [
+       {
+        "column": "n",
+        "type": "UInt64",
+        "countLike": false
+       }
+      ],
+      "groupColumns": [],
+      "absenceAllowed": false
+     }
+    ],
+    "unsupported": [
+     {
+      "mode": "match",
+      "code": "aggregated",
+      "message": "New-row alerts need one result row per source row, without GROUP BY or aggregates."
+     },
+     {
+      "mode": "absence",
+      "code": "not_count_like",
+      "message": "\"No results\" alerts need a single count() measure without GROUP BY or HAVING."
+     }
+    ],
+    "errors": [],
+    "limits": {
+     "minCadenceSec": 600,
+     "maxWindowSec": 86400,
+     "maxGroups": 500,
+     "maxMatchRowsPerEval": 200,
+     "detailRows": 10
+    },
+    "suggestedName": "n on runs"
+   }
+  }
+ },
+ "questions": [
+  {
+   "capabilityKey": "custom.query",
+   "condition": {
+    "kind": "threshold",
+    "value": 0,
+    "operator": ">",
+    "windowSec": 600
+   },
+   "query": "SELECT count() AS n FROM runs",
+   "expiresAt": null,
+   "lifecycle": "active",
+   "attention": "clear",
+   "observedCondition": "unknown",
+   "observedConditionChangedAt": null,
+   "pendingMetSince": null,
+   "evaluatorState": null,
+   "evaluationLeaseId": null,
+   "evaluationLeaseUntil": null,
+   "lastEvaluatedAt": null,
+   "nextEvaluationAt": null,
+   "name": "Many",
+   "resolvedAt": null,
+   "resolvedBy": null,
+   "stoppedAt": null,
+   "stoppedBy": null,
+   "lastOccurrenceAt": null,
+   "occurrencesSinceRaise": 0,
+   "occurrencesTotal": 0,
+   "groupId": null,
+   "params": {
+    "scope": {
+     "type": "all"
+    },
+    "querySignal": {
+     "v": 1,
+     "mode": "threshold",
+     "measure": "n",
+     "sources": [
+      {
+       "sourceId": "runs",
+       "windowColumn": "triggered_at"
+      }
+     ]
+    }
+   },
+   "notifiers": 1
+  },
+  {
+   "capabilityKey": "custom.query",
+   "condition": {
+    "kind": "threshold",
+    "value": 0,
+    "operator": ">",
+    "windowSec": 600
+   },
+   "query": "SELECT task_identifier, count() AS n FROM runs GROUP BY task_identifier",
+   "expiresAt": null,
+   "lifecycle": "active",
+   "attention": "clear",
+   "observedCondition": "unknown",
+   "observedConditionChangedAt": null,
+   "pendingMetSince": null,
+   "evaluatorState": null,
+   "evaluationLeaseId": null,
+   "evaluationLeaseUntil": null,
+   "lastEvaluatedAt": null,
+   "nextEvaluationAt": null,
+   "name": "n on runs by task_identifier",
+   "resolvedAt": null,
+   "resolvedBy": null,
+   "stoppedAt": null,
+   "stoppedBy": null,
+   "lastOccurrenceAt": null,
+   "occurrencesSinceRaise": 0,
+   "occurrencesTotal": 0,
+   "groupId": null,
+   "params": {
+    "scope": {
+     "type": "all"
+    },
+    "querySignal": {
+     "v": 1,
+     "mode": "threshold",
+     "measure": "n",
+     "sources": [
+      {
+       "sourceId": "runs",
+       "windowColumn": "triggered_at"
+      }
+     ],
+     "groupColumns": [
+      "task_identifier"
+     ]
+    }
+   },
+   "notifiers": 1
+  },
+  {
+   "capabilityKey": "custom.query",
+   "condition": {
+    "kind": "occurrence"
+   },
+   "query": "SELECT run_id, completed_at, task_identifier, status FROM runs WHERE status = 'Failed' AND task_identifier = 'lone'",
+   "expiresAt": null,
+   "lifecycle": "active",
+   "attention": "clear",
+   "observedCondition": "unknown",
+   "observedConditionChangedAt": null,
+   "pendingMetSince": null,
+   "evaluatorState": null,
+   "evaluationLeaseId": null,
+   "evaluationLeaseUntil": null,
+   "lastEvaluatedAt": null,
+   "nextEvaluationAt": null,
+   "name": "New runs rows matching the query",
+   "resolvedAt": null,
+   "resolvedBy": null,
+   "stoppedAt": null,
+   "stoppedBy": null,
+   "lastOccurrenceAt": null,
+   "occurrencesSinceRaise": 0,
+   "occurrencesTotal": 0,
+   "groupId": null,
+   "params": {
+    "scope": {
+     "type": "all"
+    },
+    "querySignal": {
+     "v": 1,
+     "mode": "match",
+     "rowId": {
+      "column": "run_id",
+      "sourceId": "runs",
+      "eventColumn": "completed_at"
+     },
+     "sources": [
+      {
+       "sourceId": "runs",
+       "windowColumn": "completed_at"
+      }
+     ]
+    }
+   },
+   "notifiers": 1
+  },
+  {
+   "capabilityKey": "custom.query",
+   "condition": {
+    "kind": "absence",
+    "quietWindowSec": 1800
+   },
+   "query": "SELECT count() AS n FROM runs WHERE task_identifier = 'nobody'",
+   "expiresAt": null,
+   "lifecycle": "active",
+   "attention": "clear",
+   "observedCondition": "unknown",
+   "observedConditionChangedAt": null,
+   "pendingMetSince": null,
+   "evaluatorState": null,
+   "evaluationLeaseId": null,
+   "evaluationLeaseUntil": null,
+   "lastEvaluatedAt": null,
+   "nextEvaluationAt": null,
+   "name": "No n on runs",
+   "resolvedAt": null,
+   "resolvedBy": null,
+   "stoppedAt": null,
+   "stoppedBy": null,
+   "lastOccurrenceAt": null,
+   "occurrencesSinceRaise": 0,
+   "occurrencesTotal": 0,
+   "groupId": null,
+   "params": {
+    "scope": {
+     "type": "all"
+    },
+    "querySignal": {
+     "v": 1,
+     "mode": "absence",
+     "measure": "n",
+     "sources": [
+      {
+       "sourceId": "runs",
+       "windowColumn": "triggered_at"
+      }
+     ]
+    }
+   },
+   "notifiers": 1
+  }
+ ],
+ "refused": {
+  "no body": {
+   "status": 400,
+   "error": "Invalid request body",
+   "at": [
+    "capabilityKey",
+    "condition"
+   ]
+  },
+  "a name nobody knows": {
+   "status": 422,
+   "error": "Unknown capability: runs.none"
+  },
+  "no channel": {
+   "status": 400,
+   "error": "Invalid request body",
+   "at": [
+    "notifiers"
+   ]
+  },
+  "a channel of no project": {
+   "status": 422,
+   "error": "notifier channel(s) not found on this project: nobody"
+  },
+  "a chat": {
+   "status": 400,
+   "error": "Invalid request body",
+   "at": [
+    "notifiers"
+   ]
+  },
+  "a kind it does not have": {
+   "status": 422,
+   "error": "capability runs.volume does not allow condition kind occurrence"
+  },
+  "a scope it does not have": {
+   "status": 400,
+   "error": "capability runs.volume does not allow scope type queue"
+  },
+  "an environment that is none": {
+   "status": 400,
+   "error": "Invalid request body",
+   "at": [
+    "environment"
+   ]
+  },
+  "a branch of production": {
+   "status": 400,
+   "error": "Invalid request body",
+   "at": [
+    "branch"
+   ]
+  },
+  "a branch that is not there": {
+   "status": 404,
+   "error": "Environment not found"
+  },
+  "a question for another": {
+   "status": 400,
+   "error": "Invalid request body",
+   "at": [
+    "query"
+   ]
+  },
+  "an end that is past": {
+   "status": 400,
+   "error": "Invalid request body",
+   "at": [
+    "behavior.expiresAt"
+   ]
+  },
+  "too short a silence": {
+   "status": 422,
+   "error": "Quiet window must be at least 1800 seconds"
+  },
+  "a setting it does not have": {
+   "status": 400,
+   "error": "unknown param key: \"none\""
+  },
+  "a setting too small": {
+   "status": 400,
+   "error": "param \"backlogCount\" is below min 1"
+  },
+  "a part it does not have": {
+   "status": 400,
+   "error": "components not part of health.all: health.none"
+  },
+  "a signal it does not have": {
+   "status": 400,
+   "error": "signals not supported by limits.queue: limited"
+  },
+  "a question without a way": {
+   "status": 422,
+   "error": "Choose how the query should alert"
+  },
+  "a question that is none": {
+   "status": 422,
+   "error": "The query must read from at least one table."
+  },
+  "a table that is not there": {
+   "status": 422,
+   "error": "Table \"nothing\" doesn't exist."
+  },
+  "a measure it does not have": {
+   "status": 422,
+   "error": "\"m\" isn't a measure of this query."
+  },
+  "new rows of a count": {
+   "status": 422,
+   "error": "New-row alerts need one result row per source row, without GROUP BY or aggregates."
+  },
+  "a group of one": {
+   "status": 400,
+   "error": "Invalid request body",
+   "at": [
+    "condition.memberAlertIds"
+   ]
+  },
+  "a group of none that is there": {
+   "status": 422,
+   "error": "Every alert must be in this environment"
+  },
+  "members of no group": {
+   "status": 400,
+   "error": "condition.memberAlertIds and members are only valid for alerts.group"
+  }
+ },
+ "state of health": [
+  "compositeHysteresis",
+  "lastComponents",
+  "lastEffectiveParams",
+  "lastError",
+  "observedAt"
+ ],
+ "summary": "Many: n N above N over Nm",
+ "what can be watched": {
+  "capabilities": [
+   {
+    "key": "queue.depth",
+    "area": "queues",
+    "signal": "metric",
+    "allowedKinds": [
+     "threshold"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT queue, max(max_queued) FROM concurrency_metrics WHERE {{scope}} GROUP BY queue",
+     "table": "concurrency_metrics",
+     "minCadenceSec": 300
+    },
+    "minCadenceSec": 300,
+    "title": "Queue depth",
+    "description": "Number of runs waiting in a queue, as a count. Measured as the peak queue length in each evaluation window.",
+    "unit": "count",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "gauge",
+    "allowedScopes": [
+     "queue",
+     "queuePattern",
+     "all"
+    ]
+   },
+   {
+    "key": "queue.oldest_age",
+    "area": "queues",
+    "signal": "metric",
+    "allowedKinds": [
+     "threshold"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT max(dateDiff('millisecond', queued_at, now())) FROM runs WHERE {{scope}} AND status = 'PENDING' AND queued_at IS NOT NULL AND dequeued_at IS NULL",
+     "table": "runs",
+     "minCadenceSec": 600
+    },
+    "minCadenceSec": 600,
+    "title": "Oldest queued run age",
+    "description": "Age of the oldest run still waiting in the queue, in milliseconds. Measured every evaluation.",
+    "unit": "duration_ms",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "queue",
+     "queuePattern",
+     "all"
+    ]
+   },
+   {
+    "key": "queue.concurrency",
+    "area": "queues",
+    "signal": "metric",
+    "allowedKinds": [
+     "threshold"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT queue, if(max(max_limit) > 0, max(max_running) / max(max_limit) * 100, 0) FROM concurrency_metrics WHERE {{scope}} GROUP BY queue",
+     "table": "concurrency_metrics",
+     "minCadenceSec": 300
+    },
+    "minCadenceSec": 300,
+    "title": "Queue concurrency",
+    "description": "Share of a queue's concurrency limit in use, as a percentage. Measured as peak running runs divided by the limit.",
+    "unit": "percent",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "gauge",
+    "allowedScopes": [
+     "queue",
+     "queuePattern",
+     "all"
+    ]
+   },
+   {
+    "key": "queue.stalled",
+    "area": "queues",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT max(max_queued) > 0 AND deltaSumTimestampMerge(started_delta) = 0 FROM concurrency_metrics WHERE {{scope}} GROUP BY queue",
+     "table": "concurrency_metrics",
+     "minCadenceSec": 300
+    },
+    "minCadenceSec": 300,
+    "title": "Queue stalled",
+    "description": "Whether a queue has runs waiting but none starting. True when the queue is non-empty and no run started in the window.",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "gauge",
+    "allowedScopes": [
+     "queue",
+     "queuePattern",
+     "all"
+    ]
+   },
+   {
+    "key": "queue.scheduling_delay_p95",
+    "area": "queues",
+    "signal": "metric",
+    "allowedKinds": [
+     "threshold"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT quantilesMerge(0.95)(wait_quantiles)[1] FROM concurrency_metrics WHERE {{scope}}",
+     "table": "concurrency_metrics",
+     "minCadenceSec": 300
+    },
+    "minCadenceSec": 300,
+    "title": "Scheduling delay (p95)",
+    "description": "95th percentile of the time between a run being queued and starting, in milliseconds. Measured over the evaluation window.",
+    "unit": "duration_ms",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": false,
+    "freshness": "gauge",
+    "allowedScopes": [
+     "queue",
+     "queuePattern",
+     "all"
+    ]
+   },
+   {
+    "key": "runs.volume",
+    "area": "runs",
+    "signal": "metric",
+    "allowedKinds": [
+     "threshold"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT count() FROM runs WHERE {{scope}}",
+     "table": "runs",
+     "minCadenceSec": 600
+    },
+    "minCadenceSec": 600,
+    "title": "Run volume",
+    "description": "Number of runs triggered in the evaluation window, as a count.",
+    "unit": "count",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "counter",
+    "allowedScopes": [
+     "task",
+     "all"
+    ]
+   },
+   {
+    "key": "runs.duration_p95",
+    "area": "runs",
+    "signal": "metric",
+    "allowedKinds": [
+     "threshold"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT quantile(0.95)(execution_duration) FROM runs WHERE {{scope}} AND is_finished = 1",
+     "table": "runs",
+     "minCadenceSec": 600
+    },
+    "minCadenceSec": 600,
+    "title": "Duration (p95)",
+    "description": "95th percentile of execution time of finished runs, in milliseconds. Measured over the evaluation window.",
+    "unit": "duration_ms",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "gauge",
+    "allowedScopes": [
+     "task",
+     "all"
+    ]
+   },
+   {
+    "key": "runs.created",
+    "area": "runs",
+    "signal": "event",
+    "allowedKinds": [
+     "absence"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT count() FROM runs WHERE {{scope}}",
+     "table": "runs",
+     "minCadenceSec": 600
+    },
+    "minCadenceSec": 600,
+    "title": "Runs created",
+    "description": "Number of runs created in the evaluation window, as a count. Zero means no runs were triggered.",
+    "unit": "count",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "minWindowSec": 1800,
+    "freshness": "counter",
+    "allowedScopes": [
+     "task",
+     "all"
+    ]
+   },
+   {
+    "key": "runs.failure_rate",
+    "area": "runs",
+    "signal": "metric",
+    "allowedKinds": [
+     "threshold"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT countIf(status IN ('CRASHED', 'SYSTEM_FAILURE', 'TIMED_OUT', 'COMPLETED_WITH_ERRORS')) / count() * 100 FROM runs WHERE {{scope}} AND is_finished = 1",
+     "table": "runs",
+     "minCadenceSec": 600
+    },
+    "minCadenceSec": 600,
+    "title": "Failure rate",
+    "description": "Share of finished runs that failed, as a percentage. Failed means crashed, system failure, timed out or completed with errors. Canceled, expired and paused runs are not counted as failed, so this is not 100 minus success rate.",
+    "unit": "percent",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": false,
+    "freshness": "counter",
+    "allowedScopes": [
+     "task",
+     "all"
+    ]
+   },
+   {
+    "key": "runs.failed",
+    "area": "runs",
+    "signal": "metric",
+    "allowedKinds": [
+     "threshold"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT count() FROM runs WHERE {{scope}} AND status IN ('CRASHED', 'SYSTEM_FAILURE', 'TIMED_OUT', 'COMPLETED_WITH_ERRORS')",
+     "table": "runs",
+     "minCadenceSec": 600
+    },
+    "minCadenceSec": 600,
+    "title": "Failed runs",
+    "description": "Number of runs that failed in the evaluation window, as a count. Failed means crashed, system failure, timed out or completed with errors.",
+    "unit": "count",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "counter",
+    "allowedScopes": [
+     "task",
+     "all"
+    ]
+   },
+   {
+    "key": "health.flow",
+    "area": "health",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT quantilesMerge(0.95)(wait_quantiles)[1] > {{p.schedulingDelayMs}} OR max(max_queued) > {{p.backlogCount}} OR if(max(max_queued) > 0, deltaSumTimestampMerge(started_delta) = 0, 0) FROM concurrency_metrics WHERE {{scope}} GROUP BY queue",
+     "table": "concurrency_metrics",
+     "minCadenceSec": 300,
+     "params": [
+      {
+       "key": "schedulingDelayMs",
+       "label": "Scheduling delay p95",
+       "unit": "ms",
+       "default": 30000,
+       "min": 1000
+      },
+      {
+       "key": "backlogCount",
+       "label": "Queued runs",
+       "default": 1000,
+       "min": 1
+      }
+     ]
+    },
+    "minCadenceSec": 300,
+    "title": "Health (Flow)",
+    "description": "Whether work is flowing through your queues. True when p95 scheduling delay or queued runs exceed their limits, or a queue has runs but none starting.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ]
+   },
+   {
+    "key": "health.execution",
+    "area": "health",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT countIf(status IN ('CRASHED','SYSTEM_FAILURE','TIMED_OUT','COMPLETED_WITH_ERRORS')) * 100 / if(count() = 0, 1, count()) > {{p.failureRatePct}} OR quantile(0.95)(execution_duration) > {{p.durationP95Ms}} FROM runs WHERE {{scope}} AND is_finished = 1",
+     "table": "runs",
+     "minCadenceSec": 600,
+     "params": [
+      {
+       "key": "failureRatePct",
+       "label": "Failure rate",
+       "unit": "percent",
+       "default": 10,
+       "min": 0,
+       "max": 100
+      },
+      {
+       "key": "durationP95Ms",
+       "label": "Duration p95",
+       "unit": "ms",
+       "default": 300000,
+       "min": 1000
+      }
+     ]
+    },
+    "minCadenceSec": 600,
+    "title": "Health (Execution)",
+    "description": "Whether runs are executing well. True when the failure rate or p95 run duration of finished runs exceeds its limit.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ]
+   },
+   {
+    "key": "health.liveness",
+    "area": "health",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT dateDiff('second', max(triggered_at), now()) > {{p.silenceSec}} FROM runs WHERE {{scope}}",
+     "table": "runs",
+     "minCadenceSec": 600,
+     "params": [
+      {
+       "key": "silenceSec",
+       "label": "Silence",
+       "unit": "seconds",
+       "default": 300,
+       "min": 60
+      }
+     ],
+     "windowParam": "silenceSec"
+    },
+    "minCadenceSec": 600,
+    "title": "Health (Liveness)",
+    "description": "Whether runs are still being triggered. True when the time since the latest run was triggered exceeds the silence limit, in seconds.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ]
+   },
+   {
+    "key": "health.all",
+    "area": "health",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "minCadenceSec": 300,
+     "compositeOf": [
+      "health.flow",
+      "health.execution",
+      "health.liveness"
+     ],
+     "params": [
+      {
+       "key": "schedulingDelayMs",
+       "component": "health.flow",
+       "label": "Scheduling delay p95",
+       "unit": "ms",
+       "default": 30000,
+       "min": 1000
+      },
+      {
+       "key": "backlogCount",
+       "component": "health.flow",
+       "label": "Queued runs",
+       "default": 1000,
+       "min": 1
+      },
+      {
+       "key": "failureRatePct",
+       "component": "health.execution",
+       "label": "Failure rate",
+       "unit": "percent",
+       "default": 10,
+       "min": 0,
+       "max": 100
+      },
+      {
+       "key": "durationP95Ms",
+       "component": "health.execution",
+       "label": "Duration p95",
+       "unit": "ms",
+       "default": 300000,
+       "min": 1000
+      },
+      {
+       "key": "silenceSec",
+       "component": "health.liveness",
+       "label": "Silence",
+       "unit": "seconds",
+       "default": 300,
+       "min": 60
+      }
+     ]
+    },
+    "minCadenceSec": 300,
+    "title": "Health (All)",
+    "description": "Combined state of flow, execution and liveness. True when any of the three checks is true, or with compositeMode all, when all of them are.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ]
+   },
+   {
+    "key": "limits.api",
+    "area": "limits",
+    "group": "platform",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT (if(maxIf(metric_value, metric_name = 'api.rate_limit.limit.burst') > 0, (maxIf(metric_value, metric_name = 'api.rate_limit.limit.burst') - minIf(metric_value, metric_name = 'api.rate_limit.remaining_min')) * 100 / (maxIf(metric_value, metric_name = 'api.rate_limit.limit.burst')) >= {{p.utilisationPct}}, 0)) OR (sumIf(metric_value, metric_name = 'api.rate_limit.denied') > 0) FROM metrics WHERE {{scope}} AND metric_name LIKE 'api.rate_limit.%'",
+     "signalTemplates": {
+      "approaching": "SELECT (if(maxIf(metric_value, metric_name = 'api.rate_limit.limit.burst') > 0, (maxIf(metric_value, metric_name = 'api.rate_limit.limit.burst') - minIf(metric_value, metric_name = 'api.rate_limit.remaining_min')) * 100 / (maxIf(metric_value, metric_name = 'api.rate_limit.limit.burst')) >= {{p.utilisationPct}}, 0)) AS met, if(maxIf(metric_value, metric_name = 'api.rate_limit.limit.burst') > 0, (maxIf(metric_value, metric_name = 'api.rate_limit.limit.burst') - minIf(metric_value, metric_name = 'api.rate_limit.remaining_min')) * 100 / (maxIf(metric_value, metric_name = 'api.rate_limit.limit.burst')), 0) AS reading_value, least(countIf(metric_name = 'api.rate_limit.limit.burst'), countIf(metric_name = 'api.rate_limit.remaining_min')) AS samples FROM metrics WHERE {{scope}} AND metric_name LIKE 'api.rate_limit.%'",
+      "limited": "SELECT (sumIf(metric_value, metric_name = 'api.rate_limit.denied') > 0) AS met, sumIf(metric_value, metric_name = 'api.rate_limit.denied') AS reading_count, countIf(metric_name IN ('api.rate_limit.allowed', 'api.rate_limit.denied')) AS samples FROM metrics WHERE {{scope}} AND metric_name LIKE 'api.rate_limit.%'"
+     },
+     "table": "metrics",
+     "minCadenceSec": 300,
+     "params": [
+      {
+       "key": "utilisationPct",
+       "label": "Utilisation",
+       "unit": "percent",
+       "default": 80,
+       "min": 1,
+       "max": 100
+      }
+     ]
+    },
+    "minCadenceSec": 300,
+    "title": "API rate limit running out",
+    "shortTitle": "API rate limit",
+    "description": "Whether API requests are near or over the rate limit. Approaching when usage of the rate-limit bucket reaches the utilisation share; limited when requests are denied.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ],
+    "supportedSignals": [
+     "approaching",
+     "limited"
+    ]
+   },
+   {
+    "key": "limits.concurrency",
+    "area": "limits",
+    "group": "platform",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT (if(max(max_env_limit) > 0, max(max_env_running) * 100 / (max(max_env_limit)) >= {{p.utilisationPct}}, 0)) OR (max(max_env_limit) > 0 AND max(max_env_running) >= max(max_env_limit)) FROM env_metrics WHERE {{scope}}",
+     "signalTemplates": {
+      "approaching": "SELECT (if(max(max_env_limit) > 0, max(max_env_running) * 100 / (max(max_env_limit)) >= {{p.utilisationPct}}, 0)) AS met, if(max(max_env_limit) > 0, max(max_env_running) * 100 / (max(max_env_limit)), 0) AS reading_value, count() AS samples FROM env_metrics WHERE {{scope}}",
+      "limited": "SELECT (max(max_env_limit) > 0 AND max(max_env_running) >= max(max_env_limit)) AS met, max(max_env_running) AS reading_value, count() AS samples FROM env_metrics WHERE {{scope}}"
+     },
+     "table": "env_metrics",
+     "minCadenceSec": 300,
+     "params": [
+      {
+       "key": "utilisationPct",
+       "label": "Utilisation",
+       "unit": "percent",
+       "default": 80,
+       "min": 1,
+       "max": 100
+      }
+     ]
+    },
+    "minCadenceSec": 300,
+    "title": "Environment concurrency filling up",
+    "shortTitle": "Concurrency",
+    "description": "Whether running runs are near or at the environment base concurrency limit, before any burst. Approaching when they reach the utilisation share of the base limit; limited when running runs reach the base limit.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ],
+    "supportedSignals": [
+     "approaching",
+     "limited"
+    ]
+   },
+   {
+    "key": "limits.queue",
+    "area": "limits",
+    "group": "platform",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT (if(maxIf(metric_value, metric_name = 'queue.size.limit') > 0, maxIf(metric_value, metric_name = 'queue.size.queued') * 100 / (maxIf(metric_value, metric_name = 'queue.size.limit')) >= {{p.utilisationPct}}, 0)) FROM metrics WHERE {{scope}} AND metric_name LIKE 'queue.size.%'",
+     "signalTemplates": {
+      "approaching": "SELECT (if(maxIf(metric_value, metric_name = 'queue.size.limit') > 0, maxIf(metric_value, metric_name = 'queue.size.queued') * 100 / (maxIf(metric_value, metric_name = 'queue.size.limit')) >= {{p.utilisationPct}}, 0)) AS met, if(maxIf(metric_value, metric_name = 'queue.size.limit') > 0, maxIf(metric_value, metric_name = 'queue.size.queued') * 100 / (maxIf(metric_value, metric_name = 'queue.size.limit')), 0) AS reading_value, least(countIf(metric_name = 'queue.size.queued'), countIf(metric_name = 'queue.size.limit')) AS samples FROM metrics WHERE {{scope}} AND metric_name LIKE 'queue.size.%'"
+     },
+     "table": "metrics",
+     "minCadenceSec": 300,
+     "params": [
+      {
+       "key": "utilisationPct",
+       "label": "Utilisation",
+       "unit": "percent",
+       "default": 80,
+       "min": 1,
+       "max": 100
+      }
+     ]
+    },
+    "minCadenceSec": 300,
+    "title": "Queue size nearing its limit",
+    "shortTitle": "Queue size",
+    "description": "Whether queued runs are near the environment's maximum. Approaching when they reach the utilisation share of the limit.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ],
+    "supportedSignals": [
+     "approaching"
+    ]
+   },
+   {
+    "key": "limits.webhooks.processing",
+    "area": "limits",
+    "group": "webhooks",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT (if(maxIf(metric_value, metric_name = 'webhook.processing.limit') > 0, maxIf(metric_value, metric_name = 'webhook.processing.in_flight') * 100 / (maxIf(metric_value, metric_name = 'webhook.processing.limit')) >= {{p.utilisationPct}}, 0)) FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.processing.%'",
+     "signalTemplates": {
+      "approaching": "SELECT (if(maxIf(metric_value, metric_name = 'webhook.processing.limit') > 0, maxIf(metric_value, metric_name = 'webhook.processing.in_flight') * 100 / (maxIf(metric_value, metric_name = 'webhook.processing.limit')) >= {{p.utilisationPct}}, 0)) AS met, if(maxIf(metric_value, metric_name = 'webhook.processing.limit') > 0, maxIf(metric_value, metric_name = 'webhook.processing.in_flight') * 100 / (maxIf(metric_value, metric_name = 'webhook.processing.limit')), 0) AS reading_value, least(countIf(metric_name = 'webhook.processing.in_flight'), countIf(metric_name = 'webhook.processing.limit')) AS samples FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.processing.%'"
+     },
+     "table": "metrics",
+     "minCadenceSec": 300,
+     "params": [
+      {
+       "key": "utilisationPct",
+       "label": "Utilisation",
+       "unit": "percent",
+       "default": 80,
+       "min": 1,
+       "max": 100
+      }
+     ]
+    },
+    "minCadenceSec": 300,
+    "title": "Webhook processing saturating",
+    "shortTitle": "Webhook processing",
+    "description": "Whether webhooks being processed are near the concurrency limit. Approaching when they reach the utilisation share of the limit.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ],
+    "supportedSignals": [
+     "approaching"
+    ]
+   },
+   {
+    "key": "limits.webhooks.env_rate",
+    "area": "limits",
+    "group": "webhooks",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT (if(maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'env') > 0, (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'env') - minIf(metric_value, metric_name = 'webhook.ingress.remaining_min' AND attributes.scope = 'env')) * 100 / (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'env')) >= {{p.utilisationPct}}, 0)) OR (sumIf(metric_value, metric_name = 'webhook.ingress.denied' AND attributes.scope = 'env') > 0) FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.ingress.%'",
+     "signalTemplates": {
+      "approaching": "SELECT (if(maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'env') > 0, (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'env') - minIf(metric_value, metric_name = 'webhook.ingress.remaining_min' AND attributes.scope = 'env')) * 100 / (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'env')) >= {{p.utilisationPct}}, 0)) AS met, if(maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'env') > 0, (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'env') - minIf(metric_value, metric_name = 'webhook.ingress.remaining_min' AND attributes.scope = 'env')) * 100 / (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'env')), 0) AS reading_value, least(countIf(metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'env'), countIf(metric_name = 'webhook.ingress.remaining_min' AND attributes.scope = 'env')) AS samples FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.ingress.%'",
+      "limited": "SELECT (sumIf(metric_value, metric_name = 'webhook.ingress.denied' AND attributes.scope = 'env') > 0) AS met, sumIf(metric_value, metric_name = 'webhook.ingress.denied' AND attributes.scope = 'env') AS reading_count, countIf(metric_name IN ('webhook.ingress.denied', 'webhook.ingress.limit.tokens', 'webhook.ingress.remaining_min') AND attributes.scope = 'env') AS samples FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.ingress.%'"
+     },
+     "table": "metrics",
+     "minCadenceSec": 300,
+     "params": [
+      {
+       "key": "utilisationPct",
+       "label": "Utilisation",
+       "unit": "percent",
+       "default": 80,
+       "min": 1,
+       "max": 100
+      }
+     ]
+    },
+    "minCadenceSec": 300,
+    "title": "Webhook ingress getting rate-limited",
+    "shortTitle": "Webhook ingress",
+    "description": "Whether incoming webhooks are near or over the environment rate limit. Approaching when they reach the utilisation share of the window; limited when webhooks are denied.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ],
+    "supportedSignals": [
+     "approaching",
+     "limited"
+    ]
+   },
+   {
+    "key": "limits.webhooks.endpoint_rate",
+    "area": "limits",
+    "group": "webhooks",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT (if(maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'endpoint') > 0, (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'endpoint') - minIf(metric_value, metric_name = 'webhook.ingress.remaining_min' AND attributes.scope = 'endpoint')) * 100 / (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'endpoint')) >= {{p.utilisationPct}}, 0)) OR (sumIf(metric_value, metric_name = 'webhook.ingress.denied' AND attributes.scope = 'endpoint') > 0) FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.ingress.%' AND machine_id != '' GROUP BY machine_id",
+     "signalTemplates": {
+      "approaching": "SELECT machine_id, (if(maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'endpoint') > 0, (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'endpoint') - minIf(metric_value, metric_name = 'webhook.ingress.remaining_min' AND attributes.scope = 'endpoint')) * 100 / (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'endpoint')) >= {{p.utilisationPct}}, 0)) AS met, if(maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'endpoint') > 0, (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'endpoint') - minIf(metric_value, metric_name = 'webhook.ingress.remaining_min' AND attributes.scope = 'endpoint')) * 100 / (maxIf(metric_value, metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'endpoint')), 0) AS reading_value, least(countIf(metric_name = 'webhook.ingress.limit.tokens' AND attributes.scope = 'endpoint'), countIf(metric_name = 'webhook.ingress.remaining_min' AND attributes.scope = 'endpoint')) AS samples FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.ingress.%' AND machine_id != '' GROUP BY machine_id",
+      "limited": "SELECT machine_id, (sumIf(metric_value, metric_name = 'webhook.ingress.denied' AND attributes.scope = 'endpoint') > 0) AS met, sumIf(metric_value, metric_name = 'webhook.ingress.denied' AND attributes.scope = 'endpoint') AS reading_count, countIf(metric_name IN ('webhook.ingress.denied', 'webhook.ingress.limit.tokens', 'webhook.ingress.remaining_min') AND attributes.scope = 'endpoint') AS samples FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.ingress.%' AND machine_id != '' GROUP BY machine_id"
+     },
+     "table": "metrics",
+     "minCadenceSec": 300,
+     "params": [
+      {
+       "key": "utilisationPct",
+       "label": "Utilisation",
+       "unit": "percent",
+       "default": 80,
+       "min": 1,
+       "max": 100
+      }
+     ]
+    },
+    "minCadenceSec": 300,
+    "title": "Webhook endpoint getting rate-limited",
+    "shortTitle": "Webhook endpoint",
+    "description": "Whether any webhook endpoint is near or over its rate limit, checked per endpoint. Approaching when it reaches the utilisation share of the window; limited when webhooks are denied.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ],
+    "supportedSignals": [
+     "approaching",
+     "limited"
+    ]
+   },
+   {
+    "key": "limits.webhooks.waiters",
+    "area": "limits",
+    "group": "webhooks",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "template": "SELECT (if(maxIf(metric_value, metric_name = 'webhook.waiters.limit.env') > 0, maxIf(metric_value, metric_name = 'webhook.waiters.live') * 100 / (maxIf(metric_value, metric_name = 'webhook.waiters.limit.env')) >= {{p.utilisationPct}}, 0)) OR (sumIf(metric_value, metric_name = 'webhook.waiters.refused' AND attributes.reason = 'environment_limit') > 0) FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.waiters.%'",
+     "signalTemplates": {
+      "approaching": "SELECT (if(maxIf(metric_value, metric_name = 'webhook.waiters.limit.env') > 0, maxIf(metric_value, metric_name = 'webhook.waiters.live') * 100 / (maxIf(metric_value, metric_name = 'webhook.waiters.limit.env')) >= {{p.utilisationPct}}, 0)) AS met, if(maxIf(metric_value, metric_name = 'webhook.waiters.limit.env') > 0, maxIf(metric_value, metric_name = 'webhook.waiters.live') * 100 / (maxIf(metric_value, metric_name = 'webhook.waiters.limit.env')), 0) AS reading_value, least(countIf(metric_name = 'webhook.waiters.live'), countIf(metric_name = 'webhook.waiters.limit.env')) AS samples FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.waiters.%'",
+      "limited": "SELECT (sumIf(metric_value, metric_name = 'webhook.waiters.refused' AND attributes.reason = 'environment_limit') > 0) AS met, sumIf(metric_value, metric_name = 'webhook.waiters.refused' AND attributes.reason = 'environment_limit') AS reading_count, countIf(metric_name IN ('webhook.waiters.refused', 'webhook.waiters.live', 'webhook.waiters.limit.env')) AS samples FROM metrics WHERE {{scope}} AND metric_name LIKE 'webhook.waiters.%'"
+     },
+     "table": "metrics",
+     "minCadenceSec": 300,
+     "params": [
+      {
+       "key": "utilisationPct",
+       "label": "Utilisation",
+       "unit": "percent",
+       "default": 80,
+       "min": 1,
+       "max": 100
+      }
+     ]
+    },
+    "minCadenceSec": 300,
+    "title": "Webhook waiters running out",
+    "shortTitle": "Webhook waiters",
+    "description": "Whether runs waiting for webhooks are near or over the environment limit. Approaching when they reach the utilisation share of the limit; limited when new waiters are refused.",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ],
+    "supportedSignals": [
+     "approaching",
+     "limited"
+    ]
+   },
+   {
+    "key": "limits.all",
+    "area": "limits",
+    "signal": "state",
+    "allowedKinds": [
+     "state"
+    ],
+    "binding": {
+     "type": "query",
+     "minCadenceSec": 300,
+     "compositeOf": [
+      "limits.api",
+      "limits.concurrency",
+      "limits.queue",
+      "limits.webhooks.processing",
+      "limits.webhooks.env_rate",
+      "limits.webhooks.endpoint_rate",
+      "limits.webhooks.waiters"
+     ],
+     "params": [
+      {
+       "key": "utilisationPct",
+       "label": "Utilisation",
+       "unit": "percent",
+       "default": 80,
+       "min": 1,
+       "max": 100
+      }
+     ]
+    },
+    "minCadenceSec": 300,
+    "title": "Watch all limits",
+    "description": "One combined alert over the limits you pick",
+    "surfaces": [
+     "alerts_page",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "snapshot",
+    "allowedScopes": [
+     "all"
+    ]
+   },
+   {
+    "key": "errors.new",
+    "area": "errors",
+    "signal": "event",
+    "allowedKinds": [
+     "occurrence"
+    ],
+    "binding": {
+     "type": "query",
+     "emit": "rows",
+     "template": "SELECT task_identifier, error_fingerprint, min(first_seen) AS group_first_seen FROM errors WHERE {{scope}} GROUP BY task_identifier, error_fingerprint HAVING group_first_seen >= {{ctx.checkpoint}} AND group_first_seen < {{ctx.until}} AND {{ctx.after}} ORDER BY group_first_seen ASC, task_identifier ASC, error_fingerprint ASC",
+     "seriesTemplate": "SELECT toStartOfMinute(group_first_seen) AS bucket, count() AS new_groups FROM (SELECT task_identifier, error_fingerprint, min(first_seen) AS group_first_seen FROM errors WHERE {{scope}} GROUP BY task_identifier, error_fingerprint HAVING group_first_seen >= {{ctx.checkpoint}} AND group_first_seen < {{ctx.until}}) GROUP BY bucket ORDER BY bucket",
+     "table": "errors",
+     "ctx": [
+      "checkpoint",
+      "until",
+      "after"
+     ],
+     "rowKey": [
+      "task_identifier",
+      "error_fingerprint"
+     ],
+     "fullRetention": true,
+     "minCadenceSec": 300
+    },
+    "minCadenceSec": 300,
+    "title": "New error",
+    "description": "Number of error groups seen for the first time in the evaluation window, as a count.",
+    "unit": "count",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "counter",
+    "allowedScopes": [
+     "task",
+     "all"
+    ]
+   },
+   {
+    "key": "errors.occurred_again",
+    "area": "errors",
+    "signal": "event",
+    "allowedKinds": [
+     "occurrence"
+    ],
+    "binding": {
+     "type": "query",
+     "emit": "rows",
+     "template": "SELECT task_identifier, error_fingerprint, minute, sum(count) AS occurrences FROM error_occurrences WHERE {{scope}} AND minute >= {{ctx.checkpoint}} AND minute < {{ctx.until}} AND {{ctx.after}} GROUP BY task_identifier, error_fingerprint, minute ORDER BY minute ASC, task_identifier ASC, error_fingerprint ASC",
+     "seriesTemplate": "SELECT minute AS bucket, sum(count) AS occurrences FROM error_occurrences WHERE {{scope}} GROUP BY bucket ORDER BY bucket",
+     "table": "error_occurrences",
+     "ctx": [
+      "checkpoint",
+      "until",
+      "after"
+     ],
+     "rowKey": [
+      "task_identifier",
+      "error_fingerprint",
+      "minute"
+     ],
+     "minCadenceSec": 300
+    },
+    "minCadenceSec": 300,
+    "title": "This error occurs again",
+    "description": "Number of times a single error group occurred in the evaluation window, as a count.",
+    "unit": "count",
+    "surfaces": [
+     "alerts_page",
+     "contextual",
+     "agent",
+     "mcp"
+    ],
+    "curated": true,
+    "freshness": "counter",
+    "allowedScopes": [
+     "errorGroup"
+    ]
+   }
+  ]
+ },
+ "wrong action": {
+  "status": 400,
+  "error": "Invalid request body",
+  "at": [
+   "action"
+  ]
+ },
+ "wrong environment of a list": {
+  "status": 400,
+  "error": "Invalid query",
+  "at": [
+   "environment"
+  ]
+ }
+}

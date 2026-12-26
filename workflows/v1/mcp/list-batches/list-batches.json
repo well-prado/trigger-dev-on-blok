@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-batches",
+  "description": "The batches of an environment, newest first, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_batches",
+      "title": "List Batches",
+      "description": "List the batches of an environment, newest first, like the Batches page in the dashboard: each batch's status, run count, version and when it was created and finished. Filter by status and time period. Pass the returned cursor to list older ones.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-batch"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "statuses": "${request.body.statuses}",
+          "period": "${request.body.period}",
+          "cursor": "${request.body.cursor}",
+          "limit": "${request.body.limit}"
+        },
+        "as": {
+          "statuses": "statuses",
+          "period": "period",
+          "cursor": "cursor"
+        },
+        "known": {
+          "statuses": [
+            "PENDING",
+            "PROCESSING",
+            "COMPLETED",
+            "PARTIAL_FAILED",
+            "ABORTED"
+          ]
+        }
+      }
+    },
+    {
+      "name": "filters",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "statuses": "${request.body.statuses}",
+          "period": "${asked.query.period}",
+          "cursor": "${asked.query.cursor}",
+          "pageSize": "${asked.limit}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/batches",
+        "params": {
+          "environmentId": "${access.id}",
+          "userId": "${auth.subject}",
+          "asked": "${filters.text}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.page}"
+}

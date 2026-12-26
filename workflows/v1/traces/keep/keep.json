@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "traces/keep",
+  "description": "Every hour, makes the next days' tables of spans and logs and drops those older than 7 days.",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "0 7 * * * *"
+    }
+  },
+  "steps": [
+    {
+      "name": "kept",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "traces/keep",
+        "params": {
+          "days": 7
+        }
+      }
+    }
+  ]
+}

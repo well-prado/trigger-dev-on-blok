@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/save-welcome",
+  "description": "Keeps who a new person said they are.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/confirm-basic-details",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/welcome",
+        "params": {
+          "userId": "${auth.subject}",
+          "said": "${request.body}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "problem": "${done.rows.0.problem}",
+    "toast": "${done.rows.0.toast}",
+    "redirectTo": "${done.rows.0.goesTo}"
+  }
+}

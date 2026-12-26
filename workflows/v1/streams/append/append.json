@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "streams/append",
+  "description": "Adds one part, any text, to a stream.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/realtime/v1/streams/:runId/:target/:name/append",
+      "maxBodyBytes": 524288,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "added",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "streams/append",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "runId": "${request.params.runId}",
+          "target": "${request.params.target}",
+          "name": "${request.params.name}",
+          "part": "${request.rawBody}",
+          "partId": "${request.headers.x-part-id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${added.rows.0.status}",
+      "headers": {
+        "content-type": "${added.rows.0.type}"
+      },
+      "rawText": "${added.rows.0.body}"
+    }
+  }
+}

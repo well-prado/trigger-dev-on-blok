@@ -1,0 +1,68 @@
+{
+  "id": "dashboard/read-conversation@1",
+  "description": "Reads what the playground asks: the options and first payload of a chat, its messages, and the name it gets.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "form": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "form"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "chatId": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "clientData": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "messages": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "triggerConfig": {
+        "type": "object",
+        "description": "Empty when no chat is started."
+      }
+    },
+    "required": [
+      "chatId",
+      "title",
+      "clientData",
+      "messages",
+      "triggerConfig"
+    ],
+    "additionalProperties": false
+  },
+  "errors": [
+    "invalid_request"
+  ],
+  "effects": [],
+  "properties": [
+    {
+      "name": "a_name_is_short",
+      "holds": "len(output.title) <= 63"
+    }
+  ],
+  "reuse": {
+    "checked": [
+      "json/parse@1",
+      "data/map@1"
+    ],
+    "why": "Rules of one form: what a chat starts with, which of it may fail, and how it is named after its first message."
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/append",
+  "description": "Sends something to a session, whose run is started when it has none, or adds to what its task says.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/realtime/v1/sessions/:session/:io/append",
+      "maxBodyBytes": 1048576,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "session-append"
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "sent",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sessions/append",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "session": "${request.params.session}",
+          "io": "${request.params.io}",
+          "channel": "",
+          "sent": "${request.rawBody}",
+          "part": "${request.headers.x-part-id}",
+          "role": "${auth.roles.0}"
+        }
+      }
+    },
+    {
+      "name": "stopped",
+      "node": "db/query@1",
+      "if": "${sent.rows.0.leftRun} != null",
+      "inputs": {
+        "query": "sessions/wait-until-stopped",
+        "params": {
+          "runId": "${sent.rows.0.leftRun}"
+        }
+      }
+    },
+    {
+      "name": "sentAgain",
+      "node": "db/write@1",
+      "if": "${sent.rows.0.leftRun} != null",
+      "inputs": {
+        "query": "sessions/append",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "session": "${request.params.session}",
+          "io": "${request.params.io}",
+          "channel": "",
+          "sent": "${request.rawBody}",
+          "part": "${request.headers.x-part-id}",
+          "role": "${auth.roles.0}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${sent.rows.0.status}",
+      "headers": {
+        "content-type": "${sent.rows.0.type}"
+      },
+      "rawText": "${sent.rows.0.body}"
+    }
+  }
+}

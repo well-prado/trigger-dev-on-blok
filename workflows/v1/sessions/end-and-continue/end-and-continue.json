@@ -1,0 +1,109 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sessions/end-and-continue",
+  "description": "The run of a session hands it over to a new run and ends.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/sessions/:session/end-and-continue",
+      "maxBodyBytes": 1024,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "session-continue"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "callingRunId",
+          "reason"
+        ],
+        "properties": {
+          "callingRunId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "externalDeploymentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
+          },
+          "handover": {
+            "type": "object",
+            "required": [
+              "afterSteps"
+            ],
+            "properties": {
+              "afterSteps": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "messageId": {
+                "type": "string",
+                "maxLength": 256
+              },
+              "thresholdVersion": {
+                "type": "string",
+                "maxLength": 64
+              }
+            }
+          }
+        }
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "handed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sessions/hand-over",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "session": "${request.params.session}",
+          "role": "${auth.roles.0}",
+          "asked": "${asked.text}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${handed.rows.0.status}",
+      "headers": {
+        "content-type": "${handed.rows.0.type}"
+      },
+      "rawText": "${handed.rows.0.body}"
+    }
+  }
+}

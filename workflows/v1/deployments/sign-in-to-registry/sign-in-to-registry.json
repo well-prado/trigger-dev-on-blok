@@ -1,0 +1,84 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/sign-in-to-registry",
+  "description": "Gives whoever builds an image a login that can push it, for an hour.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/deployments/:deploymentId/generate-registry-credentials",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "body": {
+        "type": "object"
+      },
+      "errors": {
+        "not_found": 404,
+        "over": 409,
+        "unsupported": 409,
+        "http_refused": 502,
+        "http_busy": 503,
+        "http_unreachable": 503,
+        "http_lost": 503
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "deployments/to-push",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.deploymentId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${wanted.rows.0} == null",
+      "message": "Deployment not found"
+    },
+    {
+      "fail": "over",
+      "if": "${wanted.rows.0.over} == true",
+      "message": "Failed to generate registry credentials: deployment_is_already_final"
+    },
+    {
+      "fail": "unsupported",
+      "if": "${wanted.rows.0.repository} == null",
+      "message": "Registry not supported"
+    },
+    {
+      "name": "login",
+      "node": "http/request@1",
+      "connect": {
+        "auth": "sandbox-cloud"
+      },
+      "inputs": {
+        "method": "POST",
+        "url": "${env.SANDBOX_CLOUD}/v1/image-repositories/${wanted.rows.0.repository}/credentials",
+        "body": {
+          "access": "push"
+        },
+        "timeoutMs": 90000
+      }
+    }
+  ],
+  "result": {
+    "username": "${login.body.username}",
+    "password": "${login.body.password}",
+    "expiresAt": "${login.body.expires_at}",
+    "repositoryUri": "${wanted.rows.0.uri}"
+  }
+}

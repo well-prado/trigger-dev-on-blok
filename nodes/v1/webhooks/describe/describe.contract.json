@@ -1,0 +1,118 @@
+{
+  "id": "webhooks/describe@1",
+  "description": "Says an address with who listens to it, and how to set it up at its provider.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "endpoint",
+      "origin"
+    ],
+    "properties": {
+      "endpoint": {
+        "type": "object",
+        "required": [
+          "shown",
+          "targets",
+          "verifier",
+          "projectRef",
+          "environmentType",
+          "page"
+        ],
+        "properties": {
+          "shown": {
+            "type": "object",
+            "required": [
+              "id",
+              "declaredId",
+              "source",
+              "secretProvisioning",
+              "secretSet",
+              "url"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "declaredId": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "secretProvisioning": {
+                "type": "string"
+              },
+              "secretSet": {
+                "type": "boolean"
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          },
+          "targets": {
+            "type": "array"
+          },
+          "verifier": {
+            "type": "object"
+          },
+          "setupPrompt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "projectRef": {
+            "type": "string"
+          },
+          "environmentType": {
+            "type": "string"
+          },
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page": {
+            "type": "string"
+          }
+        }
+      },
+      "origin": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "body"
+    ],
+    "properties": {
+      "body": {
+        "type": "string",
+        "description": "The answer, as JSON."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "webhooks/lib@1"
+    ],
+    "packages": {
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "render/template@1",
+      "text/template@1"
+    ],
+    "why": "The words come from the original's own code, which reads the filters and the verifier of the address."
+  }
+}

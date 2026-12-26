@@ -1,0 +1,99 @@
+{
+  "id": "tokens/issue-jwt@1",
+  "description": "Makes a public token that ends within a day, for a key or for the person whose token asks, or says why not.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "environmentId",
+      "within"
+    ],
+    "properties": {
+      "environmentId": {
+        "type": "string"
+      },
+      "within": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "The scopes of who asks; a token never opens more."
+      },
+      "scopes": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        }
+      },
+      "expirationTime": {
+        "type": [
+          "string",
+          "number",
+          "null"
+        ],
+        "description": "A time from now (2h, or a number of seconds) or a unix time in seconds; an hour when absent."
+      },
+      "authorization": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The header with the personal token that asks. The token made names its person and ends with it."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "body"
+    ],
+    "properties": {
+      "status": {
+        "type": "integer"
+      },
+      "body": {
+        "type": "object",
+        "description": "The token, or the refused scopes."
+      }
+    }
+  },
+  "errors": [
+    "invalid_expiration",
+    "not_found",
+    "unauthorized"
+  ],
+  "errorMeanings": {
+    "invalid_expiration": "The token cannot end then: not a time, in the past or more than a day away.",
+    "not_found": "The environment or the personal token is not there.",
+    "unauthorized": "The short token that asks is no longer good."
+  },
+  "effects": [
+    "db.read"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ],
+    "packages": {
+      "parse-duration": "2.1.0"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "tokens/sign-public@1",
+      "jwt/sign@1"
+    ],
+    "why": "The original reads the times of these two routes in another way, and a token made for a person names them and ends with theirs."
+  },
+  "properties": [
+    {
+      "name": "only a good answer has a token",
+      "holds": "output.status == 200 || output.status == 403"
+    }
+  ]
+}

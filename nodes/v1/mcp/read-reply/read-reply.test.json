@@ -1,0 +1,221 @@
+{
+  "node": "mcp/read-reply@1",
+  "generate": {
+    "description": "A session with a few records, without waiting.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "sessionId",
+      "after",
+      "isAwaited",
+      "waitMs"
+    ],
+    "properties": {
+      "sessionId": {
+        "type": "string",
+        "enum": [
+          "session_1",
+          "session_none"
+        ]
+      },
+      "after": {
+        "type": "integer",
+        "minimum": -1,
+        "maximum": 9
+      },
+      "isAwaited": {
+        "type": "boolean"
+      },
+      "waitMs": {
+        "const": 0
+      },
+      "before": {
+        "type": "string"
+      }
+    }
+  },
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'k1.AAAAAAAAAAAAAAAAsLhBA4TZwthAW_xEmrObzrAhzt-55R-tOKQC2kUc0Q-ahZVznVPZ55uv-t6zKJw')"
+    },
+    {
+      "sql": "INSERT INTO sessions (id, environment_id, external_id, type, task, trigger_config, run_options) VALUES ('session_1', 'env_1', 'chat-1', 'chat.agent', 'chat', '{\"basePayload\":{}}', '{}')"
+    },
+    {
+      "sql": "INSERT INTO streams (id, next) VALUES (session_stream('env_1', 'chat-1', 'out'), 0)"
+    },
+    {
+      "sql": "SELECT write_stream(session_stream('env_1', 'chat-1', 'out'), ARRAY[$1], NULL, NULL, ARRAY[CAST($2 AS json)])",
+      "params": [
+        "{\"data\": \"{\\\"type\\\": \\\"text-delta\\\", \\\"id\\\": \\\"1\\\", \\\"delta\\\": \\\"lost\\\"}\"}",
+        null
+      ]
+    },
+    {
+      "sql": "SELECT write_stream(session_stream('env_1', 'chat-1', 'out'), ARRAY[$1], NULL, NULL, ARRAY[CAST($2 AS json)])",
+      "params": [
+        "{\"data\": \"\"}",
+        "[[\"trigger-control\", \"upgrade-required\"]]"
+      ]
+    },
+    {
+      "sql": "SELECT write_stream(session_stream('env_1', 'chat-1', 'out'), ARRAY[$1], NULL, NULL, ARRAY[CAST($2 AS json)])",
+      "params": [
+        "{\"data\": \"{\\\"type\\\": \\\"text-delta\\\", \\\"id\\\": \\\"1\\\", \\\"delta\\\": \\\"Hel\\\"}\"}",
+        null
+      ]
+    },
+    {
+      "sql": "SELECT write_stream(session_stream('env_1', 'chat-1', 'out'), ARRAY[$1], NULL, NULL, ARRAY[CAST($2 AS json)])",
+      "params": [
+        "{\"data\": \"{\\\"type\\\": \\\"text-delta\\\", \\\"id\\\": \\\"1\\\", \\\"delta\\\": \\\"lo\\\"}\"}",
+        null
+      ]
+    },
+    {
+      "sql": "SELECT write_stream(session_stream('env_1', 'chat-1', 'out'), ARRAY[$1], NULL, NULL, ARRAY[CAST($2 AS json)])",
+      "params": [
+        "{\"data\": \"{\\\"type\\\": \\\"tool-input-available\\\", \\\"toolCallId\\\": \\\"t\\\", \\\"toolName\\\": \\\"look\\\", \\\"input\\\": {\\\"q\\\": 1}}\"}",
+        null
+      ]
+    },
+    {
+      "sql": "SELECT write_stream(session_stream('env_1', 'chat-1', 'out'), ARRAY[$1], NULL, NULL, ARRAY[CAST($2 AS json)])",
+      "params": [
+        "{\"data\": \"{\\\"type\\\": \\\"tool-output-available\\\", \\\"toolCallId\\\": \\\"t\\\", \\\"output\\\": [\\\"found\\\"]}\"}",
+        null
+      ]
+    },
+    {
+      "sql": "SELECT write_stream(session_stream('env_1', 'chat-1', 'out'), ARRAY[$1], NULL, NULL, ARRAY[CAST($2 AS json)])",
+      "params": [
+        "{\"data\": \"\"}",
+        "[[\"trigger-control\", \"turn-complete\"]]"
+      ]
+    },
+    {
+      "sql": "SELECT write_stream(session_stream('env_1', 'chat-1', 'out'), ARRAY[$1], NULL, NULL, ARRAY[CAST($2 AS json)])",
+      "params": [
+        "{\"data\": \"{\\\"type\\\": \\\"text-delta\\\", \\\"id\\\": \\\"2\\\", \\\"delta\\\": \\\"next\\\"}\"}",
+        null
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "nothing is read when no reply is on its way",
+      "input": {
+        "sessionId": "session_none",
+        "after": 4,
+        "isAwaited": false,
+        "waitMs": 0
+      },
+      "expect": {
+        "output": {
+          "text": "",
+          "isOver": true,
+          "lastSeen": 4,
+          "runId": null,
+          "failure": null
+        }
+      }
+    },
+    {
+      "name": "what was read before is given back while it goes on",
+      "input": {
+        "sessionId": "session_none",
+        "after": 4,
+        "isAwaited": false,
+        "waitMs": 0,
+        "before": "Hel"
+      },
+      "expect": {
+        "output": {
+          "text": "Hel",
+          "isOver": false
+        }
+      }
+    },
+    {
+      "name": "a session that is gone says nothing",
+      "input": {
+        "sessionId": "session_none",
+        "after": -1,
+        "isAwaited": true,
+        "waitMs": 0
+      },
+      "expect": {
+        "output": {
+          "text": "",
+          "isOver": false,
+          "lastSeen": -1
+        }
+      }
+    },
+    {
+      "name": "a reply is read to the end of its turn, from where a newer agent took over",
+      "input": {
+        "sessionId": "session_1",
+        "after": -1,
+        "isAwaited": true,
+        "waitMs": 0
+      },
+      "expect": {
+        "output": {
+          "text": "Hello\n\n[Tool: look]\nInput: {\"q\":1}\nOutput: [\"found\"]",
+          "isOver": true,
+          "lastSeen": 6,
+          "runId": null,
+          "failure": null
+        }
+      }
+    },
+    {
+      "name": "a reply that goes on is given back as far as it is",
+      "input": {
+        "sessionId": "session_1",
+        "after": 6,
+        "isAwaited": true,
+        "waitMs": 600
+      },
+      "expect": {
+        "output": {
+          "text": "next",
+          "isOver": false,
+          "lastSeen": 7
+        }
+      }
+    },
+    {
+      "name": "what an older agent says of the end of its turn counts",
+      "setup": [
+        {
+          "sql": "SELECT write_stream(session_stream('env_1', 'chat-1', 'out'), ARRAY[$1], NULL, NULL, ARRAY[CAST($2 AS json)])",
+          "params": [
+            "{\"data\": \"{\\\"type\\\": \\\"trigger:turn-complete\\\"}\"}",
+            null
+          ]
+        }
+      ],
+      "input": {
+        "sessionId": "session_1",
+        "after": 6,
+        "isAwaited": true,
+        "waitMs": 0
+      },
+      "expect": {
+        "output": {
+          "text": "next",
+          "isOver": true,
+          "lastSeen": 8
+        }
+      }
+    }
+  ]
+}

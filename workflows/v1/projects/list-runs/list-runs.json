@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects/list-runs",
+  "description": "The runs of one environment of a project, for a member of its organization.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectRef/runs",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "project-runs"
+      },
+      "errors": {
+        "invalid_query": 400,
+        "no_environment": 400,
+        "not_found": 404,
+        "invalid_json": 500
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "filters",
+      "node": "runs/read-filters@1",
+      "inputs": {
+        "query": "${request.query}"
+      }
+    },
+    {
+      "fail": "no_environment",
+      "if": "${filters.environment} == null",
+      "message": "No environment found"
+    },
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${filters.environment}",
+          "branch": null
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "${environment.rows.0.missing}"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/list",
+        "params": {
+          "environmentId": "${environment.rows.0.id}",
+          "statuses": "${filters.statuses}",
+          "tasks": "${filters.tasks}",
+          "tags": "${filters.tags}",
+          "queues": "${filters.queues}",
+          "machines": "${filters.machines}",
+          "regions": "${filters.regions}",
+          "versions": "${filters.versions}",
+          "fingerprint": "${filters.fingerprint}",
+          "batchId": "${filters.batchId}",
+          "scheduleId": "${filters.scheduleId}",
+          "isTest": "${filters.isTest}",
+          "from": "${filters.from}",
+          "to": "${filters.to}",
+          "applied": "${filters.applied}",
+          "size": "${filters.size}",
+          "cursorId": "${filters.cursorId}",
+          "cursorAt": "${filters.cursorAt}",
+          "backward": "${filters.backward}",
+          "bulkAction": "${filters.bulkAction}",
+          "version": "${request.headers.x-trigger-api-version}"
+        }
+      }
+    },
+    {
+      "name": "page",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.page}"
+      }
+    }
+  ],
+  "result": "${page.value}"
+}

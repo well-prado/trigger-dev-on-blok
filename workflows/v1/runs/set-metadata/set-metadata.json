@@ -1,0 +1,198 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/set-metadata",
+  "description": "Replaces the metadata of a run, or applies changes to it, to its parent's and to its root's.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PUT",
+      "path": "/api/v1/runs/:runId/metadata",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "metadata": {
+            "type": "object"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "update",
+                    "set",
+                    "delete",
+                    "append",
+                    "remove",
+                    "increment"
+                  ]
+                }
+              }
+            }
+          },
+          "parentOperations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "update",
+                    "set",
+                    "delete",
+                    "append",
+                    "remove",
+                    "increment"
+                  ]
+                }
+              }
+            }
+          },
+          "rootOperations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "update",
+                    "set",
+                    "delete",
+                    "append",
+                    "remove",
+                    "increment"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "not_found": 404,
+        "metadata_too_large": 413,
+        "invalid_operation": 400
+      }
+    }
+  },
+  "steps": [
+    {
+      "transaction": "change",
+      "steps": [
+        {
+          "name": "locked",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/lock-metadata",
+            "params": {
+              "id": "${request.params.runId}",
+              "environmentId": "${auth.subject}",
+              "family": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "required": [
+              "rows"
+            ],
+            "properties": {
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "metadata",
+                    "metadataType",
+                    "parentId",
+                    "rootId"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "metadata": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "metadataType": {
+                      "type": "string"
+                    },
+                    "parentId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "rootId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "applied",
+          "node": "runs/apply-metadata@1",
+          "inputs": {
+            "runId": "${request.params.runId}",
+            "runs": "${locked.rows}",
+            "changes": {
+              "metadata": "${request.body.metadata}",
+              "operations": "${request.body.operations}",
+              "parentOperations": "${request.body.parentOperations}",
+              "rootOperations": "${request.body.rootOperations}"
+            },
+            "flushed": null
+          }
+        },
+        {
+          "name": "saved",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "runs/set-metadata",
+            "params": {
+              "changed": "${applied.changed}",
+              "environmentId": "${auth.subject}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "metadata": "${applied.metadata}"
+  }
+}

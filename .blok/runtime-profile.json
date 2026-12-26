@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "triggers": {
+    "http": 496,
+    "cron": 11,
+    "queue": 8,
+    "stream": 0,
+    "channel": 1,
+    "mcp": 140
+  },
+  "minCronIntervalSeconds": 1,
+  "queues": [
+    "alerts",
+    "bulk-action-mails",
+    "bulk-actions",
+    "monitoring-alerts",
+    "sandbox-freezes",
+    "sandbox-removals",
+    "sandbox-resumes",
+    "sandbox-starts"
+  ],
+  "streams": [],
+  "streamSources": [],
+  "waits": false,
+  "realtime": true,
+  "runtimes": [
+    "runtime.bun"
+  ],
+  "pages": true,
+  "ssr": false,
+  "longSyncRoutes": [
+    {
+      "workflow": "workflows/deployments/create@1",
+      "method": "POST",
+      "path": "/api/v1/deployments",
+      "calls": [
+        "http/request@1"
+      ]
+    },
+    {
+      "workflow": "workflows/deployments/sign-in-to-registry@1",
+      "method": "POST",
+      "path": "/api/v1/deployments/:deploymentId/generate-registry-credentials",
+      "calls": [
+        "http/request@1"
+      ]
+    },
+    {
+      "workflow": "workflows/oauth/authorize@1",
+      "method": "GET",
+      "path": "/oauth/authorize",
+      "calls": [
+        "http/request@1"
+      ]
+    },
+    {
+      "workflow": "workflows/slack/finish-connecting@1",
+      "method": "GET",
+      "path": "/integrations/:service/callback",
+      "calls": [
+        "http/request@1"
+      ]
+    }
+  ]
+}

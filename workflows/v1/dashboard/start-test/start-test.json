@@ -1,0 +1,151 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/start-test",
+  "description": "Starts a test run of a task, buffers test items, or saves or deletes a template of the form.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/test/tasks/:taskParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_payload": 422,
+        "invalid_metadata": 422,
+        "invalid_tags": 422,
+        "invalid_number": 422,
+        "invalid_machine": 422,
+        "cannot_start": 422,
+        "too_many_tags": 422,
+        "invalid_limit": 422,
+        "stored_payload": 422,
+        "random_unavailable": 503,
+        "refused": 422,
+        "invalid_input": 422,
+        "invalid_item": 422,
+        "invalid_window": 422,
+        "item_too_large": 422,
+        "not_buffered": 422,
+        "task_not_found": 422,
+        "too_many_items": 429,
+        "too_many_waiting": 429,
+        "invalid_debounce": 422,
+        "delay_too_far": 400
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "formAction"
+        ],
+        "properties": {
+          "formAction": {
+            "type": "string",
+            "enum": [
+              "run-standard",
+              "run-scheduled",
+              "run-buffered",
+              "create-template",
+              "delete-template"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 42
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/test-asked",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "action": "${request.body.formAction}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${asked.rows.0.problem} != null",
+      "message": "${asked.rows.0.problem}"
+    },
+    {
+      "name": "read",
+      "node": "dashboard/read-run-form@1",
+      "inputs": {
+        "form": "${request.body}"
+      }
+    },
+    {
+      "name": "started",
+      "node": "workflows/runs/start@1",
+      "each": "${asked.rows.0.runs}",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "task": "${request.params.taskParam}",
+        "payload": "${read.payload}",
+        "options": "${read.options}",
+        "replayOf": null,
+        "source": "dashboard"
+      }
+    },
+    {
+      "name": "buffered",
+      "node": "workflows/buffers/accept@1",
+      "each": "${read.batches}",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "task": "${request.params.taskParam}",
+        "items": "${item}"
+      },
+      "onError": [
+        {
+          "fail": "refused",
+          "message": "Couldn't buffer the test items: ${error.message}"
+        }
+      ]
+    },
+    {
+      "name": "changed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-templates",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "action": "${request.body.formAction}",
+          "task": "${request.params.taskParam}",
+          "triggerSource": "${request.body.triggerSource}",
+          "label": "${request.body.label}",
+          "templateId": "${request.body.templateId}",
+          "payload": "${read.payload}",
+          "options": "${read.options}"
+        }
+      }
+    },
+    {
+      "name": "answer",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/test-answer",
+        "params": {
+          "started": "${started}",
+          "done": "${changed.rows.0.done}",
+          "action": "${request.body.formAction}",
+          "label": "${changed.rows.0.label}",
+          "buffered": "${buffered}",
+          "environmentId": "${access.rows.0.id}",
+          "task": "${request.params.taskParam}"
+        }
+      }
+    }
+  ],
+  "result": "${answer.rows.0.answer}"
+}

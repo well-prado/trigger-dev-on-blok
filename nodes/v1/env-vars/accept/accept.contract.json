@@ -1,0 +1,115 @@
+{
+  "id": "env-vars/accept@1",
+  "description": "Decides which variables of a call may be saved: drops empty ones and the names the platform sets, and refuses what no environment can hold.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "variables",
+      "environmentType"
+    ],
+    "properties": {
+      "variables": {
+        "type": [
+          "object",
+          "array"
+        ],
+        "description": "Name to value, or a list of { name, value }."
+      },
+      "availability": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "environmentType": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "variables",
+      "names",
+      "inRuns",
+      "inBuilds"
+    ],
+    "properties": {
+      "variables": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "value"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "names": {
+        "type": "string",
+        "description": "The names as a JSON list."
+      },
+      "inRuns": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "inBuilds": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      }
+    }
+  },
+  "errors": [
+    "no_valid_variable",
+    "name_too_long",
+    "available_nowhere",
+    "runs_required"
+  ],
+  "errorMeanings": {
+    "no_valid_variable": "Nothing is left to save.",
+    "name_too_long": "A name has more than 256 characters.",
+    "available_nowhere": "Neither runs nor builds could read the value.",
+    "runs_required": "A development value must be available in runs."
+  },
+  "errorInputs": {
+    "available_nowhere": [
+      "availability"
+    ],
+    "runs_required": [
+      "availability"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/filter@1",
+      "validate/schema@1",
+      "data/map@1"
+    ],
+    "why": "Reads a variable list keyed by name and applies Trigger.dev's reserved names, with its own message for each refusal."
+  },
+  "properties": [
+    {
+      "name": "something is always left to save",
+      "holds": "len(output.variables) > 0"
+    },
+    {
+      "name": "nothing is invented",
+      "holds": "len(output.variables) <= len(input.variables)"
+    }
+  ]
+}

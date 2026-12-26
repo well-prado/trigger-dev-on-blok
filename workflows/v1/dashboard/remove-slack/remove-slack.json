@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/remove-slack",
+  "description": "Disconnects the Slack workspace of an organization.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/settings/integrations/slack",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-organization"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "unknown_integration": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "properties": {
+          "intent": {
+            "const": "uninstall"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "gone",
+      "node": "workflows/slack/remove@1",
+      "inputs": {
+        "organizationId": "${access.rows.0.id}"
+      }
+    }
+  ],
+  "result": {
+    "redirectTo": "/orgs/${request.params.organizationSlug}/settings/integrations/slack"
+  }
+}

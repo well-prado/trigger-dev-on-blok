@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "waitpoints/list",
+  "description": "The tokens of the environment of the key, newest first, filtered and in pages.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/waitpoints/tokens",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "waitpoints-list"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "page[size]": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25
+          },
+          "page[after]": {
+            "type": "string"
+          },
+          "page[before]": {
+            "type": "string"
+          },
+          "filter[status]": {
+            "type": "string",
+            "pattern": "^(WAITING|COMPLETED|TIMED_OUT)(,(WAITING|COMPLETED|TIMED_OUT))*$"
+          },
+          "filter[idempotencyKey]": {
+            "type": "string"
+          },
+          "filter[tags]": {
+            "type": "string"
+          },
+          "filter[createdAt][period]": {
+            "type": "string"
+          },
+          "filter[createdAt][from]": {
+            "type": "string",
+            "pattern": "^(\\d{1,15}|\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])(T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)?)?)$"
+          },
+          "filter[createdAt][to]": {
+            "type": "string",
+            "pattern": "^(\\d{1,15}|\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])(T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)?)?)$"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.query}"
+      }
+    },
+    {
+      "name": "scopes",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${auth.scopes}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "waitpoints/list",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "scopes": "${scopes.text}",
+          "asked": "${asked.text}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.page}"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "dashboard/measures@1",
+  "description": "Asks ClickHouse what was measured of the queues of an environment.",
+  "uses": {
+    "modules": [
+      "clickhouse/lib@1"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "worker-groups/keep-alive",
+  "description": "A supervisor says it is there.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/worker-actions/heartbeat",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-supervisor@1",
+        "access": "supervisor"
+      },
+      "body": {
+        "type": "object"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "group",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "worker-groups/seen",
+        "params": {
+          "id": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "ok": true
+  }
+}

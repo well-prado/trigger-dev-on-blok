@@ -1,0 +1,15 @@
+{
+  "id": "dashboard/alert-lib@1",
+  "description": "The alerts as the screens show them: rows of the list, the detail, its charts, a question's preview. The original's own code, 4.9.10; each file says where it comes from and what changed.",
+  "uses": {
+    "packages": {
+      "date-fns": "4.1.0",
+      "parse-duration": "2.1.0",
+      "zod": "4.6.7"
+    },
+    "modules": [
+      "monitoring-alerts/lib@1",
+      "trql/lib@1"
+    ]
+  }
+}

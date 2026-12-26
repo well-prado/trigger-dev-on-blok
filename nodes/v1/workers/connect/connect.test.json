@@ -1,0 +1,215 @@
+{
+  "node": "workers/connect@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'sealed'), ('env_2', 'org_1', 'p_1', 'prod', 'PRODUCTION', 'b7e1eed656fcb42efb58582526a1078ca7f16b175d2934a78610cb3b59d700e6', 'sealed')"
+    },
+    {
+      "sql": "INSERT INTO worker_groups (id, name) VALUES ('g_1', 'main')"
+    },
+    {
+      "sql": "INSERT INTO worker_group_tokens (group_id, token_hash) VALUES ('g_1', '2a127e10d1b24e816703c4152060267649ba03fe0175f7649fe0e20cddc79ed9')"
+    },
+    {
+      "sql": "INSERT INTO session_keys (key_hash, environment_id, scopes, expires_at) VALUES ('9ce8aa41e3e80b6963181ac2db30b10ab118fc04f05e282a3b6a731f746b4928', 'env_1', ARRAY['write:devWorkers'], '2126-01-01T00:00:00Z'), ('acaed1afc3ad7831f970be79d767ea785399e6d2882da032616c5597f0014d77', 'env_1', ARRAY['read:runs'], '2126-01-01T00:00:00Z')"
+    },
+    {
+      "sql": "INSERT INTO environment_keys (id, environment_id, name, key_hash, last_four, allowed_ips) VALUES ('key_1', 'env_1', 'ci', 'c3e2e4bb92324066e7200027522cf9d55b3f47b53c3226e4797c5eefbe55d880', 'KKKK', ARRAY['203.0.113.0/24'])"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "namespace",
+      "headers"
+    ],
+    "properties": {
+      "namespace": {
+        "enum": [
+          "/dev-worker"
+        ]
+      },
+      "headers": {
+        "type": "object",
+        "required": [
+          "authorization"
+        ],
+        "properties": {
+          "authorization": {
+            "enum": [
+              "Bearer tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA",
+              "Bearer tr_dev_sk_AAAAAAAAAAAAAAAAAAAAAAAA"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "the key of a development environment",
+      "input": {
+        "namespace": "/dev-worker",
+        "headers": {
+          "authorization": "Bearer tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "expect": {
+        "output": {
+          "session": {
+            "environmentId": "env_1"
+          }
+        }
+      }
+    },
+    {
+      "name": "the key with a branch beside it",
+      "setup": [
+        {
+          "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed, parent_id, branch_name) VALUES ('env_mine', 'org_1', 'p_1', 'dev-mine', 'DEVELOPMENT', 'own', 'sealed', 'env_1', 'mine')"
+        }
+      ],
+      "input": {
+        "namespace": "/dev-worker",
+        "headers": {
+          "authorization": "Bearer tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA",
+          "x-trigger-branch": "mine"
+        }
+      },
+      "expect": {
+        "output": {
+          "session": {
+            "environmentId": "env_mine"
+          }
+        }
+      }
+    },
+    {
+      "name": "a session of the CLI, until it ends",
+      "input": {
+        "namespace": "/dev-worker",
+        "headers": {
+          "authorization": "Bearer tr_dev_sk_AAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "expect": {
+        "output": {
+          "session": {
+            "environmentId": "env_1"
+          },
+          "expiresAt": 4922899200000
+        }
+      }
+    },
+    {
+      "name": "a key that may not run workers is refused",
+      "input": {
+        "namespace": "/dev-worker",
+        "headers": {
+          "authorization": "Bearer tr_dev_sk_BBBBBBBBBBBBBBBBBBBBBBBB"
+        }
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "the key of production is refused",
+      "input": {
+        "namespace": "/dev-worker",
+        "headers": {
+          "authorization": "Bearer tr_prod_AAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "no key",
+      "input": {
+        "namespace": "/dev-worker",
+        "headers": {}
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a supervisor",
+      "input": {
+        "namespace": "/worker",
+        "headers": {
+          "authorization": "Bearer tr_wgt_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "expect": {
+        "output": {
+          "session": {
+            "environmentId": null
+          }
+        }
+      }
+    },
+    {
+      "name": "a supervisor has no place among the CLI's",
+      "input": {
+        "namespace": "/dev-worker",
+        "headers": {
+          "authorization": "Bearer tr_wgt_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "an environment's key is no supervisor's",
+      "input": {
+        "namespace": "/worker",
+        "headers": {
+          "authorization": "Bearer tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a key limited to addresses connects from one of them",
+      "input": {
+        "namespace": "/dev-worker",
+        "headers": {
+          "authorization": "Bearer tr_dev_sk_KKKKKKKKKKKKKKKKKKKKKKKK"
+        },
+        "ip": "203.0.113.9"
+      },
+      "expect": {
+        "output": {
+          "session": {
+            "environmentId": "env_1"
+          }
+        }
+      }
+    },
+    {
+      "name": "and from no other",
+      "input": {
+        "namespace": "/dev-worker",
+        "headers": {
+          "authorization": "Bearer tr_dev_sk_KKKKKKKKKKKKKKKKKKKKKKKK"
+        },
+        "ip": "198.51.100.1"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    }
+  ]
+}

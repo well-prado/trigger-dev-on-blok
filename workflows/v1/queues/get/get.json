@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "queues/get",
+  "description": "A queue with its limit and how many of its runs wait and go on.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/queues/:name",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "queue-read"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "id",
+              "task",
+              "custom"
+            ],
+            "default": "id"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "queues/get",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "type": "${request.query.type}",
+          "name": "${request.params.name}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "queue-not-found"
+    }
+  ],
+  "result": "${found.rows.0.queue}"
+}

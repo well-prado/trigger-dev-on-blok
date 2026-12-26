@@ -1,0 +1,77 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-error-details",
+  "description": "Shows an error to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_error_details",
+      "title": "Get Error Details",
+      "description": "Get one error group: type, message, task, status with its resolve or ignore details, total occurrences, first and last seen, the affected versions, and recent runs that failed with it (default the last 7d).",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-errors"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.errorId}",
+        "prefix": "error_"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "taskIdentifier": "${request.body.taskIdentifier}",
+          "versions": "${request.body.versions}",
+          "period": "${request.body.period}",
+          "runsCursor": "${request.body.runsCursor}",
+          "limit": "${request.body.runsLimit}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/error",
+        "params": {
+          "environmentId": "${access.id}",
+          "errorId": "${wanted.id}",
+          "task": "${request.body.taskIdentifier}",
+          "size": "${asked.limit}",
+          "asked": {
+            "versions": "${request.body.versions}",
+            "period": "${request.body.period}",
+            "cursor": "${request.body.runsCursor}"
+          }
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Error not found"
+    }
+  ],
+  "result": {
+    "error": "${found.rows.0.error}",
+    "runs": "${found.rows.0.runs}",
+    "runsCursor": "${found.rows.0.pagination.next}"
+  }
+}

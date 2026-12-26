@@ -1,0 +1,123 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/create-bulk-action",
+  "description": "Cancels or replays many runs for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "create_bulk_action",
+      "title": "Create Bulk Action",
+      "description": "Cancel or replay many runs at once, selected by run IDs or by a filter. A filter selects runs created in its time window, the last 7d if none is given, and is checked again as each batch of runs is processed. Use get_bulk_action to follow its progress and abort_bulk_action to stop it.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "runIds": "${request.body.runIds}",
+          "filter": "${request.body.filter}"
+        }
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/bulk-selection",
+        "params": {
+          "environmentId": "${access.id}",
+          "action": "${request.body.action}",
+          "asked": "${said.text}",
+          "region": "${request.body.region}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "create_bulk_action",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "action": "${request.body.action}",
+          "runIds": "${request.body.runIds}",
+          "filter": "${request.body.filter}",
+          "name": "${request.body.name}",
+          "region": "${request.body.region}",
+          "emailNotification": "${request.body.emailNotification}"
+        },
+        "note": "${plan.rows.0.note}",
+        "now": "${plan.rows.0.count}"
+      }
+    },
+    {
+      "transaction": "begin",
+      "steps": [
+        {
+          "name": "done",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "mcp/start-bulk-action",
+            "params": {
+              "environmentId": "${access.id}",
+              "userId": "${auth.subject}",
+              "action": "${approved.arguments.action}",
+              "name": "${approved.arguments.name}",
+              "region": "${approved.arguments.region}",
+              "filter": "${plan.rows.0.filter}",
+              "notifies": "${approved.arguments.emailNotification}"
+            }
+          }
+        },
+        {
+          "name": "queued",
+          "node": "queue/enqueue@1",
+          "if": "${done.rows.0.id} != null",
+          "inputs": {
+            "queue": "bulk-actions",
+            "payload": {
+              "id": "${done.rows.0.id}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}; nothing changed."
+    }
+  ],
+  "result": {
+    "id": "${done.rows.0.id}",
+    "message": "${done.rows.0.said}"
+  }
+}

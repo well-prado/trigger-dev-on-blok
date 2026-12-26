@@ -1,0 +1,99 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-environment-variables",
+  "description": "The names of a project's environment variables, for an agent its person let read them.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_environment_variables",
+      "title": "List Environment Variables",
+      "description": "List the environment variable names of a project, never their values: for each name, the environments where it is set and whether it is secret there and whether it is available in runs only or builds only (no note means runs and builds; builds never read a Development value), then the environments it is not set in. Branches have the variables of the environment above them, and are named only where they set their own. Only available through an OAuth connection with the read:envvars scope. Returns up to 100 names per call; each answer says the offset to continue from.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-person-read-envvars"
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "projectRef"
+        ],
+        "properties": {
+          "projectRef": {
+            "type": "string",
+            "description": "Project ref (proj_…). Get it from list_projects."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "How many names to skip, in name order (default 0)"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "How many names to return at most (default 100)"
+          }
+        }
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_allowed",
+      "if": "${auth.roles.0} != 'connection'",
+      "message": "This tool is only available through an OAuth connection, not a personal access token. Connect the MCP server with OAuth and grant read:envvars."
+    },
+    {
+      "name": "open",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/refusal",
+        "params": {
+          "userId": "${auth.subject}",
+          "caller": "${auth.scopes.0}",
+          "organization": null,
+          "projectRef": "${request.body.projectRef}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${open.rows.0.refusal} != null",
+      "message": "${open.rows.0.refusal}"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/list-variables",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.body.projectRef}",
+          "offset": "${request.body.offset}",
+          "limit": "${request.body.limit}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.isFound} == false",
+      "message": "Project not found. Call list_projects for those you can use."
+    }
+  ],
+  "result": {
+    "variables": "${found.rows.0.variables}",
+    "total": "${found.rows.0.total}",
+    "nextOffset": "${found.rows.0.nextOffset}"
+  }
+}

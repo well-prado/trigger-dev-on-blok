@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhook-deliveries/replay",
+  "description": "Sends an event again, to those who would take it now or to one of them.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/webhooks/deliveries/:deliveryId/replay",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "webhooks-write"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "targetId": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "not_found": 404,
+        "not_allowed": 403
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/to-replay",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.deliveryId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "read",
+      "node": "webhooks/prepare-replay@1",
+      "inputs": {
+        "endpoint": "${found.rows.0.endpoint}",
+        "delivery": "${found.rows.0.delivery}",
+        "scopes": "${auth.scopes}",
+        "target": "${request.query.targetId}"
+      }
+    },
+    {
+      "name": "taken",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/take",
+        "params": {
+          "endpointId": "${found.rows.0.endpoint.id}",
+          "came": "${read.came}",
+          "sealed": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "deliveryId": "${read.id}",
+    "replayedFrom": "${request.params.deliveryId}"
+  }
+}

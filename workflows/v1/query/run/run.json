@@ -1,0 +1,166 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "query/run",
+  "description": "Answers a question in TRQL about one environment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/query",
+      "cors": {
+        "origins": [
+          "*"
+        ]
+      },
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "query"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "organization",
+              "project",
+              "environment"
+            ]
+          },
+          "period": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "json",
+              "csv"
+            ]
+          }
+        }
+      },
+      "errors": {
+        "scope_too_wide": 403,
+        "no_store": 503,
+        "too_many": 429,
+        "trql_invalid": 400,
+        "upstream_unavailable": 503,
+        "invalid_input": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "scope_too_wide",
+      "if": "${auth.roles.0} == 'public' && ${request.body.scope} != null && ${request.body.scope} != 'environment'",
+      "message": "This token is scoped to one environment, so it can't run a ${request.body.scope}-scoped query. Use scope \"environment\"."
+    },
+    {
+      "fail": "no_store",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Queries need ClickHouse: set ANALYTICS_STORE=clickhouse and the clickhouse connection."
+    },
+    {
+      "name": "place",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "query/take-slot",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "most": 3
+        }
+      }
+    },
+    {
+      "fail": "too_many",
+      "if": "${place.rows.0.slot} == null",
+      "message": "You've exceeded your query concurrency of 3 for this project. Please try again later."
+    },
+    {
+      "name": "asked",
+      "node": "trql/query@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "query": "${request.body.query}",
+        "environment": "${place.rows.0.environment}",
+        "period": "${request.body.period}",
+        "from": "${request.body.from}",
+        "to": "${request.body.to}",
+        "format": "${request.body.format}"
+      },
+      "onError": [
+        {
+          "name": "dropped",
+          "node": "db/touch@1",
+          "inputs": {
+            "query": "query/give-slot",
+            "params": {
+              "slot": "${place.rows.0.slot}"
+            }
+          }
+        },
+        {
+          "fail": "trql_invalid",
+          "if": "${error.code} == 'trql_invalid'",
+          "message": "${error.message}"
+        },
+        {
+          "fail": "upstream_unavailable",
+          "message": "An unexpected error occurred while executing the query."
+        }
+      ]
+    },
+    {
+      "name": "given",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "query/give-slot",
+        "params": {
+          "slot": "${place.rows.0.slot}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "rawText": "${asked.answer}"
+    }
+  }
+}

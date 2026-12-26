@@ -1,0 +1,93 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/complete-waitpoint-token",
+  "description": "Ends a wait for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "complete_waitpoint_token",
+      "title": "Complete Waitpoint Token",
+      "description": "Complete a waitpoint that a run is waiting on, as the run page in the dashboard does: complete a token with output (JSON the waiting runs receive), complete a token as timed out, or skip a wait.for or wait.until so it ends now. The waiting runs resume at once and it cannot be undone. The ID starts with waitpoint_",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-write-waitpoints"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.waitpointId}",
+        "prefix": "waitpoint_"
+      }
+    },
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/waitpoint-plan",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}",
+          "action": "${request.body.action}",
+          "output": "${request.body.output}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "complete_waitpoint_token",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "arguments": {
+          "waitpointId": "${request.body.waitpointId}",
+          "action": "${request.body.action}",
+          "output": "${request.body.output}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/complete-waitpoint",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}",
+          "payload": "${approved.arguments.output}",
+          "isTimeout": "${plan.rows.0.isTimeout}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "message": "${done.rows.0.said}"
+  }
+}

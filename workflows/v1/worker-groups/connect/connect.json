@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "worker-groups/connect",
+  "description": "A supervisor signs in before it asks for runs.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/worker-actions/connect",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-supervisor@1",
+        "access": "supervisor"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "metadata"
+        ],
+        "properties": {
+          "metadata": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "group",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "worker-groups/seen",
+        "params": {
+          "id": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "ok": true,
+    "workerGroup": {
+      "type": "MANAGED",
+      "name": "${group.rows.0.name}"
+    }
+  }
+}

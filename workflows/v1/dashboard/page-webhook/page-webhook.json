@@ -1,0 +1,117 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-webhook",
+  "description": "Shows an address that webhooks come to: what came, who listens, what waits there and how it is set up.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/webhooks/endpoints/:endpointParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "decrypt_failed": 500,
+        "key_unknown": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/webhook",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.endpointParam}",
+          "asked": "${request.query}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Endpoint not found"
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "inputs": {
+        "ciphertext": "${item}",
+        "aad": "webhook/${found.rows.0.id}"
+      },
+      "each": "${found.rows.0.captured}",
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "captured",
+      "node": "data/map@1",
+      "inputs": {
+        "value": {
+          "secret": "${opened.0.plaintext}",
+          "capturedAt": "${found.rows.0.capturedAt}"
+        }
+      },
+      "if": "${opened.0} != null"
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/webhooks/endpoints/${request.params.endpointParam}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "webhooksEndpointsEndpointParam": {
+      "canCancelWaiters": "${found.rows.0.page.canCancelWaiters}",
+      "canWrite": "${found.rows.0.page.canWrite}",
+      "endpoint": "${found.rows.0.page.endpoint}",
+      "ingestUrl": "${found.rows.0.page.ingestUrl}",
+      "routing": "${found.rows.0.page.routing}",
+      "verifier": "${found.rows.0.page.verifier}",
+      "hasVerifyToken": "${found.rows.0.page.hasVerifyToken}",
+      "deliveriesList": "${found.rows.0.page.deliveriesList}",
+      "deliveryActivity": "${found.rows.0.page.deliveryActivity}",
+      "waiters": "${found.rows.0.page.waiters}",
+      "composerEndpoints": "${found.rows.0.page.composerEndpoints}",
+      "capturedSecret": "${captured.value}"
+    }
+  },
+  "response": {
+    "page": "Webhooks/Endpoint",
+    "redirect": "${first.rows.0.path}"
+  }
+}

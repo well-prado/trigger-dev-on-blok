@@ -1,0 +1,61 @@
+{
+  "id": "dashboard/show-test@1",
+  "description": "Prints what the test page of a task starts with: its last payloads, the schema they share and its templates.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "found",
+      "timezones"
+    ],
+    "properties": {
+      "found": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "What test_task gives."
+      },
+      "payload": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The payload the address carries, as JSON in base64url."
+      },
+      "timezones": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "The zones to choose from."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "page"
+    ],
+    "properties": {
+      "page": {
+        "type": "object"
+      }
+    }
+  },
+  "errors": [],
+  "uses": {
+    "modules": [
+      "dashboard/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "json/parse@1",
+      "validate/schema@1",
+      "data/map@1"
+    ],
+    "why": "The page needs one schema that fits every one of the last payloads, which no node here infers, and packets printed the way the original prints them."
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-cli-login",
+  "description": "Asks a signed-in person whether a CLI, or an agent, may act as them.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/account/authorization-code/:code",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "me",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root",
+        "params": {
+          "userId": "${auth.subject}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "timezone": "${request.cookies.timezone}"
+        }
+      }
+    },
+    {
+      "name": "hash",
+      "node": "crypto/hash@1",
+      "inputs": {
+        "value": "${request.params.code}"
+      }
+    },
+    {
+      "name": "csrf",
+      "node": "crypto/hash@1",
+      "inputs": {
+        "value": "csrf:${request.cookies.blok_session}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/cli-login",
+        "params": {
+          "userId": "${auth.subject}",
+          "codeHash": "${hash.hash}",
+          "asked": "${request.query}",
+          "csrf": "${csrf.hash}"
+        }
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": "accessTokens",
+          "organizationId": null,
+          "token": "${request.cookies.blok_session}",
+          "path": "/account/authorization-code/${request.params.code}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${me.rows.0.root}",
+    "accountAuthorizationCodeAuthorizationCode": "${shown.rows.0.page}"
+  },
+  "response": {
+    "page": "CliLogins/Show",
+    "redirect": "${first.rows.0.path}"
+  }
+}

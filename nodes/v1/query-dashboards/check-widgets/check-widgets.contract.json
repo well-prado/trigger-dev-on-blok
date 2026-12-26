@@ -1,0 +1,88 @@
+{
+  "id": "query-dashboards/check-widgets@1",
+  "description": "Checks that the widgets of a dashboard can be drawn, and gives an id to those that have none.",
+  "input": {
+    "type": "object",
+    "required": [
+      "widgets"
+    ],
+    "properties": {
+      "widgets": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "title",
+            "display"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "query": {
+              "type": "string"
+            },
+            "display": {
+              "type": "object"
+            },
+            "fillGaps": {
+              "type": "boolean"
+            },
+            "position": {
+              "type": "object"
+            },
+            "revision": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "required": [
+      "widgets",
+      "firstId"
+    ],
+    "properties": {
+      "widgets": {
+        "type": "string",
+        "description": "The widgets as JSON, with every field they are kept with but a place for those that asked for none."
+      },
+      "firstId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The id of the first one."
+      }
+    },
+    "additionalProperties": false
+  },
+  "errors": [
+    "invalid_widget"
+  ],
+  "errorMeanings": {
+    "invalid_widget": "A question is missing or cannot be read, or two widgets have one id; the message says which."
+  },
+  "effects": [],
+  "uses": {
+    "modules": [
+      "clickhouse/lib@1",
+      "query-dashboards/lib@1",
+      "trql/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "validate/schema@1"
+    ],
+    "why": "A question is checked by compiling it, with the compiler of trql/query@1."
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "alert-channels/create",
+  "description": "Makes a channel that a project's alerts go to, or changes the one with the caller's own key.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/alertChannels",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-personal@1",
+        "access": "person"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "alertTypes",
+          "name",
+          "channel",
+          "channelData"
+        ],
+        "properties": {
+          "alertTypes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "run_failure",
+                "attempt_failure",
+                "deployment_failure",
+                "deployment_success",
+                "error_group",
+                "dashboard_agent_watch"
+              ]
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "email",
+              "webhook"
+            ]
+          },
+          "channelData": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "secret": {
+                "type": "string"
+              }
+            }
+          },
+          "deduplicationKey": {
+            "type": "string"
+          },
+          "environmentTypes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "STAGING",
+                "PRODUCTION"
+              ]
+            }
+          }
+        }
+      },
+      "errors": {
+        "address_required": 422,
+        "unknown_project": 422,
+        "unsafe_url": 422,
+        "decrypt_failed": 500,
+        "key_invalid": 500,
+        "key_missing": 500,
+        "key_unknown": 500,
+        "random_unavailable": 500,
+        "unknown_integration": 422
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid request body",
+              "issues": "${fields}"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "project",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "alert-channels/project",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}"
+        }
+      }
+    },
+    {
+      "fail": "unknown_project",
+      "if": "${project.rows.0} == null",
+      "message": "Project not found"
+    },
+    {
+      "name": "channel",
+      "node": "workflows/alert-channels/save@1",
+      "inputs": {
+        "projectId": "${project.rows.0.id}",
+        "name": "${request.body.name}",
+        "channel": "${request.body.channel}",
+        "channelData": "${request.body.channelData}",
+        "alertTypes": "${request.body.alertTypes}",
+        "environmentTypes": "${request.body.environmentTypes}",
+        "deduplicationKey": "${request.body.deduplicationKey}"
+      }
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "inputs": {
+        "ciphertext": "${channel.sealedSecret}",
+        "aad": "alert-channel"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "alert-channels/show",
+        "params": {
+          "id": "${channel.id}",
+          "secret": "${opened.plaintext}"
+        }
+      }
+    }
+  ],
+  "result": "${shown.rows.0.channel}"
+}

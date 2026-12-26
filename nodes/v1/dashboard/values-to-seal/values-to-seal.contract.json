@@ -1,0 +1,70 @@
+{
+  "id": "dashboard/values-to-seal@1",
+  "description": "Gives the values a change of variables writes, each with the place it is sealed for.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "asked",
+      "copied",
+      "opened"
+    ],
+    "properties": {
+      "asked": {
+        "type": "object",
+        "description": "The form."
+      },
+      "copied": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        },
+        "description": "What a copy takes."
+      },
+      "opened": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        },
+        "description": "Its opened values, in the same order."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "items"
+    ],
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "plaintext",
+            "aad"
+          ],
+          "properties": {
+            "plaintext": {
+              "type": "string"
+            },
+            "aad": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "data/filter@1",
+      "env-vars/show@1"
+    ],
+    "why": "Puts two lists together by their order, which no built-in does; env-vars/show@1 does it for the API's shape and has no place to seal for."
+  }
+}

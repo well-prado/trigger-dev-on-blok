@@ -1,0 +1,15 @@
+{
+  "node": "people/check-email@1",
+  "cases": [
+    { "name": "without settings anybody signs in and nobody is an admin", "input": { "email": "ana@example.com" }, "expect": { "output": { "allowed": true, "admin": false } } },
+    { "name": "an empty setting is no setting", "input": { "email": "ana@example.com", "allowed": "", "admins": "" }, "expect": { "output": { "allowed": true, "admin": false } } },
+    { "name": "the pattern is for the whole address", "input": { "email": "ana@example.com.evil.dev", "allowed": "ana@example\\.com" }, "expect": { "output": { "allowed": false } } },
+    { "name": "one of several addresses, however it is written", "input": { "email": " Bia@Example.com ", "allowed": "ana@example\\.com|bia@example\\.com", "admins": "bia@example\\.com" }, "expect": { "output": { "allowed": true, "admin": true } } },
+    { "name": "a domain alone is everybody there", "input": { "email": "ana@example.com", "allowed": "@example.com|x@y\\.dev" }, "expect": { "output": { "allowed": true } } },
+    { "name": "and nobody at a domain that ends like it", "input": { "email": "ana@notexample.com", "allowed": "@example.com" }, "expect": { "output": { "allowed": false } } },
+    { "name": "the dot of a domain is a dot", "input": { "email": "ana@exampleXcom", "allowed": "@example.com" }, "expect": { "output": { "allowed": false } } },
+    { "name": "a bar in a group or a class splits nothing", "input": { "email": "bia@example.com", "allowed": "(ana|bia)@example[.|]com" }, "expect": { "output": { "allowed": true } } },
+    { "name": "no address is not allowed where there is a list", "input": { "email": null, "allowed": "@example.com" }, "expect": { "output": { "allowed": false } } },
+    { "name": "a pattern that cannot be read lets nobody in", "input": { "email": "ana@example.com", "allowed": "(" }, "expect": { "error": "invalid_pattern" } }
+  ]
+}

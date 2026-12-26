@@ -1,0 +1,172 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-variables",
+  "description": "Edits, deletes or copies values of variables, or hides why one needs a look.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/environment-variables",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "key_unknown": 500,
+        "decrypt_failed": 500,
+        "too_large": 413,
+        "random_unavailable": 503,
+        "mfa_needed": 403
+      },
+      "aliases": [
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/environment-variables/compare"
+        },
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/environment-variables/compare/key/:keyParam"
+        },
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/environment-variables/attention"
+        },
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/environment-variables/attention/key/:keyParam"
+        },
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/environment-variables/key/:keyParam"
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "edit",
+              "delete",
+              "delete-values",
+              "copy-values",
+              "ignore-reasons",
+              "unignore-reasons"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": "environmentVariables",
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/environment-variables",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    },
+    {
+      "fail": "mfa_needed",
+      "if": "${first.rows.0.path} != null",
+      "message": "${first.rows.0.path}"
+    },
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/asked-variable-change",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "asked": "${request.body}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${asked.rows.0.problem} != null",
+      "message": "${asked.rows.0.problem}"
+    },
+    {
+      "name": "opened",
+      "node": "crypto/decrypt@1",
+      "each": "${asked.rows.0.variables}",
+      "inputs": {
+        "ciphertext": "${item.sealed}",
+        "aad": "${request.body.sourceEnvironmentId}/${item.name}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "values",
+      "node": "dashboard/values-to-seal@1",
+      "inputs": {
+        "asked": "${request.body}",
+        "copied": "${asked.rows.0.variables}",
+        "opened": "${opened}"
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "each": "${values.items}",
+      "inputs": {
+        "plaintext": "${item.plaintext}",
+        "aad": "${item.aad}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-variables",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "asked": "${request.body}",
+          "sealed": "${sealed}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "name": "back",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/page-behind",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "referer": "${request.headers.referer}",
+          "panelKey": "${request.body.panelKey}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "success": true,
+    "toast": "${done.rows.0.toast}",
+    "redirectTo": "${back.rows.0.path}"
+  }
+}

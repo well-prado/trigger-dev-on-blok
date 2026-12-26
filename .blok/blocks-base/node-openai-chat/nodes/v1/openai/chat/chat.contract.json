@@ -1,0 +1,295 @@
+{
+  "id": "openai/chat@1",
+  "description": "One OpenAI Chat Completions call (POST {apiBase}/chat/completions), or the same call on any OpenAI-compatible provider through apiBase; implements llm/chat@1. The app names the model. system, when given, goes first as a system message. With jsonSchema (or schema) the answer is constrained to that schema (strict structured output) and returned parsed as json. With tools the reply may ask for some of them: toolCalls, and stopReason tool_use; append message and one {role: tool, toolCallId, content} per call, and ask again. A reply cut by maxTokens is an answer with finishReason (and stopReason) length, not an error. The key comes from the openai connection (apiKey; optional apiBase and organization). Errors are the common codes; rate_limited and upstream_unavailable are retryable.",
+  "implements": "llm/chat@1",
+  "input": {
+    "type": "object",
+    "properties": {
+      "model": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The model id the provider serves; no default."
+      },
+      "system": {
+        "type": "string",
+        "description": "The system prompt, sent as a first system message."
+      },
+      "messages": {
+        "type": "array",
+        "minItems": 1,
+        "description": "The conversation: {role: system | user | assistant, content}; an assistant turn with toolCalls (or a previous answer's message); a {role: tool, toolCallId, content} answer per call. The API's own message fields pass through too.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string"
+            },
+            "content": {
+              "description": "A string, or the API's list of content parts."
+            },
+            "toolCalls": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "input": {}
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              "description": "On an assistant message: the tool calls it made (a previous answer's toolCalls)."
+            },
+            "toolCallId": {
+              "type": "string",
+              "description": "On a tool message: the id of the call it answers."
+            },
+            "isError": {
+              "type": "boolean",
+              "description": "On a tool message: the tool failed."
+            }
+          },
+          "required": [
+            "role"
+          ]
+        }
+      },
+      "temperature": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "maxTokens": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Sent as max_completion_tokens."
+      },
+      "jsonSchema": {
+        "type": "object",
+        "description": "A JSON Schema the answer must fit (OpenAI's strict subset: every property required, additionalProperties false)."
+      },
+      "schema": {
+        "type": "object",
+        "description": "The same as jsonSchema (the llm/chat@1 name); jsonSchema wins when both are given."
+      },
+      "tools": {
+        "type": "array",
+        "description": "Tools the model may call: {name, description?, inputSchema, strict?} (other fields, such as an MCP tool's title or annotations, are ignored). A call comes back in toolCalls (stopReason tool_use).",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+            },
+            "description": {
+              "type": "string"
+            },
+            "inputSchema": {
+              "type": "object",
+              "description": "The JSON Schema of its arguments."
+            },
+            "strict": {
+              "type": "boolean",
+              "description": "Ask the provider to keep the arguments valid against inputSchema."
+            }
+          },
+          "required": [
+            "name",
+            "inputSchema"
+          ]
+        }
+      },
+      "toolChoice": {
+        "description": "auto (default), none, required (call some tool), or {name} (call that tool).",
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "auto",
+              "none",
+              "required"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "required": [
+      "model",
+      "messages"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string",
+        "description": "The reply; empty when the model refused."
+      },
+      "json": {
+        "description": "The reply parsed, when jsonSchema was given and the reply is whole JSON."
+      },
+      "refusal": {
+        "type": "string",
+        "description": "The model's refusal message, when it declined to answer."
+      },
+      "finishReason": {
+        "type": "string",
+        "description": "stop, length (cut by maxTokens), content_filter, tool_calls."
+      },
+      "stopReason": {
+        "type": "string",
+        "description": "finishReason again, as llm/chat@1 names it."
+      },
+      "usage": {
+        "type": "object",
+        "properties": {
+          "inputTokens": {
+            "type": "integer"
+          },
+          "outputTokens": {
+            "type": "integer"
+          },
+          "input": {
+            "type": "integer",
+            "description": "inputTokens again, as llm/chat@1 names it."
+          },
+          "output": {
+            "type": "integer",
+            "description": "outputTokens again, as llm/chat@1 names it."
+          }
+        },
+        "required": [
+          "inputTokens",
+          "outputTokens",
+          "input",
+          "output"
+        ],
+        "additionalProperties": false
+      },
+      "toolCalls": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "input": {
+              "description": "The arguments, parsed."
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "input"
+          ],
+          "additionalProperties": false
+        },
+        "description": "The tools the model asked to call, when stopReason is tool_use."
+      },
+      "message": {
+        "type": "object",
+        "description": "The reply as a message to append to messages for the next turn.",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "toolCalls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "input": {
+                  "description": "The arguments, parsed."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "input"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "text",
+      "finishReason",
+      "stopReason",
+      "usage",
+      "message"
+    ],
+    "additionalProperties": false
+  },
+  "errors": [
+    "invalid_input",
+    "unauthorized",
+    "forbidden",
+    "not_found",
+    "conflict",
+    "quota_exceeded",
+    "rate_limited",
+    "upstream_unavailable",
+    "timeout"
+  ],
+  "retryable": [
+    "rate_limited",
+    "upstream_unavailable"
+  ],
+  "effects": [
+    "network.read"
+  ],
+  "connections": {
+    "openai": {
+      "provider": "openai"
+    }
+  },
+  "uses": {
+    "modules": [
+      "openai/lib@1"
+    ]
+  }
+}

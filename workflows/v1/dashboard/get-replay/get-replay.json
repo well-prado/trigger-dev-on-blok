@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/get-replay",
+  "description": "Reads what the replay window of a run starts with.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/taskruns/:runParam/replay",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-run"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/replay-form",
+        "params": {
+          "id": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "to": "${request.query.environmentIdOverride}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "dashboard/show-replay@1",
+      "inputs": {
+        "found": "${found.rows.0}"
+      }
+    }
+  ],
+  "result": "${shown.form}"
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/manage-task-queue",
+  "description": "Pauses or limits the queue of a task, from the task's page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/tasks/standard/:taskParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          }
+        }
+      },
+      "aliases": [
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/tasks/scheduled/:taskParam"
+        },
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/tasks/buffered/:taskParam"
+        },
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/webhooks/:taskParam"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/manage-queue",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "asked": "${request.body}",
+          "page": null,
+          "showArchived": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "${done.rows.0.done}",
+      "type": "success"
+    }
+  }
+}

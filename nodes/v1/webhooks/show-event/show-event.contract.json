@@ -1,0 +1,86 @@
+{
+  "id": "webhooks/show-event@1",
+  "description": "Writes an event that came for a person to read or to send again, without the headers that only its provider can give.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "event": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The event as JSON text, which keeps the order of its keys."
+      },
+      "headers": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "verifier": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "most": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1,
+        "description": "How many characters are shown at most."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "json",
+      "bytes",
+      "isCut",
+      "headers"
+    ],
+    "properties": {
+      "json": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "bytes": {
+        "type": "integer"
+      },
+      "isCut": {
+        "type": "boolean"
+      },
+      "headers": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "webhooks/lib@1"
+    ],
+    "packages": {
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "json/stringify@1",
+      "text/truncate@1",
+      "data/omit@1"
+    ],
+    "why": "Which headers are signatures is said by the code of the project for each provider, and what is cut must say how big the whole is."
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/finish",
+  "description": "The image is in the registry: the deployment is done. For CLIs that do not read an event stream.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v2/deployments/:deploymentId/finalize",
+      "aliases": [
+        {
+          "path": "/api/v1/deployments/:deploymentId/finalize"
+        }
+      ],
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "errors": {
+        "not_ready": 400,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "skipPromotion": {
+            "type": "boolean"
+          },
+          "imageDigest": {
+            "type": "string"
+          },
+          "skipPushToRegistry": {
+            "type": "boolean"
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid body"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "deployments/finish",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.deploymentId}",
+          "digest": "${request.body.imageDigest}",
+          "skipPromotion": "${request.body.skipPromotion}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.problem} == 'Deployment not found'",
+      "message": "Deployment not found"
+    },
+    {
+      "fail": "not_ready",
+      "if": "${done.rows.0.problem} != null",
+      "message": "${done.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "id": "${request.params.deploymentId}"
+  }
+}

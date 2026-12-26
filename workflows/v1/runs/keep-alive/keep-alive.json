@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/keep-alive",
+  "description": "A worker says its run is still going.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/engine/v1/dev/runs/:runId/snapshots/:snapshotId/heartbeat",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-runner@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "header": "x-trigger-workload-deployment-id",
+        "access": "runner"
+      },
+      "body": {
+        "type": "object"
+      },
+      "aliases": [
+        {
+          "path": "/engine/v1/worker-actions/runs/:runId/snapshots/:snapshotId/heartbeat"
+        },
+        {
+          "path": "/api/v1/workload-actions/runs/:runId/snapshots/:snapshotId/heartbeat"
+        }
+      ],
+      "errors": {
+        "not_found": 401
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/heartbeat",
+        "params": {
+          "id": "${request.params.runId}",
+          "snapshotId": "${request.params.snapshotId}",
+          "caller": "${auth.subject}",
+          "said": "${request.headers.x-trigger-worker-environment-id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${kept.rows.0} == null",
+      "message": "You don't have permissions for this run"
+    }
+  ],
+  "result": {
+    "ok": true
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/report-variables",
+  "description": "Takes the names of the variables a build synced, and keeps those it may not read, for the page of the deployment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/deployments/:deploymentId/build-env-var-report",
+      "maxBodyBytes": 262144,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "synced": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^=\\s\\u0000]+$"
+            }
+          },
+          "syncedParent": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^=\\s\\u0000]+$"
+            }
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Request body is not valid JSON"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "said",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "synced": "${request.body.synced}",
+          "above": "${request.body.syncedParent}"
+        }
+      }
+    },
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "deployments/report-variables",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.deploymentId}",
+          "said": "${said.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${kept.rows.0.isKept} == false",
+      "message": "Deployment not found"
+    }
+  ],
+  "result": {
+    "success": true
+  }
+}

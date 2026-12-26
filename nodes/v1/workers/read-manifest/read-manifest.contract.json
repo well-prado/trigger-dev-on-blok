@@ -1,0 +1,181 @@
+{
+  "id": "workers/read-manifest@1",
+  "description": "Reads what the CLI says a version of the project's code holds into the tasks and queues to store.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "metadata",
+      "stage",
+      "origin"
+    ],
+    "properties": {
+      "metadata": {
+        "type": "object",
+        "required": [
+          "tasks"
+        ],
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "filePath"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "filePath": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "queues": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "concurrencyLimits": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "prompts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "filePath"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "filePath": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "webhookEndpoints": {
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "webhookSubscribers": {
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        }
+      },
+      "stage": {
+        "type": "string",
+        "description": "The type of the environment: a schedule may be for some types only."
+      },
+      "origin": {
+        "type": "string",
+        "description": "The dashboard's address, for the message about timezones."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tasks",
+      "queues",
+      "prompts",
+      "webhooks"
+    ],
+    "properties": {
+      "tasks": {
+        "type": "string",
+        "description": "JSON."
+      },
+      "queues": {
+        "type": "string",
+        "description": "JSON, with the limits too: limit/<name>. One with isGone must not be there anymore."
+      },
+      "prompts": {
+        "type": "string",
+        "description": "JSON, each with the hash that tells its versions apart."
+      },
+      "webhooks": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "JSON: the addresses for providers to call, with who listens to each. Null when the CLI knew no webhooks."
+      }
+    }
+  },
+  "errors": [
+    "invalid_schedule",
+    "invalid_limits",
+    "invalid_webhooks"
+  ],
+  "uses": {
+    "modules": [
+      "runs/options@1",
+      "schedules/times@1",
+      "webhooks/lib@1"
+    ],
+    "packages": {
+      "cron-parser": "4.9.0",
+      "cronstrue": "2.21.0",
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "data/map@1"
+    ],
+    "why": "Reads the manifest of the official CLI: its defaults, durations and the queue every task has."
+  },
+  "properties": [
+    {
+      "name": "both lists are given",
+      "holds": "len(output.tasks) >= 2 && len(output.queues) >= 2"
+    }
+  ],
+  "errorMeanings": {
+    "invalid_schedule": "A task holds a schedule with a wrong cron, timezone or window.",
+    "invalid_limits": "A task, queue or limit asks for limits it cannot have.",
+    "invalid_webhooks": "An address, or one who listens to it, is declared in a way that cannot work."
+  }
+}

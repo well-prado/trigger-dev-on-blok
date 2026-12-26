@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-alert-channels",
+  "description": "Lists the channels alerts can tell, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_alert_channels",
+      "title": "List Alert Channels",
+      "description": "List the project's alert channels that can deliver for an environment: channelId, name, type, the alert and environment types it takes and its target (email address, Slack channel or webhook host). Pass the channelId as a channel notifier, e.g. { type: 'channel', channelId }.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-alerts"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_enabled",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Monitoring alerts are not enabled for this project"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/alert-channels",
+        "params": {
+          "environmentId": "${access.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "channels": "${found.rows.0.channels}"
+  }
+}

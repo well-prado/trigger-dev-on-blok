@@ -1,0 +1,1711 @@
+{
+  "id": "mcp/confirm@1",
+  "description": "Lets a tool of the MCP server change something only after its person approved this very call on a page of the dashboard. The first call fails with the address of that page, and the same call after it goes on, once.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "tool",
+      "userId",
+      "caller",
+      "origin"
+    ],
+    "properties": {
+      "tool": {
+        "type": "string",
+        "description": "The tool's name, as the agent called it."
+      },
+      "userId": {
+        "type": "string",
+        "description": "Who may approve it."
+      },
+      "caller": {
+        "type": "string",
+        "pattern": "^token:",
+        "description": "token:<id>, the token the agent came in with: another one asks anew. An agent that renews its access keeps it."
+      },
+      "origin": {
+        "type": "string",
+        "description": "The address of this server."
+      },
+      "target": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "What it changes: an environment, a project or an organization. Without it, the person's account.",
+        "properties": {
+          "environmentId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        }
+      },
+      "about": {
+        "type": "object",
+        "description": "The IDs the call names, which were already read."
+      },
+      "arguments": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "description": "The ID/slug of the task. List the project's tasks first and ask the user to select one if it's not clear which one to use."
+          },
+          "payload": {
+            "description": "The payload, as the actual value and not a JSON string. It should match the task's payload schema. For a replay, omit it to reuse the original run's."
+          },
+          "options": {
+            "type": "object",
+            "description": "The options of a trigger: queue {name}, delay, idempotencyKey, idempotencyKeyTTL, concurrencyKey, concurrency, debounce {key, delay, mode, maxDelay}, lockToVersion, machine, maxAttempts, maxDuration in seconds, metadata, priority in seconds, region, tags and ttl."
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "taskId"
+              ],
+              "properties": {
+                "taskId": {
+                  "type": "string"
+                },
+                "payload": {},
+                "options": {
+                  "type": "object",
+                  "description": "The options of a trigger: queue {name}, delay, idempotencyKey, idempotencyKeyTTL, concurrencyKey, concurrency, debounce {key, delay, mode, maxDelay}, lockToVersion, machine, maxAttempts, maxDuration in seconds, metadata, priority in seconds, region, tags and ttl."
+                }
+              }
+            },
+            "description": "The runs to create, one per item, each with the same fields and options as trigger_task. Up to 20 items."
+          },
+          "metadata": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "New metadata, as a JSON object, instead of all there is. For a session, null clears it."
+          },
+          "operations": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "set",
+                    "delete",
+                    "append",
+                    "remove",
+                    "increment",
+                    "update"
+                  ]
+                },
+                "key": {
+                  "type": "string"
+                },
+                "value": {}
+              }
+            },
+            "description": "Changes applied in order, each with a type, and a key and a value where it needs them: set, delete, append, remove, increment, or update (replaces all metadata with the given object)."
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "Tags of up to 128 characters. A run or a session can have up to 10; those given for a session replace all it has."
+          },
+          "queue": {
+            "type": "string",
+            "description": "The name of an existing queue to run on. Omit it to use the original run's queue."
+          },
+          "concurrencyKey": {
+            "type": "string",
+            "description": "The concurrency key for the replayed run."
+          },
+          "machine": {
+            "type": "string",
+            "enum": [
+              "micro",
+              "small-1x",
+              "small-2x",
+              "medium-1x",
+              "medium-2x",
+              "large-1x",
+              "large-2x"
+            ],
+            "description": "The machine preset to run on."
+          },
+          "version": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "A version: for a run, a deployed one like 20250101.1 to lock it to (the current one by default); for a prompt, its number."
+          },
+          "region": {
+            "type": "string",
+            "description": "A region's name, as shown by list_regions. A replayed run stays in its own by default."
+          },
+          "delay": {
+            "type": "string",
+            "description": "When to start, as a duration from now like 1h30m or an ISO 8601 date."
+          },
+          "ttl": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "How long the run can stay queued before it expires, as a duration like 10m or a number of seconds."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "An idempotency key for the replayed run."
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The maximum number of attempts for the replayed run."
+          },
+          "maxDuration": {
+            "type": "number",
+            "description": "The maximum duration in seconds of the replayed run."
+          },
+          "priority": {
+            "type": "number",
+            "description": "Priority offset in seconds. Higher values are dequeued sooner."
+          },
+          "queueId": {
+            "type": "string",
+            "description": "The queue ID, starting with queue_. Use list_queues to find it."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "The new per-key concurrency limit: how many runs of each concurrency key may run at once (the whole queue's limit when it has no keys). 0 stops new runs from starting."
+          },
+          "percent": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "description": "Set the per-key limit as a percentage of the environment's concurrency limit instead of a number."
+          },
+          "totalLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "The new total limit: how many runs may run at once across all concurrency keys."
+          },
+          "scheduleId": {
+            "type": "string",
+            "description": "The schedule ID, starts with sched_. Use list_schedules to find it."
+          },
+          "cron": {
+            "type": "string",
+            "description": "A cron expression with 5 fields (minute hour day-of-month month day-of-week), e.g. 0 9 * * 1-5. Seconds are not allowed."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "An IANA timezone the cron is evaluated in, e.g. Europe/London. Defaults to UTC."
+          },
+          "externalId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Your own ID for the schedule, passed to every run it triggers, e.g. a user ID. For an update, null removes it."
+          },
+          "deduplicationKey": {
+            "type": "string",
+            "description": "A key unique in the project. A schedule with this key must not exist yet. It cannot be changed later."
+          },
+          "window": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Spread each run over a window after its fire time, as a duration (30m, 2h, up to 24h) or a share of the gap until the next fire time (50%). For an update, null removes it."
+          },
+          "errorId": {
+            "type": "string",
+            "description": "The error group id, starts with error_. Use list_errors to find it."
+          },
+          "taskIdentifier": {
+            "type": "string",
+            "description": "The task the error group belongs to. Needed only when the same error id occurs in more than one task."
+          },
+          "resolvedInVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The version the fix ships in, recorded on the error group."
+          },
+          "duration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3153600000000,
+            "description": "Ignore for this many milliseconds, e.g. 3600000 for one hour."
+          },
+          "occurrenceRate": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Stop ignoring once it occurs more than this many times per minute."
+          },
+          "totalOccurrences": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Stop ignoring once it occurs this many more times."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why."
+          },
+          "slug": {
+            "type": "string",
+            "description": "The prompt slug."
+          },
+          "textContent": {
+            "type": "string",
+            "description": "The full text content."
+          },
+          "model": {
+            "type": "string",
+            "description": "The model."
+          },
+          "commitMessage": {
+            "type": "string",
+            "description": "A message describing the change."
+          },
+          "shortCode": {
+            "type": "string",
+            "description": "The deployment's short code, as shown by list_deploys."
+          },
+          "branchName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "The branch name, as shown by list_branches."
+          },
+          "days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 365,
+            "description": "Archive preview branches this many days after their last deployment (or creation). null turns automatic archiving off."
+          },
+          "excludedBranches": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "Branch names that are never archived automatically. Replaces the current list; leave it out to keep that."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "The new name."
+          },
+          "runId": {
+            "type": "string",
+            "description": "The ID of the run, starts with run_."
+          },
+          "waitpointId": {
+            "type": "string",
+            "description": "The ID of the waitpoint, starts with waitpoint_"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "timeout",
+              "skip",
+              "cancel",
+              "replay"
+            ],
+            "description": "For a waitpoint: complete gives a token an output, timeout completes a token as timed out, skip ends a wait.for or wait.until now. For runs: cancel stops those that have not finished, replay starts a new run for each."
+          },
+          "output": {
+            "type": "string",
+            "maxLength": 32000,
+            "description": "JSON text the waiting runs receive as the token's output. Only with action complete; defaults to {}"
+          },
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "The session id (session_* friendlyId) or the externalId it was created with."
+          },
+          "channel": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,128}$",
+            "description": "The named side channel to write to."
+          },
+          "value": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "description": "The record to append to the channel's `in` stream. Pass an object for a structured record (e.g. { paused: true }) or a string for a raw record."
+          },
+          "endpointId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The webhook endpoint: its declared id (e.g. payments) or wh_ id. Use list_webhook_endpoints to find it."
+          },
+          "previousSecretTtlSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800,
+            "description": "Keep accepting the replaced secret for this many seconds (at most 604800, 7 days) so deliveries the provider still signs with it keep verifying. Omit or pass 0 to replace it immediately, for example when it leaked."
+          },
+          "secret": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 5000,
+            "description": "The signing secret or public key the provider issued"
+          },
+          "deliveryId": {
+            "type": "string",
+            "description": "The delivery id, starting with whd_. Use list_webhook_deliveries to find it."
+          },
+          "targetId": {
+            "type": "string",
+            "description": "Replay to only this subscriber (its id on the endpoint, from the delivery's targets), even if its filter skipped the event. Omit to replay to every subscriber, re-checking their filters."
+          },
+          "waiterId": {
+            "type": "string",
+            "description": "The waiter's id (waitpoint_...)."
+          },
+          "chatId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "The conversation's chat id: one of its own that start_agent_chat gives it, or makes up when it is left out."
+          },
+          "runIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "pattern": "^run_[0-9A-Za-z]+$"
+            },
+            "description": "Act on these runs, up to 500. Pass either runIds or filter."
+          },
+          "filter": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Act on every run in the environment that matches all of these filters. Without period, from or to, only runs created in the last 7d are selected. Pass either runIds or filter.",
+            "properties": {
+              "status": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs with any of these statuses, like FAILED, COMPLETED or QUEUED"
+              },
+              "taskIdentifier": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs of any of these tasks"
+              },
+              "version": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs of any of these versions, e.g. 20250808.3"
+              },
+              "tag": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs that have any of these tags"
+              },
+              "queue": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs in any of these queues, e.g. task/my-task or a custom queue name"
+              },
+              "region": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs that executed in any of these regions"
+              },
+              "machine": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "micro",
+                    "small-1x",
+                    "small-2x",
+                    "medium-1x",
+                    "medium-2x",
+                    "large-1x",
+                    "large-2x"
+                  ]
+                },
+                "description": "Runs on any of these machine presets"
+              },
+              "batch": {
+                "type": "string",
+                "pattern": "^batch_[0-9A-Za-z]+$",
+                "description": "Runs in this batch"
+              },
+              "schedule": {
+                "type": "string",
+                "pattern": "^sched_[0-9A-Za-z]+$",
+                "description": "Runs triggered by this schedule"
+              },
+              "bulkAction": {
+                "type": "string",
+                "pattern": "^bulk_[0-9A-Za-z]+$",
+                "description": "Runs in this bulk action"
+              },
+              "error": {
+                "type": "string",
+                "pattern": "^error_[0-9A-Za-z]+$",
+                "description": "Runs that failed with this error"
+              },
+              "rootOnly": {
+                "type": "boolean",
+                "description": "Only root runs, not child runs. Cannot be combined with batch or schedule, which always include child runs"
+              },
+              "from": {
+                "type": "string",
+                "description": "Runs created at or after this ISO 8601 timestamp"
+              },
+              "to": {
+                "type": "string",
+                "description": "Runs created at or before this ISO 8601 timestamp"
+              },
+              "period": {
+                "type": "string",
+                "description": "Runs created in the last N time period, e.g. 1h, 7d, 30d. Use period or from/to, not both"
+              }
+            }
+          },
+          "emailNotification": {
+            "type": "boolean",
+            "description": "Email you when the bulk action finishes. Defaults to false"
+          },
+          "bulkActionId": {
+            "type": "string",
+            "description": "The ID of the bulk action, starts with bulk_"
+          },
+          "targetEnvironment": {
+            "type": "string",
+            "enum": [
+              "dev",
+              "staging",
+              "prod",
+              "preview"
+            ],
+            "description": "The environment of the same project to replay the run into"
+          },
+          "targetBranch": {
+            "type": "string",
+            "description": "The branch to replay into: required for preview, optional for a dev environment"
+          },
+          "agentId": {
+            "type": "string",
+            "description": "The agent task ID to chat with. Use get_current_worker to see available agents."
+          },
+          "clientData": {
+            "type": "object",
+            "description": "Client data to include with every message (e.g. userId, model)."
+          },
+          "preload": {
+            "type": "boolean",
+            "description": "Whether to preload the agent before the first message. Here it always is."
+          },
+          "alertId": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "The id of the alert. Use list_alerts to find it."
+          },
+          "notifiers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "channelId"
+              ],
+              "properties": {
+                "type": {
+                  "const": "channel"
+                },
+                "channelId": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              }
+            },
+            "description": "Channels to notify, e.g. [{ type: 'channel', channelId: '<id>' }]. Pass the channelId from list_alert_channels. For an update they replace all it has."
+          },
+          "expiresAt": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "ISO 8601 timestamp in the future after which the alert stops, or \"none\" for no expiry."
+          },
+          "compositeMode": {
+            "type": "string",
+            "enum": [
+              "any",
+              "all"
+            ],
+            "description": "For an alert group: raise when any member, or all members, need attention."
+          },
+          "capabilityKey": {
+            "type": "string",
+            "description": "The capability key to monitor. Use list_alert_capabilities to discover available keys."
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What of the capability is watched, e.g. { scope: { type: 'queue', queue: 'my-queue' } } or { scope: { type: 'errorGroup', taskIdentifier, fingerprint } }.",
+            "properties": {
+              "scope": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type"
+                ],
+                "description": "Defaults to all.",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "queue",
+                      "queuePattern",
+                      "task",
+                      "all",
+                      "errorGroup"
+                    ]
+                  },
+                  "queue": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "taskIdentifier": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "maxLength": 512
+                  }
+                }
+              },
+              "windowSec": {
+                "type": "number"
+              }
+            }
+          },
+          "condition": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false,
+            "description": "The condition that raises the alert, of the kind its capability has: threshold (operator, value, windowSec, holdSec), state (stateKey, holdSec, params), occurrence, or absence (quietWindowSec, at least 1800).",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "threshold",
+                  "state",
+                  "occurrence",
+                  "absence"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  ">",
+                  "<"
+                ]
+              },
+              "value": {
+                "type": "number"
+              },
+              "windowSec": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "holdSec": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "stateKey": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "quietWindowSec": {
+                "type": "integer",
+                "minimum": 1800
+              }
+            }
+          },
+          "behavior": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Optional expiry. Alerts keep firing until they expire or are stopped.",
+            "properties": {
+              "expiresAt": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "ISO 8601 timestamp after which the alert stops."
+              }
+            }
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 20000,
+            "description": "A TRQL query: the one a custom.query alert watches, or the new one of a widget, which replaces the whole query."
+          },
+          "signal": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode"
+            ],
+            "description": "How a custom.query alert reads its query: threshold on a measure, absence of rows, or any matching row. Only valid with custom.query.",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "threshold",
+                  "absence",
+                  "match"
+                ]
+              },
+              "measure": {
+                "type": "string",
+                "maxLength": 128
+              }
+            }
+          },
+          "memberAlertIds": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "Existing active alerts to group. Pass this or members, not both."
+          },
+          "members": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 20,
+            "description": "New alerts to create and group, each shaped like create_alert. Pass this or memberAlertIds, not both.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "capabilityKey",
+                "condition",
+                "notifiers"
+              ],
+              "properties": {
+                "capabilityKey": {
+                  "type": "string"
+                },
+                "params": {
+                  "type": "object"
+                },
+                "condition": {
+                  "type": "object"
+                },
+                "behavior": {
+                  "type": "object"
+                },
+                "notifiers": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "type",
+                      "channelId"
+                    ],
+                    "properties": {
+                      "type": {
+                        "const": "channel"
+                      },
+                      "channelId": {
+                        "type": "string",
+                        "maxLength": 128
+                      }
+                    }
+                  }
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "query": {
+                  "type": "string"
+                },
+                "signal": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "dashboardId": {
+            "type": "string",
+            "pattern": "^dashboard_[A-Za-z0-9]{1,64}$",
+            "description": "The custom dashboard id, starting with dashboard_. Use list_dashboards to find it."
+          },
+          "widgetId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "The widget id, as listed by get_dashboard."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S",
+            "description": "The title of the dashboard, or of the widget."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "The description of the dashboard; an empty string clears it."
+          },
+          "widgets": {
+            "type": "array",
+            "items": {
+              "$ref": "../../../../schemas/dashboard-widget.json"
+            },
+            "description": "The full list of widgets the dashboard should have, in order. One without a position goes below the others, full width."
+          },
+          "display": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "table"
+                  },
+                  "prettyFormatting": {
+                    "type": "boolean"
+                  },
+                  "sorting": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "desc",
+                        "id"
+                      ],
+                      "properties": {
+                        "desc": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type",
+                  "chartType",
+                  "xAxisColumn",
+                  "yAxisColumns",
+                  "groupByColumn",
+                  "stacked",
+                  "sortByColumn",
+                  "sortDirection",
+                  "aggregation"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "chart"
+                  },
+                  "chartType": {
+                    "type": "string",
+                    "enum": [
+                      "bar",
+                      "line"
+                    ]
+                  },
+                  "xAxisColumn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "yAxisColumns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "groupByColumn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "stacked": {
+                    "type": "boolean"
+                  },
+                  "sortByColumn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "sortDirection": {
+                    "type": "string",
+                    "enum": [
+                      "asc",
+                      "desc"
+                    ]
+                  },
+                  "aggregation": {
+                    "type": "string",
+                    "enum": [
+                      "sum",
+                      "avg",
+                      "count",
+                      "min",
+                      "max"
+                    ]
+                  },
+                  "seriesColors": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type",
+                  "column",
+                  "aggregation"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "bignumber"
+                  },
+                  "column": {
+                    "type": "string"
+                  },
+                  "aggregation": {
+                    "type": "string",
+                    "enum": [
+                      "sum",
+                      "avg",
+                      "count",
+                      "min",
+                      "max",
+                      "first",
+                      "last"
+                    ]
+                  },
+                  "sortDirection": {
+                    "type": "string",
+                    "enum": [
+                      "asc",
+                      "desc"
+                    ]
+                  },
+                  "abbreviate": {
+                    "type": "boolean"
+                  },
+                  "prefix": {
+                    "type": "string"
+                  },
+                  "suffix": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "title"
+                  }
+                }
+              }
+            ],
+            "description": "A new display: a table, a chart, a big number or a title section header"
+          },
+          "fillGaps": {
+            "type": "boolean",
+            "description": "Fill time buckets that have no data"
+          },
+          "position": {
+            "type": "object",
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 11
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "w": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "h": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "description": "A new position on the 12-column grid: x 0-11, w 1-12"
+          }
+        }
+      },
+      "note": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "What the arguments alone do not tell the person. The approval is of this too: when it changes, the call asks anew."
+      },
+      "now": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "What the person should also see, like a count, that may change before the call goes on."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "arguments"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "arguments": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "type": "string"
+          },
+          "payload": {},
+          "options": {
+            "type": "object"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "taskId"
+              ],
+              "properties": {
+                "taskId": {
+                  "type": "string"
+                },
+                "payload": {},
+                "options": {
+                  "type": "object",
+                  "description": "The options of a trigger: queue {name}, delay, idempotencyKey, idempotencyKeyTTL, concurrencyKey, concurrency, debounce {key, delay, mode, maxDelay}, lockToVersion, machine, maxAttempts, maxDuration in seconds, metadata, priority in seconds, region, tags and ttl."
+                }
+              }
+            }
+          },
+          "metadata": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "operations": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "set",
+                    "delete",
+                    "append",
+                    "remove",
+                    "increment",
+                    "update"
+                  ]
+                },
+                "key": {
+                  "type": "string"
+                },
+                "value": {}
+              }
+            }
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          "queue": {
+            "type": "string"
+          },
+          "concurrencyKey": {
+            "type": "string"
+          },
+          "machine": {
+            "type": "string",
+            "enum": [
+              "micro",
+              "small-1x",
+              "small-2x",
+              "medium-1x",
+              "medium-2x",
+              "large-1x",
+              "large-2x"
+            ]
+          },
+          "version": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "region": {
+            "type": "string"
+          },
+          "delay": {
+            "type": "string"
+          },
+          "ttl": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxDuration": {
+            "type": "number"
+          },
+          "priority": {
+            "type": "number"
+          },
+          "queueId": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "percent": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          },
+          "totalLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "scheduleId": {
+            "type": "string"
+          },
+          "cron": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "externalId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deduplicationKey": {
+            "type": "string"
+          },
+          "window": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "errorId": {
+            "type": "string"
+          },
+          "taskIdentifier": {
+            "type": "string"
+          },
+          "resolvedInVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "duration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3153600000000
+          },
+          "occurrenceRate": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "totalOccurrences": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "slug": {
+            "type": "string"
+          },
+          "textContent": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "commitMessage": {
+            "type": "string"
+          },
+          "shortCode": {
+            "type": "string"
+          },
+          "branchName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 365
+          },
+          "excludedBranches": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "runId": {
+            "type": "string"
+          },
+          "waitpointId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "timeout",
+              "skip",
+              "cancel",
+              "replay"
+            ]
+          },
+          "output": {
+            "type": "string",
+            "maxLength": 32000
+          },
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "channel": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,128}$"
+          },
+          "value": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "endpointId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "previousSecretTtlSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800
+          },
+          "secret": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 5000
+          },
+          "deliveryId": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "waiterId": {
+            "type": "string"
+          },
+          "chatId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "runIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "pattern": "^run_[0-9A-Za-z]+$"
+            }
+          },
+          "filter": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs with any of these statuses, like FAILED, COMPLETED or QUEUED"
+              },
+              "taskIdentifier": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs of any of these tasks"
+              },
+              "version": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs of any of these versions, e.g. 20250808.3"
+              },
+              "tag": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs that have any of these tags"
+              },
+              "queue": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs in any of these queues, e.g. task/my-task or a custom queue name"
+              },
+              "region": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": "Runs that executed in any of these regions"
+              },
+              "machine": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "micro",
+                    "small-1x",
+                    "small-2x",
+                    "medium-1x",
+                    "medium-2x",
+                    "large-1x",
+                    "large-2x"
+                  ]
+                },
+                "description": "Runs on any of these machine presets"
+              },
+              "batch": {
+                "type": "string",
+                "pattern": "^batch_[0-9A-Za-z]+$",
+                "description": "Runs in this batch"
+              },
+              "schedule": {
+                "type": "string",
+                "pattern": "^sched_[0-9A-Za-z]+$",
+                "description": "Runs triggered by this schedule"
+              },
+              "bulkAction": {
+                "type": "string",
+                "pattern": "^bulk_[0-9A-Za-z]+$",
+                "description": "Runs in this bulk action"
+              },
+              "error": {
+                "type": "string",
+                "pattern": "^error_[0-9A-Za-z]+$",
+                "description": "Runs that failed with this error"
+              },
+              "rootOnly": {
+                "type": "boolean",
+                "description": "Only root runs, not child runs. Cannot be combined with batch or schedule, which always include child runs"
+              },
+              "from": {
+                "type": "string",
+                "description": "Runs created at or after this ISO 8601 timestamp"
+              },
+              "to": {
+                "type": "string",
+                "description": "Runs created at or before this ISO 8601 timestamp"
+              },
+              "period": {
+                "type": "string",
+                "description": "Runs created in the last N time period, e.g. 1h, 7d, 30d. Use period or from/to, not both"
+              }
+            }
+          },
+          "emailNotification": {
+            "type": "boolean"
+          },
+          "bulkActionId": {
+            "type": "string"
+          },
+          "targetEnvironment": {
+            "type": "string",
+            "enum": [
+              "dev",
+              "staging",
+              "prod",
+              "preview"
+            ]
+          },
+          "targetBranch": {
+            "type": "string"
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "clientData": {
+            "type": "object"
+          },
+          "preload": {
+            "type": "boolean"
+          },
+          "alertId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "notifiers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "channelId"
+              ],
+              "properties": {
+                "type": {
+                  "const": "channel"
+                },
+                "channelId": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              }
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "compositeMode": {
+            "type": "string",
+            "enum": [
+              "any",
+              "all"
+            ]
+          },
+          "capabilityKey": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "memberAlertIds": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          "dashboardId": {
+            "type": "string",
+            "pattern": "^dashboard_[A-Za-z0-9]{1,64}$"
+          },
+          "widgetId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "fillGaps": {
+            "type": "boolean"
+          },
+          "position": {
+            "type": "object",
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 11
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "w": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "h": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "params": {
+            "type": "object"
+          },
+          "condition": {
+            "type": "object"
+          },
+          "behavior": {
+            "type": "object"
+          },
+          "signal": {
+            "type": "object"
+          },
+          "members": {
+            "type": "array"
+          },
+          "widgets": {
+            "type": "array"
+          },
+          "display": {}
+        },
+        "description": "The arguments that were approved."
+      }
+    }
+  },
+  "errors": [
+    "confirmation_required",
+    "denied",
+    "not_found",
+    "unauthorized"
+  ],
+  "errorMeanings": {
+    "confirmation_required": "The person has not approved this call yet; the message has the address.",
+    "denied": "The person denied it less than a minute ago.",
+    "not_found": "There is no such environment, project or organization.",
+    "unauthorized": "The key connection is missing."
+  },
+  "keepsWrites": [
+    "confirmation_required"
+  ],
+  "effects": [
+    "db"
+  ],
+  "connections": {
+    "key": {
+      "provider": "secret"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "once/claim@1",
+      "run/signal@1",
+      "auth/magic-link@1"
+    ],
+    "why": "The answer to a wait goes to a run that is still open, and an agent's call has ended by then: the approval has to be found again from the arguments of the next call."
+  },
+  "properties": [
+    {
+      "name": "what goes on is an approval of this very call",
+      "holds": "len(output.id) > 0 && output.arguments == input.arguments"
+    }
+  ]
+}

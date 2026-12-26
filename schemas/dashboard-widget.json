@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A widget somebody gives a dashboard.",
+  "type": "object",
+  "required": [
+    "title",
+    "display"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S"
+    },
+    "query": {
+      "type": "string"
+    },
+    "display": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "table"
+            },
+            "prettyFormatting": {
+              "type": "boolean"
+            },
+            "sorting": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "desc",
+                  "id"
+                ],
+                "properties": {
+                  "desc": {
+                    "type": "boolean"
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "chartType",
+            "xAxisColumn",
+            "yAxisColumns",
+            "groupByColumn",
+            "stacked",
+            "sortByColumn",
+            "sortDirection",
+            "aggregation"
+          ],
+          "properties": {
+            "type": {
+              "const": "chart"
+            },
+            "chartType": {
+              "type": "string",
+              "enum": [
+                "bar",
+                "line"
+              ]
+            },
+            "xAxisColumn": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "yAxisColumns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "groupByColumn": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "stacked": {
+              "type": "boolean"
+            },
+            "sortByColumn": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sortDirection": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "aggregation": {
+              "type": "string",
+              "enum": [
+                "sum",
+                "avg",
+                "count",
+                "min",
+                "max"
+              ]
+            },
+            "seriesColors": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "column",
+            "aggregation"
+          ],
+          "properties": {
+            "type": {
+              "const": "bignumber"
+            },
+            "column": {
+              "type": "string"
+            },
+            "aggregation": {
+              "type": "string",
+              "enum": [
+                "sum",
+                "avg",
+                "count",
+                "min",
+                "max",
+                "first",
+                "last"
+              ]
+            },
+            "sortDirection": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "abbreviate": {
+              "type": "boolean"
+            },
+            "prefix": {
+              "type": "string"
+            },
+            "suffix": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "title"
+            }
+          }
+        }
+      ]
+    },
+    "fillGaps": {
+      "type": "boolean"
+    },
+    "position": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 11
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "w": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "revision": {
+      "type": "string",
+      "description": "Only of one given by itself: the dashboard must still be at it."
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-api-keys",
+  "description": "Makes, copies, revokes or describes an API key of an environment, or limits it to IP addresses.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/apikeys",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422,
+        "random_unavailable": 503
+      },
+      "aliases": [
+        {
+          "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/apikeys/:apiKeyParam"
+        }
+      ],
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "root",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root-key",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "made",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "${root.rows.0.prefix}sk_"
+        ],
+        "length": 24
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-api-keys",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "asked": "${request.body}",
+          "hash": "${made.tokens.0.hash}",
+          "plaintext": "${made.tokens.0.token}",
+          "privateIps": "${env.API_KEY_ALLOW_PRIVATE_IP_RANGES}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.problem} != null && ${request.body.action} != \"create\"",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "name": "answer",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/api-key-answer",
+        "params": {
+          "action": "${request.body.action}",
+          "problem": "${done.rows.0.problem}",
+          "said": "${done.rows.0.said}",
+          "name": "${done.rows.0.name}",
+          "plaintext": "${made.tokens.0.token}"
+        }
+      }
+    }
+  ],
+  "result": "${answer.rows.0.answer}"
+}

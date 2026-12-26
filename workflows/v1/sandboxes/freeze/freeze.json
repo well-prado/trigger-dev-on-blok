@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sandboxes/freeze",
+  "description": "Asks the cloud to save the sandbox of a waiting run, if it still waits.",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "sandbox-freezes",
+      "concurrency": 16,
+      "deadLetter": true
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sandboxes/to-freeze",
+        "params": {
+          "name": "${request.body.name}"
+        }
+      }
+    },
+    {
+      "name": "asked",
+      "node": "http/request@1",
+      "if": "${wanted.rows.0} != null",
+      "connect": {
+        "auth": "sandbox-cloud"
+      },
+      "inputs": {
+        "method": "POST",
+        "url": "${env.SANDBOX_CLOUD}/v1/sandboxes/${wanted.rows.0.id}/freeze",
+        "body": {},
+        "timeoutMs": 30000,
+        "idempotencyHeader": "idempotency-key"
+      },
+      "onError": [
+        {
+          "name": "refused",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "sandboxes/not-frozen",
+            "params": {
+              "name": "${request.body.name}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "name": "${request.body.name}"
+  }
+}

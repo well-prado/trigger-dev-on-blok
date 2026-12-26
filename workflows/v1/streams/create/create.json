@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "streams/create",
+  "description": "A task begins a stream of its run, of its parent or of the first run of its line.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PUT",
+      "path": "/realtime/v1/streams/:runId/:target/:name",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "streams/create",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "runId": "${request.params.runId}",
+          "target": "${request.params.target}",
+          "name": "${request.params.name}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${made.rows.0.status}",
+      "headers": {
+        "content-type": "${made.rows.0.type}"
+      },
+      "rawText": "${made.rows.0.body}"
+    }
+  }
+}

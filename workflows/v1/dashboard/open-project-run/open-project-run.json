@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-project-run",
+  "description": "Leads the address of a run of a project, by its reference, to its page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/projects/v3/:projectRef/runs/:runParam",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/short-address",
+        "params": {
+          "userId": "${auth.subject}",
+          "kind": "run",
+          "id": "${request.params.runParam}",
+          "project": "${request.params.projectRef}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${at.rows.0} == null",
+      "message": "Run not found"
+    }
+  ],
+  "result": {
+    "moved": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${at.rows.0.path}"
+  }
+}

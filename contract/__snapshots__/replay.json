@@ -1,0 +1,413 @@
+{
+ "changes": {
+  "nothing": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "an empty body": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "payload": {
+   "status": "ready",
+   "payload": {
+    "n": 2
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "a payload that is text": {
+   "status": "ready",
+   "payload": "text",
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "a payload that is null": {
+   "status": "ready",
+   "payload": null,
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "a payload in superjson": {
+   "status": "ready",
+   "payload": {
+    "at": "2026-01-01T00:00:00.000Z"
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/super+json",
+   "isReplay": true
+  },
+  "metadata": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 2
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "tags": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "x",
+    "y"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "one tag": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "x"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "no tags": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "queue": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "second",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "the key of its queue": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "machine": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "large-1x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "delay": {
+   "status": "DELAYED",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false
+  },
+  "ttl": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "5m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "ttl in seconds": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "1m30s",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": null,
+   "maxAttempts": 3,
+   "maxDuration": null,
+   "payloadType": "application/json",
+   "isReplay": true
+  },
+  "attempts, length and priority": {
+   "status": "ready",
+   "payload": {
+    "n": 1
+   },
+   "metadata": {
+    "m": 1
+   },
+   "tags": [
+    "a"
+   ],
+   "ttl": "10m",
+   "key": null,
+   "isTest": false,
+   "machine": "small-2x",
+   "queue": "first",
+   "keyInCode": null,
+   "priority": 3,
+   "maxAttempts": 7,
+   "maxDuration": 120,
+   "payloadType": "application/json",
+   "isReplay": true
+  }
+ },
+ "refusals": {
+  "a queue nobody has": {
+   "status": 400,
+   "body": {
+    "error": "Queue \"nothing\" was not found in this environment"
+   }
+  },
+  "too many tags": {
+   "status": 400,
+   "body": {
+    "error": "Runs can only have 10 tags, you're trying to set 11."
+   }
+  }
+ },
+ "versions": {
+  "itself": null,
+  "named": "first",
+  "latest": null,
+  "none such": {
+   "status": 400,
+   "said": {
+    "error": "Version 20200101.1 was not found in this environment"
+   }
+  },
+  "region": {
+   "status": 400,
+   "said": {
+    "error": "The region you specified doesn't exist (\"moon\")."
+   }
+  }
+ }
+}

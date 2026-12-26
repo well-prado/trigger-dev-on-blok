@@ -1,0 +1,182 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "env-vars/update",
+  "description": "Changes the value a variable of the project has in one environment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PUT",
+      "path": "/api/v1/projects/:projectRef/envvars/:environment/:name",
+      "aliases": [
+        {
+          "method": "POST"
+        }
+      ],
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-any@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "variables-write"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "availability": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "runs",
+              "builds"
+            ],
+            "properties": {
+              "runs": {
+                "type": "boolean"
+              },
+              "builds": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "wrong_project": 400,
+        "not_found": 404,
+        "unknown_variable": 404,
+        "empty_value": 400,
+        "no_valid_variable": 400,
+        "name_too_long": 400,
+        "available_nowhere": 400,
+        "runs_required": 400,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "too_large": 413,
+        "random_unavailable": 503
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "${request.params.environment}",
+          "branch": "${request.headers.x-trigger-branch}"
+        }
+      }
+    },
+    {
+      "fail": "wrong_project",
+      "if": "${environment.rows.0.wrongProject} == true",
+      "message": "Invalid project ref for this API key. Make sure you are using an API key associated with that project."
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "${environment.rows.0.missing}"
+    },
+    {
+      "name": "known",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "env-vars/exists",
+        "params": {
+          "environmentId": "${environment.rows.0.id}",
+          "name": "${request.params.name}"
+        }
+      }
+    },
+    {
+      "fail": "unknown_variable",
+      "if": "${known.rows.0} == null",
+      "message": "Environment variable not found"
+    },
+    {
+      "name": "trimmed",
+      "node": "text/normalize@1",
+      "inputs": {
+        "text": "${request.body.value}"
+      }
+    },
+    {
+      "fail": "empty_value",
+      "if": "${trimmed.text} == ''",
+      "message": "Environment variable values can't be empty."
+    },
+    {
+      "name": "accepted",
+      "node": "env-vars/accept@1",
+      "inputs": {
+        "variables": [
+          {
+            "name": "${request.params.name}",
+            "value": "${request.body.value}"
+          }
+        ],
+        "availability": "${request.body.availability}",
+        "environmentType": "${environment.rows.0.type}"
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "each": "${accepted.variables}",
+      "inputs": {
+        "plaintext": "${item.value}",
+        "aad": "${environment.rows.0.id}/${item.name}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "sealedText",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${sealed}"
+      }
+    },
+    {
+      "name": "saved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "env-vars/set",
+        "params": {
+          "environmentId": "${environment.rows.0.id}",
+          "names": "${accepted.names}",
+          "sealed": "${sealedText.text}",
+          "inRuns": "${accepted.inRuns}",
+          "inBuilds": "${accepted.inBuilds}",
+          "isSecret": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "success": true
+  }
+}

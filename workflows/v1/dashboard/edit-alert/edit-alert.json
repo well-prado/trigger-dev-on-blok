@@ -1,0 +1,128 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/edit-alert",
+  "description": "Resolves, stops, edits, starts again or deletes the alert of a page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/alerts/:alertId",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 400
+      },
+      "errorBody": {
+        "body": {
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid action"
+            }
+          }
+        }
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "resolve",
+              "stop",
+              "delete",
+              "activate",
+              "edit",
+              "ungroup"
+            ]
+          },
+          "compositeMode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "any",
+              "all",
+              null
+            ]
+          },
+          "notifierIds": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "pattern": "\\S"
+          },
+          "respond": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "json",
+              null
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Alerts ask their questions only in ClickHouse."
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/edit-alert",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "userId": "${auth.subject}",
+          "alert": "${request.params.alertId}",
+          "said": "${request.body}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.status} == 404",
+      "message": "Alert not found"
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.status} != 200",
+      "message": "${done.rows.0.problem}"
+    }
+  ],
+  "result": {
+    "ok": true,
+    "redirectTo": "${done.rows.0.leads}"
+  }
+}

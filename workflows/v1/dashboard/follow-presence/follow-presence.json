@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/follow-presence",
+  "description": "Tells whether `trigger dev` is connected to a development environment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/presence",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "live": {
+        "on": [
+          "presence:${request.params.envParam}"
+        ],
+        "every": "5s"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "now",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/presence",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "seen": "${request.live.cursor}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "events": "${now.rows.0.events}"
+  }
+}

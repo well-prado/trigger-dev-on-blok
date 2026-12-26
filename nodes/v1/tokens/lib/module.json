@@ -1,0 +1,4 @@
+{
+  "id": "tokens/lib@1",
+  "description": "Finds the caller behind a secret key or a personal access token."
+}

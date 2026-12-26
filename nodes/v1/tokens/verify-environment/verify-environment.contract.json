@@ -1,0 +1,112 @@
+{
+  "id": "tokens/verify-environment@1",
+  "description": "Checks an environment secret key (tr_dev_..., tr_prod_...) and names its environment.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string"
+      },
+      "headers": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Which branch of its environment a key means.",
+        "properties": {
+          "x-trigger-branch": {
+            "type": "string"
+          }
+        }
+      },
+      "ip": {
+        "type": "string",
+        "description": "Where the request comes from, for a key that works from some addresses only."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "subject",
+      "tenantId",
+      "roles",
+      "scopes",
+      "rateLimit"
+    ],
+    "properties": {
+      "subject": {
+        "type": "string",
+        "description": "The user's id, or the environment's."
+      },
+      "tenantId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The environment's organization; null for a person."
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "personal",
+            "environment"
+          ]
+        }
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "What it opens: admin for everything, or less for a session of the CLI."
+      },
+      "rateLimit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key"
+        ],
+        "description": "Whose allowance of blok.json's rateLimits a call spends.",
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "errors": [
+    "unauthorized"
+  ],
+  "errorMeanings": {
+    "unauthorized": "The credential is of another kind, unknown, revoked or expired."
+  },
+  "effects": [
+    "db.read",
+    "db.touch"
+  ],
+  "uses": {
+    "modules": [
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "auth/api-key-verify@1",
+      "jwt/verify@1"
+    ],
+    "why": "The official SDK and CLI fix the token formats (tr_pat_, tr_dev_, tr_prod_), which name a user or an environment of this app's own tables; @blok/auth keys are bk_ and name a user only."
+  },
+  "properties": [
+    {
+      "name": "a caller has exactly one kind",
+      "holds": "len(output.roles) == 1"
+    }
+  ]
+}

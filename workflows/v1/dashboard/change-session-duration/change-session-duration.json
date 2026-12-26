@@ -1,0 +1,99 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-session-duration",
+  "description": "Changes how long a person stays signed in: their other sign-ins end.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/account/session-duration",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "refused": 422,
+        "invalid_input": 500
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "sessionDuration"
+        ],
+        "properties": {
+          "sessionDuration": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/session-seconds",
+        "params": {
+          "userId": "${auth.subject}",
+          "seconds": "${request.body.sessionDuration}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${kept.rows.0} == null",
+      "message": "Invalid session duration"
+    },
+    {
+      "name": "ended",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/ended-sessions",
+        "params": {
+          "userId": "${auth.subject}",
+          "token": "${request.cookies.blok_session}",
+          "only": false
+        }
+      }
+    },
+    {
+      "name": "revoked",
+      "node": "jwt/revoke@1",
+      "each": "${ended.rows}",
+      "inputs": {
+        "jwtId": "${item.id}",
+        "expiresAt": "${item.expiresAt}"
+      }
+    },
+    {
+      "name": "opened",
+      "node": "dashboard/sign-in@1",
+      "inputs": {
+        "renew": "${auth.subject}",
+        "next": "/account/security"
+      },
+      "connect": {
+        "jwt": "jwt",
+        "totp-key": "token-key"
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "Session duration updated.",
+      "type": "success"
+    },
+    "redirectTo": "/account/security"
+  },
+  "response": {
+    "cookies": {
+      "blok_session": {
+        "value": "${opened.session}",
+        "maxAge": 31556952
+      }
+    }
+  }
+}

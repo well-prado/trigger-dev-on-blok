@@ -1,0 +1,60 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "externalRef",
+    "name",
+    "slug",
+    "createdAt",
+    "defaultRegion",
+    "organization"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "externalRef": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "defaultRegion": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "organization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "slug",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

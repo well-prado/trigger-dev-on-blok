@@ -1,0 +1,92 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-variable",
+  "description": "Shows a variable in every environment, beside the list.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/environment-variables/key/:keyParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "key_missing": 500,
+        "key_invalid": 500,
+        "key_unknown": 500,
+        "decrypt_failed": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "read",
+      "node": "workflows/dashboard/open-variables@1",
+      "inputs": {
+        "environmentId": "${access.rows.0.id}",
+        "userId": "${auth.subject}",
+        "name": null
+      }
+    },
+    {
+      "name": "listed",
+      "node": "dashboard/list-variables@1",
+      "inputs": {
+        "known": "${read.known}",
+        "opened": "${read.opened}",
+        "query": "${request.query}"
+      }
+    },
+    {
+      "name": "one",
+      "node": "dashboard/show-variable@1",
+      "inputs": {
+        "known": "${read.known}",
+        "opened": "${read.opened}",
+        "name": "${request.params.keyParam}",
+        "query": "${request.query}"
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": "environmentVariables",
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/environment-variables/key/${request.params.keyParam}",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "environmentVariables": "${listed.page}",
+    "environmentVariablesKeyKeyParam": "${one.page}"
+  },
+  "response": {
+    "page": "EnvironmentVariables/Key",
+    "redirect": "${first.rows.0.path}"
+  }
+}

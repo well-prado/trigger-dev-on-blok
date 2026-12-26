@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/create-organization",
+  "description": "Creates an organization from the dashboard.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/new",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "random_unavailable": 503,
+        "organization_limit": 422,
+        "invalid_input": 422
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "orgName"
+        ],
+        "properties": {
+          "orgName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 50
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "workflows/organizations/make@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "title": "${request.body.orgName}",
+        "companyUrl": "${request.body.companyUrl}",
+        "companySize": "${request.body.companySize}"
+      }
+    },
+    {
+      "name": "pictured",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/made-organization",
+        "params": {
+          "organizationId": "${made.id}",
+          "companyUrl": "${request.body.companyUrl}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "redirectTo": "/orgs/${made.slug}"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/search-webhook-endpoints",
+  "description": "Searches the webhook endpoints of an environment for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "search_webhook_endpoints",
+      "title": "Search Webhook Endpoints",
+      "description": "Search the webhook endpoints of an environment by subscriber (task or agent id), provider source, status (active by default, or inactive or disabled) and text in the declared id. Returns up to 50 per page with a cursor for the next page, and the subscribers and sources you can filter by.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-webhooks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "subscribers": "${request.body.subscribers}",
+          "sources": "${request.body.sources}",
+          "statuses": "${request.body.statuses}",
+          "search": "${request.body.search}",
+          "cursor": "${request.body.cursor}"
+        },
+        "as": {
+          "statuses": "statuses"
+        },
+        "known": {
+          "statuses": [
+            "active",
+            "inactive",
+            "disabled"
+          ]
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/webhooks",
+        "params": {
+          "environmentId": "${access.id}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "asked": {
+            "subscribers": "${request.body.subscribers}",
+            "sources": "${request.body.sources}",
+            "statuses": "${request.body.statuses}",
+            "search": "${request.body.search}",
+            "cursor": "${request.body.cursor}"
+          }
+        }
+      }
+    }
+  ],
+  "result": {
+    "endpoints": "${found.rows.0.page.endpoints}",
+    "cursor": "${found.rows.0.page.pagination.next}",
+    "filterOptions": "${found.rows.0.page.filterOptions}"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/search-logs",
+  "description": "Searches the logs of an environment for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "search_logs",
+      "title": "Search Logs",
+      "description": "Search the logs of an environment, newest first, like the Logs page in the dashboard. Filter by text, level, task, run and time period (default 1d; pass either period or from and to). Messages are shortened in the list; use get_log with a returned log ID to read one in full. When a cursor comes back there may be more.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "search": "${request.body.search}",
+          "levels": "${request.body.levels}",
+          "tasks": "${request.body.tasks}",
+          "runId": "${request.body.runId}",
+          "period": "${request.body.period}",
+          "from": "${request.body.from}",
+          "to": "${request.body.to}",
+          "limit": "${request.body.limit}",
+          "cursor": "${request.body.cursor}"
+        },
+        "as": {
+          "levels": "levels"
+        },
+        "known": {
+          "levels": [
+            "TRACE",
+            "DEBUG",
+            "INFO",
+            "WARN",
+            "ERROR"
+          ]
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/logs",
+        "params": {
+          "environmentId": "${access.id}",
+          "asked": {
+            "search": "${request.body.search}",
+            "levels": "${request.body.levels}",
+            "tasks": "${request.body.tasks}",
+            "runId": "${request.body.runId}",
+            "period": "${request.body.period}",
+            "from": "${request.body.from}",
+            "to": "${request.body.to}",
+            "cursor": "${request.body.cursor}",
+            "pageSize": "${asked.limit}"
+          }
+        }
+      }
+    },
+    {
+      "fail": "invalid_params",
+      "if": "${found.rows.0.error} != null",
+      "message": "${found.rows.0.error}"
+    }
+  ],
+  "result": {
+    "logs": "${found.rows.0.logs}",
+    "cursor": "${found.rows.0.pagination.next}",
+    "searchedTo": "${found.rows.0.progress.searchedTo}"
+  }
+}

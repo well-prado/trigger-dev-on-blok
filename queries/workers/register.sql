@@ -1,0 +1,2 @@
+-- Stores a version of the code of an environment, and gives it back.
+SELECT register_worker(:environmentId, CAST(:about AS jsonb) || jsonb_build_object('queues', (SELECT jsonb_agg(name) FROM jsonb_array_elements(CAST(:queues AS jsonb)) q, jsonb_to_record(q.value) AS r (name text, "isGone" boolean) WHERE name NOT LIKE 'limit/%' AND "isGone" IS NOT TRUE)), CAST(:tasks AS jsonb), CAST(:queues AS jsonb)) AS worker

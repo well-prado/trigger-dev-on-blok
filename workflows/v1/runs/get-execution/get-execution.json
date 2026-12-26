@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/get-execution",
+  "description": "Where a run is now, for its worker, with what completed the waits it came out of.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/engine/v1/dev/runs/:runId/snapshots/latest",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-runner@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runner"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "aliases": [
+        {
+          "path": "/engine/v1/worker-actions/runs/:runId/snapshots/latest"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/execution",
+        "params": {
+          "id": "${request.params.runId}",
+          "caller": "${auth.subject}",
+          "said": "${request.headers.x-trigger-worker-environment-id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Failed to retrieve latest snapshot"
+    }
+  ],
+  "result": {
+    "execution": "${found.rows.0.execution}"
+  }
+}

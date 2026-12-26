@@ -1,0 +1,173 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-widgets",
+  "description": "Adds a widget to a dashboard, changes, renames, copies or removes one, or places them all.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/dashboards/:dashboardId/widgets",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "conflict": 409,
+        "invalid_widget": 400,
+        "invalid_input": 400,
+        "invalid_json": 400,
+        "invalid_request": 400
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "add",
+              "update",
+              "rename",
+              "delete",
+              "duplicate",
+              "layout"
+            ]
+          },
+          "widgetId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "newId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "query": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "config": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "layout": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "places",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${request.body.layout}"
+      },
+      "if": "${request.body.layout} != null"
+    },
+    {
+      "name": "drawn",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${request.body.config}"
+      },
+      "if": "${request.body.config} != null"
+    },
+    {
+      "fail": "invalid_widget",
+      "if": "(${request.body.action} == 'layout' && ${request.body.layout} == null) || ((${request.body.action} == 'add' || ${request.body.action} == 'update') && (${request.body.config} == null || ${request.body.title} == null || ${request.body.query} == null))",
+      "message": "Invalid form data"
+    },
+    {
+      "name": "checked",
+      "node": "query-dashboards/check-widgets@1",
+      "inputs": {
+        "widgets": [
+          {
+            "title": "${request.body.title}",
+            "query": "${request.body.query}",
+            "display": "${drawn.value}"
+          }
+        ]
+      },
+      "if": "${request.body.config} != null && ${request.body.title} != null && ${request.body.query} != null"
+    },
+    {
+      "name": "kept",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-widgets",
+        "params": {
+          "organizationId": "${access.rows.0.organizationId}",
+          "dashboardId": "${request.params.dashboardId}",
+          "asked": "${request.body}",
+          "widgets": "${checked.widgets}"
+        }
+      },
+      "if": "(${request.body.action} == 'add' || ${request.body.action} == 'update') && ${checked.widgets} != null"
+    },
+    {
+      "fail": "conflict",
+      "if": "${kept.rows.0.done.problem} == 'conflict'",
+      "message": "${kept.rows.0.done.message}"
+    },
+    {
+      "fail": "not_found",
+      "if": "${kept.rows.0.done.problem} != null",
+      "message": "${kept.rows.0.done.message}"
+    },
+    {
+      "name": "changed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/change-widgets",
+        "params": {
+          "organizationId": "${access.rows.0.organizationId}",
+          "dashboardId": "${request.params.dashboardId}",
+          "asked": "${request.body}",
+          "widgets": null
+        }
+      },
+      "if": "${request.body.action} != 'add' && ${request.body.action} != 'update'"
+    },
+    {
+      "fail": "conflict",
+      "if": "${changed.rows.0.done.problem} == 'conflict'",
+      "message": "${changed.rows.0.done.message}"
+    },
+    {
+      "fail": "not_found",
+      "if": "${changed.rows.0.done.problem} != null",
+      "message": "${changed.rows.0.done.message}"
+    }
+  ],
+  "result": {
+    "success": true,
+    "widgetId": "${kept.rows.0.done.widgetId}",
+    "updatedTitle": "${kept.rows.0.done.updatedTitle}",
+    "renamedTitle": "${changed.rows.0.done.renamedTitle}",
+    "deletedTitle": "${changed.rows.0.done.deletedTitle}",
+    "duplicatedTitle": "${changed.rows.0.done.duplicatedTitle}"
+  }
+}

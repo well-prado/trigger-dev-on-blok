@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/revoke-access-token",
+  "description": "Ends a personal access token of a person.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/revoke-token",
+        "params": {
+          "userId": "${request.body.userId}",
+          "id": "${request.body.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0} == null",
+      "message": "Token not found"
+    }
+  ],
+  "result": {
+    "toast": {
+      "message": "Personal Access Token revoked",
+      "type": "success"
+    },
+    "redirectTo": "/account/tokens"
+  }
+}

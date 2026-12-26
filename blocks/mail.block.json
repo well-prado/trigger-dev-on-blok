@@ -1,0 +1,17 @@
+{
+  "name": "@blok/mail",
+  "slug": "mail",
+  "version": "1.5.0",
+  "adapter": "smtp",
+  "files": {
+    "nodes/v1/mail/send/send.contract.json": "sha256:ba005636a396b9acc11ed97dc630c6646e31a5954eac77fc3cb3b5d70c5e1ea6",
+    "nodes/v1/mail/send/send.mjs": "sha256:cedd8568beb55ba6b06d62f63f586248e19b1edee90644b09f22a466771a83f0",
+    "nodes/v1/mail/send/send.test.json": "sha256:27d7e7f82296ba271ed637e1cd58d3e17abd5088c49773b69fa6370679b4f250",
+    "nodes/v1/mail/send/smtp.mjs": "sha256:29f01d4359865900e3d713b9874234ebea7bd4f69045cc1a64962f528a83040b",
+    "nodes/v2/mail/send/send.contract.json": "sha256:d0661df647a361b9946acf11d560013c11559a990bc761170dd513324b59be42",
+    "nodes/v2/mail/send/send.mjs": "sha256:435b9df99ca20fbc642910ceaf0116e5efa0941c2647e1497306bd52b0253971",
+    "nodes/v2/mail/send/send.test.json": "sha256:678a792b0e822d58b28ae94cf78bb241c3bcd59eddc27cac201de052b2ba4822",
+    "nodes/v2/mail/send/smtp.mjs": "sha256:29f01d4359865900e3d713b9874234ebea7bd4f69045cc1a64962f528a83040b",
+    "workflows/v1/mail/send/send.json": "sha256:0afaaecc4d72b0c96f2b8c50db89c8394c274284bfc6c1f26c1e1c90cb6fe15c"
+  }
+}

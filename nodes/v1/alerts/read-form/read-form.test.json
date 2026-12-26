@@ -1,0 +1,166 @@
+{
+  "node": "alerts/read-form@1",
+  "cases": [
+    {
+      "name": "an e-mail",
+      "input": {
+        "type": "EMAIL",
+        "channelValue": "a@b.com",
+        "alertTypes": "TASK_RUN",
+        "environmentTypes": [
+          "PRODUCTION",
+          "PREVIEW"
+        ]
+      },
+      "expect": {
+        "output": {
+          "name": "Email to a@b.com",
+          "channel": "email",
+          "channelData": {
+            "email": "a@b.com"
+          },
+          "alertTypes": [
+            "run_failure"
+          ],
+          "environmentTypes": [
+            "PRODUCTION",
+            "PREVIEW"
+          ],
+          "wrong": null,
+          "page": "alerts"
+        }
+      }
+    },
+    {
+      "name": "with no kind it is an e-mail",
+      "input": {
+        "type": null,
+        "channelValue": "nope",
+        "alertTypes": "TASK_RUN",
+        "environmentTypes": [
+          "PRODUCTION",
+          "PREVIEW"
+        ]
+      },
+      "expect": {
+        "output": {
+          "channel": "email",
+          "wrong": "Must be a valid email address"
+        }
+      }
+    },
+    {
+      "name": "a webhook",
+      "input": {
+        "type": "WEBHOOK",
+        "channelValue": "https://a.com/x",
+        "alertTypes": [
+          "DEPLOYMENT_FAILURE",
+          "DEPLOYMENT_SUCCESS"
+        ],
+        "environmentTypes": [
+          "PRODUCTION",
+          "PREVIEW"
+        ]
+      },
+      "expect": {
+        "output": {
+          "name": "Webhook to a.com",
+          "channel": "webhook",
+          "channelData": {
+            "url": "https://a.com/x"
+          },
+          "alertTypes": [
+            "deployment_failure",
+            "deployment_success"
+          ],
+          "wrong": null
+        }
+      }
+    },
+    {
+      "name": "not a URL",
+      "input": {
+        "type": "WEBHOOK",
+        "channelValue": "nope",
+        "alertTypes": "TASK_RUN",
+        "environmentTypes": [
+          "PRODUCTION",
+          "PREVIEW"
+        ]
+      },
+      "expect": {
+        "output": {
+          "wrong": "Must be a valid URL"
+        }
+      }
+    },
+    {
+      "name": "a Slack channel",
+      "input": {
+        "type": "SLACK",
+        "channelValue": "C1/ops",
+        "alertTypes": "TASK_RUN",
+        "environmentTypes": [
+          "PRODUCTION",
+          "PREVIEW"
+        ],
+        "integrationId": "i"
+      },
+      "expect": {
+        "output": {
+          "name": "Slack message to ops",
+          "channel": "slack",
+          "channelData": {
+            "channelId": "C1",
+            "channelName": "ops",
+            "integrationId": "i"
+          },
+          "wrong": null
+        }
+      }
+    },
+    {
+      "name": "no Slack channel",
+      "input": {
+        "type": "SLACK",
+        "channelValue": "ops",
+        "alertTypes": "TASK_RUN",
+        "environmentTypes": [
+          "PRODUCTION",
+          "PREVIEW"
+        ]
+      },
+      "expect": {
+        "output": {
+          "wrong": "Must select a Slack channel"
+        }
+      }
+    },
+    {
+      "name": "a form that does not ask what to tell",
+      "input": {
+        "type": "EMAIL",
+        "channelValue": "a@b.com",
+        "alertTypes": null,
+        "environmentTypes": null
+      },
+      "expect": {
+        "output": {
+          "alertTypes": [
+            "run_failure",
+            "deployment_failure",
+            "deployment_success"
+          ],
+          "environmentTypes": [
+            "DEVELOPMENT",
+            "STAGING",
+            "PRODUCTION",
+            "PREVIEW"
+          ],
+          "page": "alerts/channels"
+        }
+      }
+    }
+  ]
+}

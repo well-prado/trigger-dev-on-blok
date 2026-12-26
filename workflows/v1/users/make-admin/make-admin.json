@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "users/make-admin",
+  "description": "Lets a person run this server through its admin API. Its operator runs it from a terminal.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "users/make-admin",
+        "params": {
+          "email": "${request.body.email}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${made.rows.0} == null",
+      "message": "Nobody signed up with this address"
+    }
+  ],
+  "result": {
+    "id": "${made.rows.0.id}"
+  }
+}

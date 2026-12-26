@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-dashboard",
+  "description": "Shows a dashboard in full to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_dashboard",
+      "title": "Get Dashboard",
+      "description": "Get one custom dashboard in full: its title, description, revision and every widget with its title, display settings, grid position and TRQL query. Use list_dashboards to find the dashboard id.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-query"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.dashboardId}",
+        "prefix": "dashboard_"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "query-dashboards/get",
+        "params": {
+          "environmentId": "${access.id}",
+          "dashboardId": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Dashboard not found. Call list_dashboards for those there are."
+    }
+  ],
+  "result": "${found.rows.0.dashboard}"
+}

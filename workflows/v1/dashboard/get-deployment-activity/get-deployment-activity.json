@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/get-deployment-activity",
+  "description": "Counts the deployments of each day, or lists those of one.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/deployments/activity",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/deployment-activity",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "day": "${request.query.day}",
+          "timezone": "${request.cookies.timezone}"
+        }
+      }
+    }
+  ],
+  "result": "${shown.rows.0.activity}"
+}

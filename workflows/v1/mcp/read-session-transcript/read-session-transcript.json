@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/read-session-transcript",
+  "description": "Reads the saved conversation of a session for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "read_session_transcript",
+      "title": "Read Session Transcript",
+      "description": "Read a session's saved conversation: what the end user sent and what the agent answered. Pages go backward from the newest message; pass the returned cursor as before for earlier messages. Sessions whose agent loads its history from its own store have no saved transcript.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-sessions"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.sessionId}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "before": "${request.body.before}",
+          "limit": "${request.body.maxMessages}"
+        }
+      }
+    },
+    {
+      "name": "file",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/transcript-asked",
+        "params": {
+          "environmentId": "${access.id}",
+          "session": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${file.rows.0} == null",
+      "message": "Session not found"
+    },
+    {
+      "name": "read",
+      "node": "sessions/read-transcript@1",
+      "connect": {
+        "s3": "s3"
+      },
+      "inputs": {
+        "key": "${file.rows.0.key}",
+        "limit": "${asked.limit}",
+        "before": "${request.body.before}"
+      }
+    },
+    {
+      "name": "seen",
+      "node": "dashboard/show-transcript@1",
+      "inputs": {
+        "transcript": "${read.transcript}",
+        "start": "${read.start}",
+        "total": "${read.total}"
+      }
+    }
+  ],
+  "result": {
+    "messages": "${seen.page.messages}",
+    "cursor": "${seen.page.nextCursor}",
+    "total": "${read.total}"
+  }
+}

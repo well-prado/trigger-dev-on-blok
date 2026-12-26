@@ -1,0 +1,125 @@
+{
+  "node": "tokens/verify-runner@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'sealed')"
+    },
+    {
+      "sql": "INSERT INTO worker_groups (id, name) VALUES ('g_1', 'main')"
+    },
+    {
+      "sql": "INSERT INTO worker_group_tokens (group_id, token_hash) VALUES ('g_1', '2a127e10d1b24e816703c4152060267649ba03fe0175f7649fe0e20cddc79ed9')"
+    },
+    {
+      "sql": "INSERT INTO worker_group_tokens (group_id, token_hash, is_child) VALUES ('g_1', '6143b0beae7f7bad539f7f469a837f2628c431f6d333129067256cd695a81be6', true)"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string",
+        "enum": [
+          "tr_wgt_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a supervisor's token names its group",
+      "input": {
+        "credential": "tr_wgt_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "output": {
+          "subject": "g_1",
+          "tenantId": null,
+          "roles": [
+            "supervisor"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a secret key names its environment",
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "tenantId": "org_1",
+          "roles": [
+            "environment"
+          ]
+        }
+      }
+    },
+    {
+      "name": "an unknown token is refused",
+      "input": {
+        "credential": "tr_wgt_BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a child token is known as one",
+      "input": {
+        "credential": "tr_wgt_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      },
+      "expect": {
+        "output": {
+          "subject": "g_1",
+          "roles": [
+            "child-supervisor"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a token that was replaced opens its group while it may",
+      "setup": [
+        {
+          "sql": "UPDATE worker_group_tokens SET previous_hash = '60802623c8aa9215748002f960b927e31ee6882b3df64f7d8580d3669e8793cf', previous_until = now() + interval '1 hour' WHERE NOT is_child"
+        }
+      ],
+      "input": {
+        "credential": "tr_wgt_DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "expect": {
+        "output": {
+          "subject": "g_1",
+          "roles": [
+            "supervisor"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a token that was replaced ends with its time",
+      "setup": [
+        {
+          "sql": "UPDATE worker_group_tokens SET previous_hash = '60802623c8aa9215748002f960b927e31ee6882b3df64f7d8580d3669e8793cf', previous_until = now() + interval '-1 second' WHERE NOT is_child"
+        }
+      ],
+      "input": {
+        "credential": "tr_wgt_DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    }
+  ]
+}

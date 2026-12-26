@@ -1,0 +1,142 @@
+{
+  "node": "runs/allow@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'k1.AAAAAAAAAAAAAAAAsLhBA4TZwthAW_xEmrObzrAhzt-55R-tOKQC2kUc0Q-ahZVznVPZ55uv-t6zKJw')"
+    },
+    {
+      "sql": "INSERT INTO runs (id, environment_id, task, execution_status, status, note, payload_type, queue, trigger_function, tags) VALUES ('run_1', 'env_1', 'echo', 'QUEUED', 'QUEUED', 'made', 'application/json', 'task/echo', 'trigger', ARRAY['user:1'])"
+    }
+  ],
+  "cases": [
+    {
+      "name": "a tag of the run opens it",
+      "input": {
+        "scopes": [
+          "read:tags:user:1"
+        ],
+        "action": "read",
+        "environmentId": "env_1",
+        "runId": "run_1"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "its task opens it",
+      "input": {
+        "scopes": [
+          "read:tasks:echo"
+        ],
+        "action": "read",
+        "environmentId": "env_1",
+        "runId": "run_1"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "another run's id does not",
+      "input": {
+        "scopes": [
+          "read:runs:run_2"
+        ],
+        "action": "read",
+        "environmentId": "env_1",
+        "runId": "run_1"
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "a tag does not let a caller write",
+      "input": {
+        "scopes": [
+          "write:tags:user:1"
+        ],
+        "action": "write",
+        "environmentId": "env_1",
+        "runId": "run_1"
+      },
+      "expect": {
+        "error": "missing_permission"
+      }
+    },
+    {
+      "name": "replaying also runs the task",
+      "input": {
+        "scopes": [
+          "write:runs:run_1"
+        ],
+        "action": "write",
+        "environmentId": "env_1",
+        "runId": "run_1",
+        "triggers": true
+      },
+      "expect": {
+        "error": "cannot_trigger"
+      }
+    },
+    {
+      "name": "with both scopes it replays",
+      "input": {
+        "scopes": [
+          "write:runs:run_1",
+          "trigger:tasks"
+        ],
+        "action": "write",
+        "environmentId": "env_1",
+        "runId": "run_1",
+        "triggers": true
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "a run that is not there is left to the route",
+      "input": {
+        "scopes": [],
+        "action": "read",
+        "environmentId": "env_1",
+        "runId": "run_9"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    },
+    {
+      "name": "a secret key opens every run",
+      "input": {
+        "scopes": [
+          "admin"
+        ],
+        "action": "read",
+        "environmentId": "env_1",
+        "runId": "run_1"
+      },
+      "expect": {
+        "output": {
+          "allowed": true
+        }
+      }
+    }
+  ]
+}

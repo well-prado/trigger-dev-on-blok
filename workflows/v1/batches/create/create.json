@@ -1,0 +1,212 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "batches/create",
+  "description": "Makes an empty batch; its items come in the calls after it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v3/batches",
+      "status": 202,
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "batch-create"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "runCount"
+        ],
+        "properties": {
+          "runCount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "taskIdentifiers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "parentRunId": {
+            "type": "string"
+          },
+          "resumeParentOnCompletion": {
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        }
+      },
+      "errors": {
+        "invalid_json": 500,
+        "too_many_runs": 400,
+        "random_unavailable": 503,
+        "parent_not_executing": 409,
+        "not_found": 500,
+        "token_used": 422,
+        "invalid_input": 500,
+        "too_many_items": 429
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "if": "${auth.roles.0} == \"public\"",
+      "name": "asked",
+      "node": "tokens/read-public@1",
+      "inputs": {
+        "authorization": "${request.headers.authorization}"
+      }
+    },
+    {
+      "fail": "too_many_runs",
+      "if": "${request.body.runCount} > 1000",
+      "message": "Batch runCount of ${request.body.runCount} exceeds maximum allowed of 1000."
+    },
+    {
+      "name": "id",
+      "node": "id/uuid@1",
+      "inputs": {
+        "version": 7,
+        "prefix": "batch_",
+        "dashes": false
+      }
+    },
+    {
+      "name": "tasks",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "list": "${request.body.taskIdentifiers}"
+        }
+      }
+    },
+    {
+      "transaction": "make",
+      "steps": [
+        {
+          "if": "${auth.roles.0} == \"public\" && ${asked.onceKey} != null",
+          "name": "used",
+          "node": "once/claim@1",
+          "inputs": {
+            "key": "public-token:${asked.onceKey}",
+            "ttlMs": 2678400000
+          }
+        },
+        {
+          "fail": "token_used",
+          "if": "${auth.roles.0} == \"public\" && ${asked.onceKey} != null && ${used.first} == false",
+          "message": "Cannot create batch with a one-time use token as it has already been used."
+        },
+        {
+          "name": "rate",
+          "node": "limit/check@1",
+          "inputs": {
+            "key": "batch-items:${auth.subject}",
+            "limit": 1200,
+            "windowMs": 120000,
+            "cost": "${request.body.runCount}"
+          }
+        },
+        {
+          "fail": "too_many_items",
+          "if": "${rate.allowed} == false",
+          "message": "Batch rate limit exceeded. Limit resets at ${rate.resetAt}"
+        },
+        {
+          "name": "made",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "batches/create",
+            "params": {
+              "id": "${id.id}",
+              "environmentId": "${auth.subject}",
+              "runCount": "${request.body.runCount}",
+              "tasks": "${tasks.text}",
+              "idempotencyKey": "${request.body.idempotencyKey}",
+              "parentRunId": "${request.body.parentRunId}",
+              "resumeParent": "${request.body.resumeParentOnCompletion}",
+              "traceparent": "${request.headers.traceparent}",
+              "fromWorker": "${request.headers.x-trigger-worker}",
+              "clientSource": "${request.headers.x-trigger-source}",
+              "asLink": "${request.headers.x-trigger-span-parent-as-link}"
+            }
+          }
+        },
+        {
+          "name": "waiting",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "batches/wait-for",
+            "params": {
+              "waiting": "${request.body.parentRunId}",
+              "batch": "${made.rows.0.id}",
+              "environmentId": "${auth.subject}"
+            }
+          },
+          "if": "${request.body.resumeParentOnCompletion} == true"
+        },
+        {
+          "fail": "parent_not_executing",
+          "if": "${request.body.resumeParentOnCompletion} == true && ${waiting.rows.0} == null",
+          "message": "The parent run is not executing"
+        },
+        {
+          "name": "token",
+          "node": "tokens/sign@1",
+          "inputs": {
+            "environmentId": "${auth.subject}",
+            "type": "JWT",
+            "expiresInSeconds": 3600,
+            "claims": {
+              "sub": "${auth.subject}",
+              "pub": true,
+              "iss": "https://id.trigger.dev",
+              "aud": "https://api.trigger.dev",
+              "scopes": [
+                "read:batch:${made.rows.0.id}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "answer",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${made.rows.0.answer}"
+      }
+    }
+  ],
+  "result": "${answer.value}",
+  "response": {
+    "headers": {
+      "x-trigger-jwt-claims": "${made.rows.0.claims}",
+      "x-trigger-jwt": "${token.token}"
+    }
+  }
+}

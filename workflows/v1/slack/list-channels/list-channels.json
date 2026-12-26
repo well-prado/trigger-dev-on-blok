@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "slack/list-channels",
+  "description": "Lists the Slack channels an organization's alerts may go to (called with {organizationId}). `status` says whether a workspace is connected; `listed` what Slack answered.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "integration",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "slack/integration",
+        "params": {
+          "organizationId": "${request.body.organizationId}",
+          "address": "${env.SLACK_URL}",
+          "clientId": "${env.SLACK_CLIENT_ID}"
+        }
+      }
+    },
+    {
+      "name": "listed",
+      "node": "slack/list-conversations@1",
+      "if": "${integration.rows.0.reader} != null",
+      "inputs": {
+        "url": "${integration.rows.0.url}"
+      },
+      "sealed": {
+        "slack": {
+          "value": "${integration.rows.0.reader}",
+          "key": "token-key",
+          "field": "authorization",
+          "aad": "${request.body.organizationId}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "status": "${integration.rows.0.status}",
+    "integrationId": "${integration.rows.0.id}",
+    "listed": "${listed.status}",
+    "channels": "${listed.channels}"
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workers/register",
+  "description": "Stores the version `trigger dev` works on, with its tasks and queues, and gives back its id and version.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectRef/background-workers",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "dev-worker"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "metadata"
+        ],
+        "properties": {
+          "metadata": {
+            "type": "object",
+            "required": [
+              "contentHash",
+              "packageVersion",
+              "tasks"
+            ],
+            "properties": {
+              "contentHash": {
+                "type": "string"
+              },
+              "packageVersion": {
+                "type": "string"
+              },
+              "cliPackageVersion": {
+                "type": "string"
+              },
+              "runtime": {
+                "type": "string"
+              },
+              "runtimeVersion": {
+                "type": "string"
+              },
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "filePath"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "filePath": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "queues": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "concurrencyLimits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "perKey": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    }
+                  }
+                }
+              },
+              "prompts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "filePath"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "filePath": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "webhookEndpoints": {
+                "type": "array"
+              },
+              "webhookSubscribers": {
+                "type": "array"
+              },
+              "sourceFiles": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "filePath",
+                    "contents",
+                    "contentHash",
+                    "taskIds"
+                  ],
+                  "properties": {
+                    "filePath": {
+                      "type": "string"
+                    },
+                    "contents": {
+                      "type": "string"
+                    },
+                    "contentHash": {
+                      "type": "string"
+                    },
+                    "taskIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "errors": {
+        "not_development": 400,
+        "not_found": 404,
+        "invalid_schedule": 422,
+        "invalid_limits": 400,
+        "invalid_webhooks": 400
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/find",
+        "params": {
+          "caller": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "stage": "",
+          "branch": null
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${environment.rows.0.missing} != null",
+      "message": "Project not found"
+    },
+    {
+      "fail": "not_development",
+      "if": "${environment.rows.0.type} != 'DEVELOPMENT'",
+      "message": "Only a development environment takes code this way. Use `trigger deploy`."
+    },
+    {
+      "name": "manifest",
+      "node": "workers/read-manifest@1",
+      "inputs": {
+        "metadata": {
+          "tasks": "${request.body.metadata.tasks}",
+          "queues": "${request.body.metadata.queues}",
+          "concurrencyLimits": "${request.body.metadata.concurrencyLimits}",
+          "prompts": "${request.body.metadata.prompts}",
+          "webhookEndpoints": "${request.body.metadata.webhookEndpoints}",
+          "webhookSubscribers": "${request.body.metadata.webhookSubscribers}"
+        },
+        "stage": "${environment.rows.0.type}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    },
+    {
+      "name": "about",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "contentHash": "${request.body.metadata.contentHash}",
+          "packageVersion": "${request.body.metadata.packageVersion}",
+          "cliPackageVersion": "${request.body.metadata.cliPackageVersion}",
+          "runtime": "${request.body.metadata.runtime}",
+          "runtimeVersion": "${request.body.metadata.runtimeVersion}",
+          "files": "${request.body.metadata.sourceFiles}",
+          "prompts": "${manifest.prompts}",
+          "webhooks": "${manifest.webhooks}"
+        }
+      }
+    },
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "workers/register",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "about": "${about.text}",
+          "tasks": "${manifest.tasks}",
+          "queues": "${manifest.queues}"
+        }
+      }
+    }
+  ],
+  "result": "${made.rows.0.worker}"
+}

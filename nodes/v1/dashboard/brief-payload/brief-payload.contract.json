@@ -1,0 +1,136 @@
+{
+  "id": "dashboard/brief-payload@1",
+  "description": "Picks what a model must know to write a payload for a task: what kind it is, its schema or else its code.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "task",
+      "worker"
+    ],
+    "properties": {
+      "task": {
+        "type": "string"
+      },
+      "kind": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "agent": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "provider": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "schema": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "current": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "worker": {
+        "type": "string",
+        "description": "JSON with `files`, as workers/open-files@1 gives it."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "data"
+    ],
+    "properties": {
+      "data": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task",
+          "standard",
+          "agent",
+          "webhook",
+          "provider",
+          "schema",
+          "current",
+          "source"
+        ],
+        "properties": {
+          "task": {
+            "type": "string"
+          },
+          "standard": {
+            "type": "boolean"
+          },
+          "agent": {
+            "type": "boolean"
+          },
+          "webhook": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "current": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "contents"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "contents": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "description": "The fields of templates/prompts/write-payload.txt."
+      }
+    }
+  },
+  "errors": [],
+  "errorMeanings": {},
+  "effects": [],
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "render/template@1"
+    ],
+    "why": "A template shows a part or not, but cannot tell which kind was asked for."
+  }
+}

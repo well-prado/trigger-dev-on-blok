@@ -1,0 +1,135 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/make-channel",
+  "description": "Makes a channel that tells only what alerts say to it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/alerts/channels",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-project-query"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "decrypt_failed": 500,
+        "key_invalid": 500,
+        "key_missing": 500,
+        "key_unknown": 500,
+        "invalid_channel": 422,
+        "address_required": 422,
+        "unsafe_url": 422,
+        "unknown_integration": 422,
+        "random_unavailable": 500
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_channel": {
+            "status": 422,
+            "body": {
+              "message": "${message}",
+              "fields": {
+                "channelValue": [
+                  "${message}"
+                ]
+              }
+            }
+          },
+          "unsafe_url": {
+            "status": 422,
+            "body": {
+              "message": "${message}",
+              "fields": {
+                "channelValue": [
+                  "${message}"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "channelValue",
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "EMAIL",
+              "SLACK",
+              "WEBHOOK"
+            ]
+          },
+          "channelValue": {
+            "type": "string",
+            "minLength": 1
+          },
+          "integrationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Alerts ask their questions only in ClickHouse."
+    },
+    {
+      "name": "form",
+      "node": "alerts/read-form@1",
+      "inputs": {
+        "type": "${request.body.type}",
+        "channelValue": "${request.body.channelValue}",
+        "integrationId": "${request.body.integrationId}",
+        "alertTypes": [],
+        "environmentTypes": [
+          "STAGING",
+          "PRODUCTION",
+          "DEVELOPMENT",
+          "PREVIEW"
+        ]
+      }
+    },
+    {
+      "fail": "invalid_channel",
+      "if": "${form.wrong} != null",
+      "message": "${form.wrong}"
+    },
+    {
+      "name": "channel",
+      "node": "workflows/alert-channels/save@1",
+      "inputs": {
+        "projectId": "${access.rows.0.id}",
+        "name": "${form.name}",
+        "channel": "${form.channel}",
+        "channelData": "${form.channelData}",
+        "alertTypes": [],
+        "environmentTypes": [
+          "STAGING",
+          "PRODUCTION",
+          "DEVELOPMENT",
+          "PREVIEW"
+        ],
+        "deduplicationKey": null
+      }
+    }
+  ],
+  "result": {
+    "channel": {
+      "id": "${channel.id}",
+      "name": "${channel.name}",
+      "type": "${request.body.type}"
+    }
+  }
+}

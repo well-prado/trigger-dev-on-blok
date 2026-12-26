@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "waitpoints/call-back",
+  "description": "Completes a token from its own URL, with the whole body as its answer.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/waitpoints/tokens/:waitpointId/callback/:key",
+      "errors": {
+        "not_found": 404,
+        "wrong_key": 401
+      },
+      "rateLimit": {
+        "limit": 600,
+        "per": "1m"
+      },
+      "body": {
+        "description": "Whatever the caller sends: it becomes the token's answer."
+      },
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "data",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.body}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "waitpoints/complete",
+        "params": {
+          "id": "${request.params.waitpointId}",
+          "callbackKey": "${request.params.key}",
+          "output": "${data.text}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.known} == false",
+      "message": "Waitpoint not found"
+    },
+    {
+      "fail": "wrong_key",
+      "if": "${done.rows.0.allowed} == false",
+      "message": "Invalid URL, hash doesn't match"
+    }
+  ],
+  "result": {
+    "success": true
+  }
+}

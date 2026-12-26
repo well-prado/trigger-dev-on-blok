@@ -1,0 +1,81 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhook-deliveries/list",
+  "description": "One page of the events that came to an environment, newest first.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/webhooks/deliveries",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "webhooks-read"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "page[size]": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "page[after]": {
+            "type": "string"
+          },
+          "page[before]": {
+            "type": "string"
+          },
+          "filter[endpoint]": {
+            "type": "string"
+          },
+          "filter[status]": {
+            "type": "string",
+            "pattern": "^((pending|processing|succeeded|failed|filtered|unmatched)(,(pending|processing|succeeded|failed|filtered|unmatched))*)?$"
+          },
+          "filter[period]": {
+            "type": "string"
+          },
+          "filter[from]": {
+            "type": "string",
+            "pattern": "^(\\d{1,15}|\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])(T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)?)?)$"
+          },
+          "filter[to]": {
+            "type": "string",
+            "pattern": "^(\\d{1,15}|\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])(T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]\\d\\d:\\d\\d)?)?)$"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": "${request.query}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/list-deliveries",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "asked": "${asked.text}"
+        }
+      }
+    }
+  ],
+  "result": "${found.rows.0.page}"
+}

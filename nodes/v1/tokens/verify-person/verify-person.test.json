@@ -1,0 +1,180 @@
+{
+  "node": "tokens/verify-person@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'sealed')"
+    },
+    {
+      "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint, idle_timeout_seconds) VALUES ('t_1', 'u_1', 'cli', '1570174afbb8ef81bbab49c11a2575be6cd387caeb6e2666b05afba3553987fd', 'aaaa', 60)"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string",
+        "enum": [
+          "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6InRfMSJ9LCJpYXQiOjEsImV4cCI6NDEwMjQ0NDgwMH0.emAyoFajg7i6nJcCimumDWqjnDTxaOWtOJx7oqYAWFY"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a personal token names its user",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "output": {
+          "subject": "u_1",
+          "tenantId": null,
+          "roles": [
+            "personal"
+          ],
+          "scopes": [
+            "admin"
+          ]
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*) AS used FROM personal_tokens WHERE last_used_at IS NOT NULL",
+            "rows": [
+              {
+                "used": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a short token names the person and only reads",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6InRfMSJ9LCJpYXQiOjEsImV4cCI6NDEwMjQ0NDgwMH0.emAyoFajg7i6nJcCimumDWqjnDTxaOWtOJx7oqYAWFY"
+      },
+      "expect": {
+        "output": {
+          "subject": "u_1",
+          "tenantId": null,
+          "roles": [
+            "personal"
+          ],
+          "scopes": [
+            "read:all"
+          ]
+        }
+      }
+    },
+    {
+      "name": "one with a list opens that",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6InRfMSJ9LCJjYXAiOlsicmVhZDpydW5zIl0sImlhdCI6MSwiZXhwIjo0MTAyNDQ0ODAwfQ.vowXCdTGaDQ3KVLhqX3rWJtyw4bnWSox_fZTcL-v0-c"
+      },
+      "expect": {
+        "output": {
+          "subject": "u_1",
+          "tenantId": null,
+          "roles": [
+            "personal"
+          ],
+          "scopes": [
+            "read:runs"
+          ]
+        }
+      }
+    },
+    {
+      "name": "one that ended is refused",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6InRfMSJ9LCJpYXQiOjEsImV4cCI6Mn0.-9cac6KmyN7gLfKCn66e-TQtKUfo6Xl4uQFAOLuKPxE"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "one of another person is refused",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMiIsImFjdCI6eyJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6InRfMSJ9LCJpYXQiOjEsImV4cCI6NDEwMjQ0NDgwMH0.ORfmj2fBVZnEVoHanWxVAaRH-U4rHF7QEpF1zXmCwlU"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "one signed with something else is refused",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6InRfMSJ9LCJpYXQiOjEsImV4cCI6NDEwMjQ0NDgwMH0.Quu_tMq61uxtKB5n2dxuf2fAucxgWN1A8Kk-8l0b7bc"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a secret key is not a personal token",
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "an unknown credential is refused",
+      "input": {
+        "credential": "tr_pat_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a token left unused past its limit is refused",
+      "setup": [
+        {
+          "sql": "UPDATE personal_tokens SET last_used_at = now() - interval '61 seconds'"
+        }
+      ],
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a revoked token is refused",
+      "setup": [
+        {
+          "sql": "UPDATE personal_tokens SET last_used_at = now(), revoked_at = now()"
+        }
+      ],
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a short token ends with the one it was made from",
+      "input": {
+        "credential": "tr_uat_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoidXNlci1hY3RvciIsInN1YiI6InVfMSIsImFjdCI6eyJjbGllbnQiOiJhbiBhZ2VudCIsInBhdCI6InRfMSJ9LCJpYXQiOjEsImV4cCI6NDEwMjQ0NDgwMH0.emAyoFajg7i6nJcCimumDWqjnDTxaOWtOJx7oqYAWFY"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    }
+  ]
+}

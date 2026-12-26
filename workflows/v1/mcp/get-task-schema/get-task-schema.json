@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-task-schema",
+  "description": "What a task takes, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_task_schema",
+      "title": "Get Task Schema",
+      "description": "Get the payload schema for a specific task. Use get_current_worker first to see available task slugs.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-deployments"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.taskSlug}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/tasks",
+        "params": {
+          "environmentId": "${access.id}",
+          "task": "${wanted.id}",
+          "page": null,
+          "agents": false
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "This environment has no deployed worker yet. Deploy your tasks or start the dev server, then try again."
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.tasks.0} == null",
+      "message": "Task not found in the current version. Call list_tasks for those there are."
+    }
+  ],
+  "result": "${found.rows.0.tasks.0}"
+}

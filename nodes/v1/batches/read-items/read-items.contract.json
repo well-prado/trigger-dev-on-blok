@@ -1,0 +1,112 @@
+{
+  "id": "batches/read-items@1",
+  "description": "Reads items of a batch, from lines or a list, into the runs to make, in the order of their index.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "runCount"
+    ],
+    "properties": {
+      "lines": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object"
+        },
+        "description": "Lines as the host reads them: { index, value }, or { index, error, bytes, head } for one too long to keep."
+      },
+      "items": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "object"
+        },
+        "description": "Items in the order of their index, in place of lines."
+      },
+      "runCount": {
+        "type": "integer"
+      },
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "What the caller may do, like read:runs:run_1. Absent reads as none: BLOK leaves out an empty list."
+      },
+      "parentRunId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The run that sent `items`."
+      },
+      "environmentId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Whose files a payload may be in."
+      },
+      "task": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The task of every item, for a list that names none; then each item says itself which run sent it."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "items",
+      "count"
+    ],
+    "properties": {
+      "items": {
+        "type": "string",
+        "description": "JSON list of what runs/trigger makes runs from; an item that cannot start has the `errorCode` its run fails with."
+      },
+      "count": {
+        "type": "integer",
+        "description": "Lines or items read, repeated ones too."
+      }
+    }
+  },
+  "errors": [
+    "too_many_runs",
+    "invalid_item",
+    "not_allowed"
+  ],
+  "errorMeanings": {
+    "invalid_item": "A line is not a batch item, or its index is past the batch's size.",
+    "not_allowed": "The scopes do not let the caller run the task of an item.",
+    "too_many_runs": "More `items` than runCount."
+  },
+  "uses": {
+    "modules": [
+      "runs/options@1",
+      "tokens/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "data/chunk@1",
+      "runs/prepare@1"
+    ],
+    "why": "Reads each item's options with the code of runs/prepare; one step per item would be a thousand steps for a full batch."
+  },
+  "properties": [
+    {
+      "name": "every line counts",
+      "holds": "output.count == len(input.lines)"
+    }
+  ]
+}

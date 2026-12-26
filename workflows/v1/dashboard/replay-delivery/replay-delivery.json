@@ -1,0 +1,69 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/replay-delivery",
+  "description": "Sends an event again to those who would take it now, and leads to what came of it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/webhooks/deliveries/:deliveryParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "not_allowed": 403
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/to-replay",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "id": "${request.params.deliveryParam}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Delivery not found"
+    },
+    {
+      "name": "read",
+      "node": "webhooks/prepare-replay@1",
+      "inputs": {
+        "endpoint": "${found.rows.0.endpoint}",
+        "delivery": "${found.rows.0.delivery}",
+        "scopes": [
+          "admin"
+        ]
+      }
+    },
+    {
+      "name": "taken",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/take",
+        "params": {
+          "endpointId": "${found.rows.0.endpoint.id}",
+          "came": "${read.came}",
+          "sealed": null
+        }
+      }
+    }
+  ],
+  "result": {
+    "toast": {
+      "type": "success",
+      "message": "Replayed as ${read.id}"
+    },
+    "redirectTo": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/webhooks/deliveries/${read.id}"
+  }
+}

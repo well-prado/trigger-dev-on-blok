@@ -1,0 +1,153 @@
+{
+  "id": "alerts/read-form@1",
+  "description": "Reads the form of a new alert: names the channel, and says what is wrong with where it goes.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "type",
+      "channelValue",
+      "alertTypes",
+      "environmentTypes"
+    ],
+    "properties": {
+      "type": {
+        "enum": [
+          "EMAIL",
+          "SLACK",
+          "WEBHOOK",
+          null
+        ]
+      },
+      "channelValue": {
+        "type": "string"
+      },
+      "integrationId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "alertTypes": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Null when the form does not ask: the channel then hears of everything."
+      },
+      "environmentTypes": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "channel",
+      "channelData",
+      "alertTypes",
+      "environmentTypes",
+      "wrong",
+      "page"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "channel": {
+        "enum": [
+          "email",
+          "slack",
+          "webhook"
+        ]
+      },
+      "channelData": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "channelId": {
+            "type": "string"
+          },
+          "channelName": {
+            "type": "string"
+          },
+          "integrationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "alertTypes": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "run_failure",
+            "deployment_failure",
+            "deployment_success"
+          ]
+        }
+      },
+      "environmentTypes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "wrong": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "page": {
+        "enum": [
+          "alerts",
+          "alerts/channels"
+        ],
+        "description": "Where the channel is seen."
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "validate/email@1",
+      "validate/schema@1",
+      "data/map@1"
+    ],
+    "why": "One field holds an address, a URL or a Slack channel, by the kind that was picked, and each has its own words when it is wrong."
+  }
+}

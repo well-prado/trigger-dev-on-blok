@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhook-waiters/cancel",
+  "description": "Ends a run's wait for an event, unless an event has it already.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/webhooks/waiters/:waitpointId/cancel",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "waitpoint-complete"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "ended",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/cancel-waiter",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.waitpointId}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${ended.rows.0.status}",
+      "headers": {
+        "content-type": "${ended.rows.0.type}"
+      },
+      "rawText": "${ended.rows.0.body}"
+    }
+  }
+}

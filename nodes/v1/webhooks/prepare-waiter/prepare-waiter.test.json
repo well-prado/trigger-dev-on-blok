@@ -1,0 +1,85 @@
+{
+  "node": "webhooks/prepare-waiter@1",
+  "cases": [
+    {
+      "name": "without a match it waits at an address of its own, for a day",
+      "input": {
+        "asked": {}
+      },
+      "expect": {
+        "output": {}
+      },
+      "now": "2026-01-01T00:00:00Z"
+    },
+    {
+      "name": "an address for one customer is not there yet",
+      "input": {
+        "asked": {
+          "endpoint": {
+            "tenantId": "t"
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "asked": "{\"refusedFirst\":{\"error\":\"Waiting on a dynamic endpoint instance is not supported yet\",\"code\":\"invalid_request\"}}"
+        }
+      },
+      "now": "2026-01-01T00:00:00Z"
+    },
+    {
+      "name": "a time that is none",
+      "input": {
+        "asked": {
+          "timeout": "soon"
+        }
+      },
+      "expect": {
+        "output": {
+          "asked": "{\"refusedFirst\":{\"error\":\"Invalid timeout \\\"soon\\\": use a duration like \\\"1h\\\" or an ISO date\",\"code\":\"invalid_request\"}}"
+        }
+      },
+      "now": "2026-01-01T00:00:00Z"
+    },
+    {
+      "name": "more than 90 days",
+      "input": {
+        "asked": {
+          "timeout": "91d"
+        }
+      },
+      "expect": {
+        "output": {
+          "asked": "{\"refused\":{\"error\":\"the timeout is longer than the 90 day maximum\",\"code\":\"webhook_waiter_limit\",\"reason\":\"timeout_too_long\"}}"
+        }
+      },
+      "now": "2026-01-01T00:00:00Z"
+    },
+    {
+      "name": "more than 10 tags",
+      "input": {
+        "asked": {
+          "tags": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ]
+        }
+      },
+      "expect": {
+        "output": {
+          "asked": "{\"refused\":{\"error\":\"a waiter can have at most 10 tags\",\"code\":\"invalid_request\"}}"
+        }
+      },
+      "now": "2026-01-01T00:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "cli-logins/create",
+  "description": "Starts a CLI login and answers the page where a signed-in person approves it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/authorization-code",
+      "rateLimit": {
+        "limit": 30,
+        "per": "1m",
+        "by": "ip"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "codeChallenge",
+          "codeChallengeMethod"
+        ],
+        "properties": {
+          "codeChallenge": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "codeChallengeMethod": {
+            "type": "string",
+            "enum": [
+              "S256"
+            ]
+          },
+          "callbackPort": {
+            "type": "integer",
+            "minimum": 1024,
+            "maximum": 65535
+          }
+        }
+      },
+      "errors": {
+        "random_unavailable": 503,
+        "missing_param": 500
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "status": 422,
+            "body": {
+              "error": "Invalid request body"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid JSON body"
+            }
+          }
+        }
+      },
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "code",
+      "node": "crypto/random@1",
+      "inputs": {
+        "bytes": 48
+      }
+    },
+    {
+      "name": "hash",
+      "node": "crypto/hash@1",
+      "inputs": {
+        "value": "${code.value}"
+      }
+    },
+    {
+      "name": "login",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "cli-logins/create",
+        "params": {
+          "codeHash": "${hash.hash}",
+          "codeChallenge": "${request.body.codeChallenge}",
+          "callbackPort": "${request.body.callbackPort}",
+          "requesterIp": "${request.ip}"
+        }
+      }
+    },
+    {
+      "name": "page",
+      "node": "url/build@1",
+      "inputs": {
+        "base": "${env.BLOK_PUBLIC_APP_URL}/account/authorization-code/{code}",
+        "params": {
+          "code": "${code.value}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "authorizationCode": "${code.value}",
+    "url": "${page.url}",
+    "approval": "${login.rows.0.approval}"
+  }
+}

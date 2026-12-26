@@ -1,0 +1,9 @@
+{
+  "id": "reports/lib@1",
+  "description": "What a report on an environment concludes from its numbers and how it is written: the original's own code (apps/webapp/app/presenters/v3/reports, 4.9.10). Only how its questions reach ClickHouse is ours.",
+  "uses": {
+    "modules": [
+      "trql/lib@1"
+    ]
+  }
+}

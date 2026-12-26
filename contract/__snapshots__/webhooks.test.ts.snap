@@ -1,0 +1,1037 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`an address says what it is, and is turned off and on 1`] = `
+"Register a Trigger.dev webhook endpoint with stripe.
+
+A Trigger.dev project (proj_ref) receives stripe webhooks on a hosted endpoint in its dev environment. Register the endpoint's URL with stripe, then make sure Trigger.dev has the signing secret so deliveries verify.
+
+## Endpoint
+
+- Endpoint id: wh_id
+- Declared as: shop
+- Webhook URL: URL
+- Signing secret: not set, so every delivery is rejected until it is
+- Dashboard: ORIGIN/orgs/o/projects/p/env/dev/webhooks/endpoints/wh_id
+
+## Subscribers
+
+Subscribe stripe to the events these need. A subscriber's filter shows which events it accepts.
+
+- paid (task paid): \`event.type == 'invoice.paid'\`
+- every (task every): every event
+
+## Steps
+
+1. Register the webhook URL with stripe, following the stripe instructions below.
+2. stripe issues the signing secret when you create the webhook. To store it, save it as TRIGGER_STRIPE_WEBHOOK_SECRET in .env.local (or ask the user to) and run \`npx trigger.dev@latest webhooks set-secret wh_id --project-ref proj_ref --env dev --branch default --from-env TRIGGER_STRIPE_WEBHOOK_SECRET --from-file .env.local\`, or store it with \`set_webhook_secret\` if you can't run shell commands. If the stripe instructions save the secret under another name or file, adjust the command as described under Trigger.dev tools below.
+3. Call \`get_webhook_endpoint_details\` and check that \`secretSet\` is true. If stripe can send a test event, send one and confirm it shows up on the dashboard page above.
+
+Treat the signing secret as a credential: never print it, log it or commit it. Keep any env file that holds it (such as .env.local) out of git.
+
+## Trigger.dev tools
+
+If you can run shell commands, use the Trigger.dev CLI for the secret. Its webhooks commands store or generate the secret without printing it, so the value never enters your context:
+
+- Store a secret stripe issued, saved as TRIGGER_STRIPE_WEBHOOK_SECRET in .env.local: npx trigger.dev@latest webhooks set-secret wh_id --project-ref proj_ref --env dev --branch default --from-env TRIGGER_STRIPE_WEBHOOK_SECRET --from-file .env.local
+- Generate a secret and save it as TRIGGER_STRIPE_WEBHOOK_SECRET in .env.local: npx trigger.dev@latest webhooks generate-secret wh_id --project-ref proj_ref --env dev --branch default --to-env TRIGGER_STRIPE_WEBHOOK_SECRET --to-file .env.local
+
+The stripe instructions below come from the endpoint's definition. If they save the secret under another variable or in another file, put that variable after --from-env or --to-env and that file after --from-file or --to-file.
+
+If the CLI says the endpoint already has a secret, add \`--previous-secret-ttl 1h\` so deliveries signed with the old one keep verifying.
+
+The MCP tools come from the Trigger.dev MCP server (install it with \`npx trigger.dev@latest install-mcp\`). Call them with projectRef "proj_ref", environment "dev", endpointId "wh_id". A secret passed to or returned by an MCP tool becomes part of your context, so use them for the secret only when you can't run the CLI.
+
+Without the MCP server, use the REST API with the environment's secret key (TRIGGER_SECRET_KEY) as a Bearer token:
+
+- Read the endpoint: GET ORIGIN/api/v1/webhooks/endpoints/wh_id
+- Generate a secret, returned once: POST ORIGIN/api/v1/webhooks/endpoints/wh_id/rotate-secret
+- Store a secret: PUT ORIGIN/api/v1/webhooks/endpoints/wh_id/secret with the JSON body {"secret": "..."}
+
+## stripe instructions
+
+Open Developers > Webhooks."
+`;
+
+exports[`an address says what it is, and is turned off and on 2`] = `
+"Register a Trigger.dev webhook endpoint with slack.
+
+A Trigger.dev project (proj_ref) receives slack webhooks on a hosted endpoint in its dev environment. Register the endpoint's URL with slack, then make sure Trigger.dev has the signing secret so deliveries verify.
+
+## Endpoint
+
+- Endpoint id: wh_id
+- Declared as: lonely
+- Webhook URL: URL
+- Signing secret: not set, so every delivery is rejected until it is
+- Dashboard: ORIGIN/orgs/o/projects/p/env/dev/webhooks/endpoints/wh_id
+
+## Subscribers
+
+Nothing subscribes to this endpoint yet, so deliveries are recorded but not routed. Ask the user which slack events they want.
+
+## Steps
+
+1. Register the webhook URL with slack, following the slack instructions below.
+2. If slack issues a signing secret, save it as TRIGGER_SLACK_WEBHOOK_SECRET in .env.local (or ask the user to) and run \`npx trigger.dev@latest webhooks set-secret wh_id --project-ref proj_ref --env dev --branch default --from-env TRIGGER_SLACK_WEBHOOK_SECRET --from-file .env.local\`, or store it with \`set_webhook_secret\` if you can't run shell commands. Otherwise, to generate one, run \`npx trigger.dev@latest webhooks generate-secret wh_id --project-ref proj_ref --env dev --branch default --to-env TRIGGER_SLACK_WEBHOOK_SECRET --to-file .env.local\`, which saves it as TRIGGER_SLACK_WEBHOOK_SECRET in .env.local without printing it, and pass it to slack from that file. If you can't run shell commands, use \`generate_webhook_secret\`, which returns it once.
+3. Call \`get_webhook_endpoint_details\` and check that \`secretSet\` is true. If slack can send a test event, send one and confirm it shows up on the dashboard page above.
+
+Treat the signing secret as a credential: never print it, log it or commit it. Keep any env file that holds it (such as .env.local) out of git.
+
+## Trigger.dev tools
+
+If you can run shell commands, use the Trigger.dev CLI for the secret. Its webhooks commands store or generate the secret without printing it, so the value never enters your context:
+
+- Store a secret slack issued, saved as TRIGGER_SLACK_WEBHOOK_SECRET in .env.local: npx trigger.dev@latest webhooks set-secret wh_id --project-ref proj_ref --env dev --branch default --from-env TRIGGER_SLACK_WEBHOOK_SECRET --from-file .env.local
+- Generate a secret and save it as TRIGGER_SLACK_WEBHOOK_SECRET in .env.local: npx trigger.dev@latest webhooks generate-secret wh_id --project-ref proj_ref --env dev --branch default --to-env TRIGGER_SLACK_WEBHOOK_SECRET --to-file .env.local
+
+If the CLI says the endpoint already has a secret, add \`--previous-secret-ttl 1h\` so deliveries signed with the old one keep verifying.
+
+The MCP tools come from the Trigger.dev MCP server (install it with \`npx trigger.dev@latest install-mcp\`). Call them with projectRef "proj_ref", environment "dev", endpointId "wh_id". A secret passed to or returned by an MCP tool becomes part of your context, so use them for the secret only when you can't run the CLI.
+
+Without the MCP server, use the REST API with the environment's secret key (TRIGGER_SECRET_KEY) as a Bearer token:
+
+- Read the endpoint: GET ORIGIN/api/v1/webhooks/endpoints/wh_id
+- Generate a secret, returned once: POST ORIGIN/api/v1/webhooks/endpoints/wh_id/rotate-secret
+- Store a secret: PUT ORIGIN/api/v1/webhooks/endpoints/wh_id/secret with the JSON body {"secret": "..."}
+
+## slack instructions
+
+Find where slack lets you add a webhook. Prefer its CLI or API when you have access; otherwise tell the user exactly where to go in its dashboard. Use the webhook URL above as the destination, and choose JSON if slack asks for a content type."
+`;
+
+exports[`code whose addresses make no sense is refused 1`] = `
+[
+  {
+    "error": "Webhook endpoint "shop" is declared more than once",
+    "status": 400,
+  },
+  {
+    "error": "Webhook endpoint id "wh_mine" can't start with "wh_": that prefix is reserved for the ids Trigger.dev generates",
+    "status": 400,
+  },
+  {
+    "error": "Webhook endpoint "path" uses url-secret verification with path placement, which cannot be verified on the hosted ingress URL. Use query placement or a header-based scheme.",
+    "status": 400,
+  },
+  {
+    "error": "Webhook subscriber "known" references unknown endpoint "other"",
+    "status": 400,
+  },
+  {
+    "error": "Webhook endpoint "shop" has more than one subscriber with id "known"",
+    "status": 400,
+  },
+  {
+    "error": "Webhook subscriber "unknown" on endpoint "shop" routes to unknown task "unknown"",
+    "status": 400,
+  },
+  {
+    "error": "Webhook subscriber "known" on endpoint "shop" has an invalid filter: unexpected character "="",
+    "status": 400,
+  },
+  {
+    "error": "Webhook subscriber "known" on endpoint "shop" has an invalid filter: invalid field path "type"",
+    "status": 400,
+  },
+  {
+    "error": "Webhook endpoint "shop" has 26 subscribers; the limit is 25",
+    "status": 400,
+  },
+]
+`;
+
+exports[`each listener takes what its filter lets through 1`] = `
+{
+  "error": null,
+  "filterReason": null,
+  "isTest": false,
+  "status": "succeeded",
+  "targets": [
+    {
+      "error": null,
+      "id": "s0",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s1",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s2",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s3",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s4",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s5",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s6",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s7",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s8",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s9",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s10",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s11",
+      "reason": "event.action is "opened", expected == "closed"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s12",
+      "reason": "event.number is 1, expected >= 2",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s13",
+      "reason": "no element of event.labels satisfies name == "wip"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s14",
+      "reason": "not every element of event.labels satisfies name == "p1"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s15",
+      "reason": "event.action is "opened", expected == "closed"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s16",
+      "reason": "event.user.name is undefined, expected == "ana"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s17",
+      "reason": "event.action is "opened", expected in ["closed","edited"]",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s18",
+      "reason": "event.missing is not an array",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "two",
+      "reason": "event.number is 1, expected == 2",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+  ],
+}
+`;
+
+exports[`each listener takes what its filter lets through 2`] = `
+{
+  "error": null,
+  "filterReason": null,
+  "isTest": false,
+  "status": "succeeded",
+  "targets": [
+    {
+      "error": null,
+      "id": "s0",
+      "reason": "event.action is undefined, expected == "opened"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s1",
+      "reason": "event.number is undefined, expected in [1,2,3]",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s2",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s3",
+      "reason": "header.x-github-event is "ping", expected == "pull_request"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s4",
+      "reason": "event.labels is not an array",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s5",
+      "reason": "event.labels is not an array",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s6",
+      "reason": "event.title is undefined, expected startsWith "Fix"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s7",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s8",
+      "reason": "event.head.ref is undefined, expected != event.base.ref (undefined)",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s9",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s10",
+      "reason": "event.draft is undefined, expected == true",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s11",
+      "reason": "event.action is undefined, expected == "closed"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s12",
+      "reason": "event.number is undefined, expected >= 2",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s13",
+      "reason": "event.labels is not an array",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s14",
+      "reason": "event.labels is not an array",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s15",
+      "reason": "event.action is undefined, expected == "closed"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s16",
+      "reason": "event.user.name is undefined, expected == "ana"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s17",
+      "reason": "event.action is undefined, expected in ["closed","edited"]",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "s18",
+      "reason": "event.missing is not an array",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "two",
+      "reason": "event.number is undefined, expected == 2",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "task",
+      "waiters": null,
+    },
+  ],
+}
+`;
+
+exports[`an agent gets the events of one key in one conversation 1`] = `
+{
+  "error": null,
+  "filterReason": "agent:orders: startOn: not a session-start event; agent:talk: event.type is "order.paid", expected == "talk"",
+  "isTest": false,
+  "status": "filtered",
+  "targets": [
+    {
+      "error": null,
+      "id": "agent:orders",
+      "reason": "startOn: not a session-start event",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "session",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "agent:talk",
+      "reason": "event.type is "order.paid", expected == "talk"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "session",
+      "waiters": null,
+    },
+  ],
+}
+`;
+
+exports[`an agent gets the events of one key in one conversation 2`] = `
+{
+  "error": null,
+  "filterReason": null,
+  "isTest": false,
+  "status": "succeeded",
+  "targets": [
+    {
+      "error": null,
+      "id": "agent:orders",
+      "reason": null,
+      "runId": "run",
+      "sessionId": "session",
+      "status": "succeeded",
+      "type": "session",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "agent:talk",
+      "reason": "event.type is "order.created", expected == "talk"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "session",
+      "waiters": null,
+    },
+  ],
+}
+`;
+
+exports[`an agent gets the events of one key in one conversation 3`] = `
+{
+  "error": "agent:orders: Session key resolved empty: {event.data.customer}",
+  "filterReason": null,
+  "isTest": false,
+  "status": "failed",
+  "targets": [
+    {
+      "error": "Session key resolved empty: {event.data.customer}",
+      "id": "agent:orders",
+      "reason": null,
+      "runId": null,
+      "sessionId": null,
+      "status": "failed",
+      "type": "session",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "agent:talk",
+      "reason": "event.type is "order.created", expected == "talk"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "session",
+      "waiters": null,
+    },
+  ],
+}
+`;
+
+exports[`an agent gets the events of one key in one conversation 4`] = `
+{
+  "error": "agent:orders: Invalid session key: externalId cannot start with "session_" (reserved prefix for internal friendlyIds)",
+  "filterReason": null,
+  "isTest": false,
+  "status": "failed",
+  "targets": [
+    {
+      "error": "Invalid session key: externalId cannot start with "session_" (reserved prefix for internal friendlyIds)",
+      "id": "agent:orders",
+      "reason": null,
+      "runId": null,
+      "sessionId": null,
+      "status": "failed",
+      "type": "session",
+      "waiters": null,
+    },
+    {
+      "error": null,
+      "id": "agent:talk",
+      "reason": "event.type is "order.created", expected == "talk"",
+      "runId": null,
+      "sessionId": null,
+      "status": "filtered",
+      "type": "session",
+      "waiters": null,
+    },
+  ],
+}
+`;
+
+exports[`an agent gets the events of one key in one conversation 5`] = `
+[
+  {
+    "kind": "message",
+    "payload": {
+      "action": {
+        "deliveryId": "id",
+        "endpoint": {
+          "declaredId": "shop",
+          "id": "id",
+          "metadata": {},
+        },
+        "event": {
+          "data": {
+            "customer": "cus_1",
+          },
+          "id": "e1",
+          "type": "order.created",
+        },
+        "externalDeliveryId": "e1",
+        "source": "stripe",
+        "type": "order",
+      },
+      "actionSource": "webhook",
+      "chatId": "cus_1",
+      "trigger": "action",
+    },
+  },
+  {
+    "kind": "message",
+    "payload": {
+      "action": {
+        "deliveryId": "id",
+        "endpoint": {
+          "declaredId": "shop",
+          "id": "id",
+          "metadata": {},
+        },
+        "event": {
+          "data": {
+            "customer": "cus_1",
+          },
+          "id": "e2",
+          "type": "order.paid",
+        },
+        "externalDeliveryId": "e2",
+        "source": "stripe",
+        "type": "order",
+      },
+      "actionSource": "webhook",
+      "chatId": "cus_1",
+      "trigger": "action",
+    },
+  },
+  {
+    "kind": "message",
+    "payload": {
+      "channelEvent": {
+        "connectorId": "talk",
+        "deliveryId": "id",
+        "endpoint": {
+          "declaredId": "shop",
+          "id": "id",
+          "metadata": {},
+        },
+        "event": {
+          "data": {
+            "customer": "cus_1",
+          },
+          "id": "e3",
+          "type": "talk",
+        },
+        "externalDeliveryId": "e3",
+        "source": "stripe",
+      },
+      "chatId": "cus_1",
+      "trigger": "submit-message",
+    },
+  },
+]
+`;
+
+exports[`a run waits for the event it expects 1`] = `
+[
+  "review",
+  "webhook:code",
+]
+`;
+
+exports[`a run waits for the event it expects 2`] = `
+{
+  "error": null,
+  "filterReason": "no live waiter matched",
+  "isTest": false,
+  "status": "unmatched",
+  "targets": [],
+}
+`;
+
+exports[`a run waits for the event it expects 3`] = `
+{
+  "error": null,
+  "filterReason": "no live waiter matched",
+  "isTest": false,
+  "status": "unmatched",
+  "targets": [],
+}
+`;
+
+exports[`a run waits for the event it expects 4`] = `
+{
+  "error": null,
+  "filterReason": null,
+  "isTest": false,
+  "status": "succeeded",
+  "targets": [
+    {
+      "error": null,
+      "id": "waiters",
+      "reason": null,
+      "runId": null,
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "waiter",
+      "waiters": {
+        "failed": 0,
+        "matched": 1,
+        "resumed": 1,
+      },
+    },
+  ],
+}
+`;
+
+exports[`a run waits for the event it expects 5`] = `
+{
+  "error": null,
+  "filterReason": "the endpoint has no subscribers",
+  "isTest": false,
+  "status": "filtered",
+  "targets": [],
+}
+`;
+
+exports[`a run waits for the event it expects 6`] = `
+{
+  "body": {
+    "code": "invalid_request",
+    "error": "this idempotency key already created a waiter on a different endpoint or with a different match or filter",
+  },
+  "status": 422,
+}
+`;
+
+exports[`a run waits for the event it expects 7`] = `
+{
+  "error": null,
+  "filterReason": null,
+  "isTest": false,
+  "status": "succeeded",
+  "targets": [
+    {
+      "error": null,
+      "id": "waiters",
+      "reason": null,
+      "runId": null,
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "waiter",
+      "waiters": {
+        "failed": 0,
+        "matched": 2,
+        "resumed": 2,
+      },
+    },
+  ],
+}
+`;
+
+exports[`a run waits for the event it expects 8`] = `
+{
+  "error": true,
+  "output": "{"name":"WebhookWaiterCancelledError","message":"The webhook waiter was cancelled"}",
+  "status": "TIMED_OUT",
+}
+`;
+
+exports[`a run waits for the event it expects 9`] = `
+{
+  "error": null,
+  "filterReason": "the endpoint has no subscribers",
+  "isTest": false,
+  "status": "filtered",
+  "targets": [],
+}
+`;
+
+exports[`a run waits for the event it expects 10`] = `
+[
+  {
+    "body": {
+      "code": "invalid_request",
+      "error": "match path "number" needs a namespace: use event.number for the event body, header.<name> or webhook.<field>",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "invalid_request",
+      "error": "match path "body.number" needs a namespace: use event.number for the event body, header.<name> or webhook.<field>",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "invalid_request",
+      "error": "match path "event" needs a field after the namespace, like event.id",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "invalid_request",
+      "error": "match path "webhook.nope" is not an endpoint field; use one of webhook.externalRef, webhook.tenantId, webhook.id, webhook.source, webhook.deliveryId",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "invalid_request",
+      "error": "match path "event..a" is not a valid dotted path",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "invalid_request",
+      "error": "match has 6 paths; the limit is 5",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "webhook_filter_invalid",
+      "error": "unexpected character "="",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "invalid_request",
+      "error": "Invalid timeout "soon": use a duration like "1h" or an ISO date",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "webhook_waiter_limit",
+      "error": "the timeout is longer than the 90 day maximum",
+      "reason": "timeout_too_long",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "invalid_request",
+      "error": "Invalid timeout "1970-01-01T00:00:00.000Z": use a duration like "1h" or an ISO date",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "invalid_request",
+      "error": "a waiter can have at most 10 tags",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "invalid_request",
+      "error": "Waiting on a dynamic endpoint instance is not supported yet",
+    },
+    "status": 422,
+  },
+  {
+    "body": {
+      "code": "webhook_endpoint_not_found",
+      "error": "No active webhook endpoint "none" in this environment's current deployment",
+    },
+    "status": 404,
+  },
+]
+`;
+
+exports[`a waiter with an address of its own takes only what comes there 1`] = `
+{
+  "error": null,
+  "filterReason": null,
+  "isTest": false,
+  "status": "succeeded",
+  "targets": [
+    {
+      "error": null,
+      "id": "all",
+      "reason": null,
+      "runId": "run",
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "task",
+      "waiters": null,
+    },
+  ],
+}
+`;
+
+exports[`a waiter with an address of its own takes only what comes there 2`] = `
+{
+  "error": null,
+  "filterReason": null,
+  "isTest": false,
+  "status": "succeeded",
+  "targets": [
+    {
+      "error": null,
+      "id": "waiters",
+      "reason": null,
+      "runId": null,
+      "sessionId": null,
+      "status": "succeeded",
+      "type": "waiter",
+      "waiters": {
+        "failed": 0,
+        "matched": 1,
+        "resumed": 1,
+      },
+    },
+  ],
+}
+`;
+
+exports[`a waiter with an address of its own takes only what comes there 3`] = `
+{
+  "error": null,
+  "filterReason": "no live waiter matched",
+  "isTest": false,
+  "status": "unmatched",
+  "targets": [],
+}
+`;

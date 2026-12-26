@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "organizations/list",
+  "description": "Lists the organizations of the person behind a personal access token.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/orgs",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "person"
+      },
+      "errors": {}
+    }
+  },
+  "steps": [
+    {
+      "name": "mine",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "organizations/list",
+        "params": {
+          "userId": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": "${mine.rows}"
+}

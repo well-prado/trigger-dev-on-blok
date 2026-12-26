@@ -1,0 +1,187 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "oauth/trade-token",
+  "description": "Gives an agent its tokens for the code its person approved, or new ones for those it holds.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/oauth/token",
+      "rateLimit": {
+        "limit": 60,
+        "per": "1m",
+        "by": "ip",
+        "shared": true
+      },
+      "maxBodyBytes": 65536,
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "not_found": 404,
+        "random_unavailable": 503,
+        "invalid_request": 400,
+        "unsupported_grant_type": 400,
+        "invalid_grant": 400,
+        "invalid_scope": 400,
+        "invalid_target": 400
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "grant_type": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "redirect_uri": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "code_verifier": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "refresh_token": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "resource": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "invalid_request",
+              "error_description": "${message}"
+            }
+          },
+          "unsupported_grant_type": {
+            "status": 400,
+            "body": {
+              "error": "unsupported_grant_type",
+              "error_description": "${message}"
+            }
+          },
+          "invalid_grant": {
+            "status": 400,
+            "body": {
+              "error": "invalid_grant",
+              "error_description": "${message}"
+            }
+          },
+          "invalid_scope": {
+            "status": 400,
+            "body": {
+              "error": "invalid_scope",
+              "error_description": "${message}"
+            }
+          },
+          "invalid_target": {
+            "status": 400,
+            "body": {
+              "error": "invalid_target",
+              "error_description": "${message}"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_found",
+      "if": "${env.MCP_SERVER_ENABLED} != 'true' && ${env.MCP_SERVER_ENABLED} != '1'",
+      "message": "Not found"
+    },
+    {
+      "name": "fresh",
+      "node": "tokens/new@1",
+      "inputs": {
+        "prefixes": [
+          "",
+          "tr_mcp_rt_"
+        ],
+        "length": 40
+      }
+    },
+    {
+      "name": "traded",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "oauth/trade",
+        "params": {
+          "said": "${request.body}",
+          "tokenHash": "${fresh.tokens.0.hash}",
+          "refreshHash": "${fresh.tokens.1.hash}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_request",
+      "if": "${traded.rows.0.error} == 'invalid_request'",
+      "message": "${traded.rows.0.description}"
+    },
+    {
+      "fail": "unsupported_grant_type",
+      "if": "${traded.rows.0.error} == 'unsupported_grant_type'",
+      "message": "${traded.rows.0.description}"
+    },
+    {
+      "fail": "invalid_grant",
+      "if": "${traded.rows.0.error} == 'invalid_grant'",
+      "message": "${traded.rows.0.description}"
+    },
+    {
+      "fail": "invalid_scope",
+      "if": "${traded.rows.0.error} == 'invalid_scope'",
+      "message": "${traded.rows.0.description}"
+    },
+    {
+      "fail": "invalid_target",
+      "if": "${traded.rows.0.error} == 'invalid_target'",
+      "message": "${traded.rows.0.description}"
+    },
+    {
+      "name": "signed",
+      "node": "tokens/delegate@1",
+      "inputs": {
+        "tokenId": "${traded.rows.0.tokenId}",
+        "scopes": "${traded.rows.0.scopes}",
+        "client": "${traded.rows.0.clientId}",
+        "seconds": "${traded.rows.0.seconds}",
+        "audience": "${env.BLOK_PUBLIC_APP_URL}/mcp"
+      }
+    }
+  ],
+  "result": {
+    "access_token": "${signed.token}",
+    "token_type": "Bearer",
+    "expires_in": "${signed.expiresInSeconds}",
+    "refresh_token": "${fresh.tokens.1.token}",
+    "scope": "${traded.rows.0.scope}"
+  },
+  "response": {
+    "headers": {
+      "cache-control": "no-store",
+      "pragma": "no-cache"
+    }
+  }
+}

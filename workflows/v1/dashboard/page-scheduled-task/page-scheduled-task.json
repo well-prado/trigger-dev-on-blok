@@ -1,0 +1,83 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-scheduled-task",
+  "description": "Shows a scheduled task: what it is, its schedules, its runs and its queue.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/tasks/scheduled/:taskParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment-page"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "shell",
+      "node": "workflows/dashboard/open-shell@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.params.organizationSlug}",
+        "timezone": "${request.cookies.timezone}",
+        "project": "${request.params.projectParam}",
+        "environment": "${request.params.envParam}"
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/task",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "task": "${request.params.taskParam}",
+          "userId": "${auth.subject}",
+          "asked": "${request.query}",
+          "kind": "SCHEDULED",
+          "store": "${env.ANALYTICS_STORE}"
+        }
+      }
+    },
+    {
+      "if": "${shown.rows.0.schedules} != null",
+      "name": "task",
+      "node": "dashboard/show-schedules@1",
+      "inputs": {
+        "page": "${shown.rows.0.page}",
+        "list": "${shown.rows.0.schedules}"
+      }
+    },
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": null,
+          "organizationId": "${access.rows.0.organizationId}",
+          "token": "${request.cookies.blok_session}",
+          "path": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/tasks/scheduled/${request.params.taskParam}",
+          "asked": "${request.query}",
+          "otherwise": "${shown.rows.0.goesTo}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${shell.root}",
+    "organization": "${shell.organization}",
+    "environment": "${shell.environment}",
+    "tasksScheduledTaskParam": "${task.page}"
+  },
+  "response": {
+    "page": "Tasks/Scheduled",
+    "redirect": "${first.rows.0.path}"
+  }
+}

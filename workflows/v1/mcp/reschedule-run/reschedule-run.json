@@ -1,0 +1,110 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/reschedule-run",
+  "description": "Moves the start of a delayed run for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "reschedule_run",
+      "title": "Reschedule Run",
+      "description": "Change when a delayed run starts. Only a run that is still delayed can be rescheduled.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-run-write-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.runId}",
+        "prefix": "run_"
+      }
+    },
+    {
+      "name": "known",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/exists",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${known.rows.0} == null",
+      "message": "Run not found. Nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "reschedule_run",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "environmentId": "${access.id}"
+        },
+        "about": {
+          "runId": "${wanted.id}"
+        },
+        "arguments": {
+          "delay": "${request.body.delay}"
+        }
+      }
+    },
+    {
+      "name": "prepared",
+      "node": "runs/prepare@1",
+      "inputs": {
+        "task": "reschedule",
+        "options": {
+          "delay": "${approved.arguments.delay}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_delay",
+      "if": "${prepared.delayedUntil} == null",
+      "message": "delay is a duration like 1h30m or an ISO 8601 date. Nothing changed."
+    },
+    {
+      "name": "moved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/reschedule",
+        "params": {
+          "id": "${wanted.id}",
+          "environmentId": "${access.id}",
+          "delayedUntil": "${prepared.delayedUntil}"
+        }
+      }
+    },
+    {
+      "fail": "not_delayed",
+      "if": "${moved.rows.0} == null",
+      "message": "Cannot reschedule a run that is not delayed"
+    }
+  ],
+  "result": {
+    "id": "${wanted.id}",
+    "delayedUntil": "${prepared.delayedUntil}"
+  }
+}

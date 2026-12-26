@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "tokens/delegate",
+  "description": "Makes a short token from a personal one, for an agent or a tool to act as its person.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/auth/user-actor-token",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-personal@1",
+        "access": "person"
+      },
+      "errors": {
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "cap": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "client": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "ttlSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 604800
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "made",
+      "node": "tokens/delegate@1",
+      "inputs": {
+        "authorization": "${request.headers.authorization}",
+        "scopes": "${request.body.cap}",
+        "client": "${request.body.client}",
+        "seconds": "${request.body.ttlSeconds}"
+      }
+    }
+  ],
+  "result": "${made}"
+}

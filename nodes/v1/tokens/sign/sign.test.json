@@ -1,0 +1,78 @@
+{
+  "node": "tokens/sign@1",
+  "now": "2026-01-01T00:00:00Z",
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'sealed')"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "environmentId",
+      "type",
+      "claims",
+      "expiresInSeconds"
+    ],
+    "properties": {
+      "environmentId": {
+        "enum": [
+          "env_1"
+        ]
+      },
+      "type": {
+        "enum": [
+          "run+jwt",
+          "JWT"
+        ]
+      },
+      "claims": {
+        "enum": [
+          {},
+          {
+            "sub": "env_1"
+          }
+        ]
+      },
+      "expiresInSeconds": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9999
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "the token carries its claims and its end",
+      "input": {
+        "environmentId": "env_1",
+        "type": "run+jwt",
+        "claims": {
+          "environment_id": "env_1"
+        },
+        "expiresInSeconds": 60
+      },
+      "expect": {
+        "output": {}
+      }
+    },
+    {
+      "name": "an unknown environment signs nothing",
+      "input": {
+        "environmentId": "env_9",
+        "type": "JWT",
+        "claims": {},
+        "expiresInSeconds": 60
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    }
+  ]
+}

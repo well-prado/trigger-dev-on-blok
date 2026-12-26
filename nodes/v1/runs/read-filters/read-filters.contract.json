@@ -1,0 +1,192 @@
+{
+  "id": "runs/read-filters@1",
+  "description": "Reads the query string of a list of runs: filters, dates and the page asked for.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "query"
+    ],
+    "properties": {
+      "query": {
+        "type": "object"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "statuses",
+      "tasks",
+      "tags",
+      "queues",
+      "machines",
+      "regions",
+      "versions",
+      "fingerprint",
+      "environment",
+      "batchId",
+      "scheduleId",
+      "isTest",
+      "from",
+      "to",
+      "applied",
+      "size",
+      "cursorId",
+      "cursorAt",
+      "backward",
+      "bulkAction"
+    ],
+    "properties": {
+      "statuses": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "JSON list, as the ones below."
+      },
+      "tasks": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "JSON list."
+      },
+      "tags": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "JSON list."
+      },
+      "queues": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "JSON list."
+      },
+      "machines": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "JSON list."
+      },
+      "regions": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "JSON list."
+      },
+      "versions": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "JSON list."
+      },
+      "fingerprint": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Of the error group whose runs are asked for."
+      },
+      "environment": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The first environment named."
+      },
+      "batchId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Batch id."
+      },
+      "isTest": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Newest creation time."
+      },
+      "applied": {
+        "type": "string",
+        "description": "The dates used, as the answer tells them."
+      },
+      "size": {
+        "type": "integer"
+      },
+      "cursorId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The run the page starts beside."
+      },
+      "cursorAt": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "When that run was made."
+      },
+      "backward": {
+        "type": "boolean"
+      },
+      "scheduleId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "bulkAction": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The action over many runs that they were part of, or made by."
+      }
+    }
+  },
+  "errors": [
+    "invalid_query"
+  ],
+  "errorMeanings": {
+    "invalid_query": "A filter has a value it cannot have."
+  },
+  "uses": {
+    "modules": [
+      "runs/options@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/cursor@1",
+      "data/filter@1",
+      "time/add@1"
+    ],
+    "why": "Reads names like filter[createdAt][period], lists with commas and Trigger.dev's own statuses, periods and defaults."
+  },
+  "properties": [
+    {
+      "name": "a page has 1 to 100 runs",
+      "holds": "output.size >= 1 && output.size <= 100"
+    }
+  ]
+}

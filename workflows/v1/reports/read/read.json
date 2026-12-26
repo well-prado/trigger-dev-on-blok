@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "reports/read",
+  "description": "Reports on the health of an environment, as text for people or as JSON.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/reports/:key",
+      "cors": {
+        "origins": [
+          "*"
+        ]
+      },
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-target@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-project-ref",
+            "x-trigger-environment",
+            "x-trigger-branch"
+          ]
+        },
+        "access": "report"
+      },
+      "errors": {
+        "no_store": 503,
+        "missing_permission": 403,
+        "provider_rejected": 500,
+        "upstream_unavailable": 500,
+        "invalid_input": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "missing_permission",
+      "if": "${request.params.key} != 'health'",
+      "message": "Unauthorized. Missing permission: read"
+    },
+    {
+      "fail": "no_store",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Reports need ClickHouse: set ANALYTICS_STORE=clickhouse and the clickhouse connection."
+    },
+    {
+      "name": "about",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "reports/environment",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "color": null
+        }
+      }
+    },
+    {
+      "name": "report",
+      "node": "reports/read@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "environment": "${about.rows.0.environment}",
+        "waiting": "${about.rows.0.waiting}",
+        "period": "${request.query.period}",
+        "format": "${request.query.format}"
+      },
+      "onError": [
+        {
+          "fail": "upstream_unavailable",
+          "message": "Something went wrong, please try again."
+        }
+      ]
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${report.status}",
+      "headers": {
+        "content-type": "${report.type}"
+      },
+      "rawText": "${report.text}"
+    }
+  }
+}

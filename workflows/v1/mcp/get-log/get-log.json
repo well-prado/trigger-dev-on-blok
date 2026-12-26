@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-log",
+  "description": "Shows a log entry in full to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_log",
+      "title": "Get Log",
+      "description": "Get one log entry in full, including its attributes. The log ID comes from search_logs.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.logId}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/log",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.log} == null",
+      "message": "Log not found. It may be gone, or of another environment."
+    },
+    {
+      "name": "shown",
+      "node": "dashboard/show-log@1",
+      "inputs": {
+        "log": "${found.rows.0.log}",
+        "about": "${found.rows.0.about}"
+      }
+    },
+    {
+      "name": "told",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${shown.answer}"
+      }
+    }
+  ],
+  "result": "${told.value}"
+}

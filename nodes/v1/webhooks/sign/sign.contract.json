@@ -1,0 +1,114 @@
+{
+  "id": "webhooks/sign@1",
+  "description": "Signs an event a person sends from the dashboard as its provider would, with a wrong secret, or not at all.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "verifier",
+      "body",
+      "url"
+    ],
+    "properties": {
+      "verifier": {
+        "type": "object"
+      },
+      "secret": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "body": {
+        "type": "string"
+      },
+      "headers": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "mode": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "signed",
+          "unsigned",
+          "tampered",
+          "simulate",
+          null
+        ]
+      },
+      "url": {
+        "type": "string",
+        "description": "The address it is sent to, without a query."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "headers",
+      "query",
+      "rawBody",
+      "problem",
+      "isNotSignable",
+      "isSimulated"
+    ],
+    "properties": {
+      "headers": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "query": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "rawBody": {
+        "type": "string",
+        "description": "The bytes to send, in base64."
+      },
+      "problem": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "isNotSignable": {
+        "type": "boolean",
+        "description": "Only its provider can sign for this address."
+      },
+      "isSimulated": {
+        "type": "boolean",
+        "description": "It is to be taken as signed."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "webhooks/lib@1"
+    ],
+    "packages": {
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "webhook/sign@1",
+      "crypto/hmac@1"
+    ],
+    "why": "The project's code says how each provider signs, in four schemes and seven places: the original's own code writes what webhooks/receive@1 checks."
+  }
+}

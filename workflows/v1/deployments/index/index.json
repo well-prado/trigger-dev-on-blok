@@ -1,0 +1,273 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/index",
+  "description": "Stores the tasks a deployment's image says it holds. A wrong schedule among them fails the deployment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/deployments/:deploymentId/background-workers",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "errors": {
+        "invalid_schedule": 400,
+        "not_building": 500,
+        "invalid_limits": 400,
+        "invalid_manifest": 400,
+        "invalid_webhooks": 400
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "metadata"
+        ],
+        "properties": {
+          "metadata": {
+            "type": "object",
+            "required": [
+              "contentHash",
+              "packageVersion",
+              "tasks"
+            ],
+            "properties": {
+              "contentHash": {
+                "type": "string"
+              },
+              "packageVersion": {
+                "type": "string"
+              },
+              "cliPackageVersion": {
+                "type": "string"
+              },
+              "runtime": {
+                "type": "string"
+              },
+              "runtimeVersion": {
+                "type": "string"
+              },
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "filePath"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "filePath": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "queues": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "concurrencyLimits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "perKey": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    }
+                  }
+                }
+              },
+              "prompts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "filePath"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "filePath": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "webhookEndpoints": {
+                "type": "array"
+              },
+              "webhookSubscribers": {
+                "type": "array"
+              },
+              "sourceFiles": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "filePath",
+                    "contents",
+                    "contentHash",
+                    "taskIds"
+                  ],
+                  "properties": {
+                    "filePath": {
+                      "type": "string"
+                    },
+                    "contents": {
+                      "type": "string"
+                    },
+                    "contentHash": {
+                      "type": "string"
+                    },
+                    "taskIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "environment",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "environments/get",
+        "params": {
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "manifest",
+      "node": "workers/read-manifest@1",
+      "inputs": {
+        "metadata": {
+          "tasks": "${request.body.metadata.tasks}",
+          "queues": "${request.body.metadata.queues}",
+          "concurrencyLimits": "${request.body.metadata.concurrencyLimits}",
+          "prompts": "${request.body.metadata.prompts}",
+          "webhookEndpoints": "${request.body.metadata.webhookEndpoints}",
+          "webhookSubscribers": "${request.body.metadata.webhookSubscribers}"
+        },
+        "stage": "${environment.rows.0.type}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      },
+      "onError": [
+        {
+          "name": "problem",
+          "node": "json/stringify@1",
+          "inputs": {
+            "value": {
+              "name": "ServiceValidationError",
+              "message": "${error.message}"
+            }
+          }
+        },
+        {
+          "name": "failed",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "deployments/fail",
+            "params": {
+              "environmentId": "${auth.subject}",
+              "id": "${request.params.deploymentId}",
+              "error": "${problem.text}"
+            }
+          }
+        },
+        {
+          "fail": "invalid_manifest",
+          "message": "${error.message}"
+        }
+      ]
+    },
+    {
+      "name": "about",
+      "node": "json/stringify@1",
+      "inputs": {
+        "value": {
+          "contentHash": "${request.body.metadata.contentHash}",
+          "packageVersion": "${request.body.metadata.packageVersion}",
+          "cliPackageVersion": "${request.body.metadata.cliPackageVersion}",
+          "runtime": "${request.body.metadata.runtime}",
+          "runtimeVersion": "${request.body.metadata.runtimeVersion}",
+          "files": "${request.body.metadata.sourceFiles}",
+          "prompts": "${manifest.prompts}",
+          "webhooks": "${manifest.webhooks}"
+        }
+      }
+    },
+    {
+      "name": "indexed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "deployments/index",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "id": "${request.params.deploymentId}",
+          "about": "${about.text}",
+          "tasks": "${manifest.tasks}",
+          "queues": "${manifest.queues}"
+        }
+      }
+    },
+    {
+      "fail": "not_building",
+      "if": "${indexed.rows.0.worker} == null",
+      "message": "Failed to create background worker"
+    }
+  ],
+  "result": "${indexed.rows.0.worker}"
+}

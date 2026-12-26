@@ -1,0 +1,156 @@
+{
+  "node": "schedules/read-options@1",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "task",
+      "cron",
+      "timezone",
+      "window",
+      "origin"
+    ],
+    "properties": {
+      "task": {
+        "type": "string"
+      },
+      "cron": {
+        "enum": [
+          "* * * * *",
+          "0 9 * * 1",
+          "*/15 8-18 * 1,6 *",
+          "0 0 L * *",
+          "@daily"
+        ]
+      },
+      "timezone": {
+        "enum": [
+          null,
+          "UTC",
+          "America/Sao_Paulo",
+          "Asia/Kolkata"
+        ]
+      },
+      "window": {
+        "enum": [
+          null,
+          "0m",
+          "90m",
+          "24h",
+          "0%",
+          "100%"
+        ]
+      },
+      "origin": {
+        "type": "string"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a cron is described and defaults are filled",
+      "input": {
+        "task": "a",
+        "cron": "0 9 * * 1",
+        "origin": "http://x"
+      },
+      "expect": {
+        "output": {
+          "options": "{\"task\":\"a\",\"externalId\":null,\"cron\":\"0 9 * * 1\",\"timezone\":\"UTC\",\"description\":\"At 09:00 AM, only on Monday\",\"windowSeconds\":null,\"windowPercent\":null}"
+        }
+      }
+    },
+    {
+      "name": "a cron with seconds is refused",
+      "input": {
+        "task": "a",
+        "cron": "* * * * * *",
+        "origin": "http://x"
+      },
+      "expect": {
+        "error": "invalid_schedule"
+      }
+    },
+    {
+      "name": "an empty cron is refused",
+      "input": {
+        "task": "a",
+        "cron": "",
+        "origin": "http://x"
+      },
+      "expect": {
+        "error": "invalid_schedule"
+      }
+    },
+    {
+      "name": "a cron nobody can describe is refused",
+      "input": {
+        "task": "a",
+        "cron": "@daily",
+        "origin": "http://x"
+      },
+      "expect": {
+        "error": "invalid_schedule"
+      }
+    },
+    {
+      "name": "a wrong minute is refused",
+      "input": {
+        "task": "a",
+        "cron": "61 * * * *",
+        "origin": "http://x"
+      },
+      "expect": {
+        "error": "invalid_schedule"
+      }
+    },
+    {
+      "name": "an unknown timezone is refused",
+      "input": {
+        "task": "a",
+        "cron": "0 9 * * 1",
+        "origin": "http://x",
+        "timezone": "Mars/Olympus"
+      },
+      "expect": {
+        "error": "invalid_schedule"
+      }
+    },
+    {
+      "name": "a window over a day is refused",
+      "input": {
+        "task": "a",
+        "cron": "0 9 * * 1",
+        "origin": "http://x",
+        "window": "25h"
+      },
+      "expect": {
+        "error": "invalid_schedule"
+      }
+    },
+    {
+      "name": "a window over the whole is refused",
+      "input": {
+        "task": "a",
+        "cron": "0 9 * * 1",
+        "origin": "http://x",
+        "window": "101%"
+      },
+      "expect": {
+        "error": "invalid_schedule"
+      }
+    },
+    {
+      "name": "a window in seconds is refused",
+      "input": {
+        "task": "a",
+        "cron": "0 9 * * 1",
+        "origin": "http://x",
+        "window": "90s"
+      },
+      "expect": {
+        "error": "invalid_schedule"
+      }
+    }
+  ]
+}

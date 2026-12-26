@@ -1,0 +1,92 @@
+{
+  "id": "webhooks/prepare-waiter@1",
+  "description": "Reads what a run wants to wait for at an address, and says what is wrong with it.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "asked"
+    ],
+    "properties": {
+      "asked": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "match": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "filter": {
+            "type": "string"
+          },
+          "timeout": {
+            "type": "string"
+          },
+          "tags": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "idempotencyKeyTTL": {
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "object",
+            "properties": {
+              "tenantId": {
+                "type": "string"
+              },
+              "externalRef": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "asked"
+    ],
+    "properties": {
+      "asked": {
+        "type": "string",
+        "description": "JSON for add_webhook_waiter: what to wait for, or what it is refused with."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [],
+  "uses": {
+    "modules": [
+      "webhooks/lib@1",
+      "runs/options@1"
+    ],
+    "packages": {
+      "zod": "4.6.7"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "validate/schema@1",
+      "runs/prepare@1"
+    ],
+    "why": "Paths, filters and times are read by the original's own rules, and the values must make the same mark an event does."
+  }
+}

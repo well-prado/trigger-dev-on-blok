@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/create-project-in-org",
+  "description": "Makes a project for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "create_project_in_org",
+      "title": "Create Project in Organization",
+      "description": "Create a new project in an organization. Only do this if the user wants to add Trigger.dev to an existing project. If there is already a trigger.config.ts file present, then you should not create a new project. Use list_orgs to get the organizations and ask the user to select one.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-person-write-projects"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "open",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/refusal",
+        "params": {
+          "userId": "${auth.subject}",
+          "caller": "${auth.scopes.0}",
+          "organization": "${request.body.orgParam}",
+          "projectRef": null
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${open.rows.0.refusal} != null",
+      "message": "${open.rows.0.refusal}"
+    },
+    {
+      "name": "member",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "organizations/membership",
+        "params": {
+          "userId": "${auth.subject}",
+          "organization": "${request.body.orgParam}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${member.rows.0} == null",
+      "message": "Organization not found. Use list_orgs to see your organizations."
+    },
+    {
+      "fail": "project_limit",
+      "if": "${member.rows.0.full} == true",
+      "message": "This organization has reached the maximum number of projects (${member.rows.0.maxProjects})."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "create_project_in_org",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "organizationId": "${member.rows.0.id}"
+        },
+        "arguments": {
+          "name": "${request.body.name}"
+        }
+      }
+    },
+    {
+      "name": "made",
+      "node": "workflows/projects/make@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "organization": "${request.body.orgParam}",
+        "name": "${approved.arguments.name}"
+      }
+    }
+  ],
+  "result": "${made}"
+}

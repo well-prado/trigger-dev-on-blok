@@ -1,0 +1,72 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "buffers/accept",
+  "description": "Puts items in the open windows of a buffered task, or refuses them all, as the API and the test page ask.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "buffers/find-task",
+        "params": {
+          "task": "${request.body.task}",
+          "environmentId": "${request.body.environmentId}"
+        }
+      }
+    },
+    {
+      "name": "read",
+      "node": "buffers/read-items@1",
+      "inputs": {
+        "task": "${request.body.task}",
+        "isKnown": "${found.rows.0.isKnown}",
+        "buffer": "${found.rows.0.buffer}",
+        "items": "${request.body.items}"
+      }
+    },
+    {
+      "name": "rate",
+      "node": "limit/check@1",
+      "inputs": {
+        "key": "buffer-items:${request.body.environmentId}",
+        "limit": 2000,
+        "refill": 1000,
+        "windowMs": 1000,
+        "cost": "${read.count}"
+      }
+    },
+    {
+      "fail": "too_many_items",
+      "if": "${rate.allowed} == false",
+      "message": "This environment is adding buffered items faster than its rate limit allows. Retry after the time in x-ratelimit-reset, or spread the items out."
+    },
+    {
+      "fail": "too_many_waiting",
+      "if": "${found.rows.0.windows} >= 100000",
+      "message": "This environment has 100,000 buffered open windows waiting to run, the most it can hold. New items are refused until some of those windows have run; retry shortly."
+    },
+    {
+      "fail": "too_many_waiting",
+      "if": "${found.rows.0.items} >= 1000000",
+      "message": "This environment has 1,000,000 buffered items waiting to run, the most it can hold. New items are refused until some of those windows have run; retry shortly."
+    },
+    {
+      "name": "added",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "buffers/add",
+        "params": {
+          "environmentId": "${request.body.environmentId}",
+          "task": "${request.body.task}",
+          "items": "${read.items}",
+          "maxItems": "${read.maxItems}",
+          "delayMs": "${read.delayMs}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "count": "${read.count}"
+  }
+}

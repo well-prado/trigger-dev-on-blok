@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sandboxes/remove",
+  "description": "Removes the sandbox of a run that is over.",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "sandbox-removals",
+      "concurrency": 16,
+      "deadLetter": true
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sandboxes/to-remove",
+        "params": {
+          "name": "${request.body.name}"
+        }
+      }
+    },
+    {
+      "name": "asked",
+      "node": "http/request@1",
+      "connect": {
+        "auth": "sandbox-cloud"
+      },
+      "inputs": {
+        "method": "DELETE",
+        "url": "${env.SANDBOX_CLOUD}/v1/sandboxes/${wanted.rows.0.id}",
+        "timeoutMs": 30000
+      },
+      "if": "${wanted.rows.0} != null",
+      "onError": [
+        {
+          "name": "refused",
+          "node": "db/write@1",
+          "if": "${error.code} == 'http_refused'",
+          "inputs": {
+            "query": "sandboxes/refused",
+            "params": {
+              "name": "${request.body.name}",
+              "reason": "${error.message}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "name": "${request.body.name}"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/start-bulk-action",
+  "description": "Cancels or runs again many runs, chosen by hand or by the filters of their page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/bulkaction",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "mode",
+          "action",
+          "failedRedirect"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "selected",
+              "filter"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "cancel",
+              "replay"
+            ]
+          },
+          "failedRedirect": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "back",
+      "node": "dashboard/local-path@1",
+      "inputs": {
+        "path": "${request.body.failedRedirect}"
+      }
+    },
+    {
+      "transaction": "begin",
+      "steps": [
+        {
+          "name": "made",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "dashboard/start-bulk-action",
+            "params": {
+              "environmentId": "${access.rows.0.id}",
+              "form": "${request.body}",
+              "asked": "${request.query}",
+              "userId": "${auth.subject}",
+              "back": "${back.path}"
+            }
+          }
+        },
+        {
+          "name": "queued",
+          "node": "queue/enqueue@1",
+          "if": "${made.rows.0.id} != null",
+          "inputs": {
+            "queue": "bulk-actions",
+            "payload": {
+              "id": "${made.rows.0.id}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "toast": "${made.rows.0.toast}",
+    "redirectTo": "${made.rows.0.goesTo}"
+  }
+}

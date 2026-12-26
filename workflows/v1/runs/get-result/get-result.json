@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/get-result",
+  "description": "What a finished run gave back: its output, or its error.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/runs/:runId/result",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "secret-key"
+      },
+      "errors": {
+        "not_found": 404,
+        "invalid_json": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/result",
+        "params": {
+          "id": "${request.params.runId}",
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Run either doesn't exist or is not finished"
+    },
+    {
+      "name": "parsed",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.result}"
+      }
+    }
+  ],
+  "result": "${parsed.value}"
+}

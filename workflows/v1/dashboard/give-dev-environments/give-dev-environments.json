@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/give-dev-environments",
+  "description": "Gives every member of an organization a development environment in every project that lacks theirs.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "missing",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/missing-dev-environments",
+        "params": {
+          "organizationId": "${request.body.organizationId}"
+        }
+      }
+    },
+    {
+      "name": "keys",
+      "node": "tokens/new@1",
+      "each": "${missing.rows}",
+      "inputs": {
+        "prefixes": [
+          "tr_dev_"
+        ],
+        "length": 24
+      }
+    },
+    {
+      "name": "sealed",
+      "node": "crypto/encrypt@1",
+      "each": "${keys}",
+      "inputs": {
+        "plaintext": "${item.tokens.0.token}"
+      },
+      "connect": {
+        "key": "token-key"
+      }
+    },
+    {
+      "name": "made",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/give-dev-environments",
+        "params": {
+          "organizationId": "${request.body.organizationId}",
+          "keys": "${keys}",
+          "sealed": "${sealed}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "made": "${made.rowsAffected}"
+  }
+}

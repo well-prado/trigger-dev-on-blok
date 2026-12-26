@@ -1,0 +1,130 @@
+{
+  "id": "env-vars/for-run@1",
+  "description": "The whole environment a run starts with: the project's variables and the ones the platform sets, which win.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "environmentType",
+      "organizationId",
+      "secretKey",
+      "appUrl",
+      "variables",
+      "opened"
+    ],
+    "properties": {
+      "environmentType": {
+        "type": "string"
+      },
+      "organizationId": {
+        "type": "string"
+      },
+      "secretKey": {
+        "type": "string"
+      },
+      "authorization": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The caller's Authorization header: the key in it is given in place of secretKey."
+      },
+      "forBuild": {
+        "type": [
+          "boolean",
+          "null"
+        ],
+        "description": "Only the variables a build may read."
+      },
+      "appUrl": {
+        "type": "string"
+      },
+      "variables": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "sealed",
+            "isSecret",
+            "inRuns",
+            "inBuilds"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "sealed": {
+              "type": "string"
+            },
+            "isSecret": {
+              "type": "boolean"
+            },
+            "inRuns": {
+              "type": "boolean"
+            },
+            "inBuilds": {
+              "type": "boolean"
+            },
+            "aad": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "opened": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "plaintext"
+          ],
+          "properties": {
+            "plaintext": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The value of every variable, in the same order."
+      },
+      "branchName": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The branch that the environment is, given to the run so that it calls the server as part of it."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "variables"
+    ],
+    "properties": {
+      "variables": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "errors": [],
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "data/merge@1"
+    ],
+    "why": "Builds an object whose keys are the variables' names, and drops those a deployed run may not read."
+  },
+  "properties": [
+    {
+      "name": "the platform's own key always wins",
+      "when": "input.environmentType != 'DEVELOPMENT' && input.authorization == null",
+      "holds": "output.variables.TRIGGER_SECRET_KEY == input.secretKey"
+    }
+  ]
+}

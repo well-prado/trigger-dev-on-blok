@@ -1,0 +1,40 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`what cannot be done is refused with its reason 1`] = `
+{
+  "badDelay": [
+    422,
+    ""Debounce requires a valid delay duration. Provided: soon"",
+  ],
+  "badMax": [
+    422,
+    ""Invalid debounce maxDelay: later. Supported formats: {number}s, {number}m, {number}h or {number}hr, {number}d, {number}w, optionally combined (for example \\"2h30m\\")."",
+  ],
+  "endedParent": [
+    422,
+    ""Cannot trigger one as the parent run has a status of COMPLETED_SUCCESSFULLY"",
+  ],
+  "endedParentNotWaited": 200,
+  "itsQueue": 200,
+  "itsVersion": 200,
+  "longKey": 400,
+  "noDelay": 400,
+  "noQueue": [
+    422,
+    ""Specified queue 'nothing' not found or not associated with locked version 'VERSION'."",
+  ],
+  "noRoom": [
+    422,
+    ""debounce.maxDelay (5s) must be longer than debounce.delay (5s). A debounced run is only pushed back while it stays inside maxDelay, so with these values every trigger would create its own run."",
+  ],
+  "noTask": [
+    422,
+    ""Task 'nothing' not found on locked version 'VERSION'."",
+  ],
+  "noVersion": [
+    422,
+    ""Version 20200101.1 was not found in this environment"",
+  ],
+  "shortDelay": 200,
+}
+`;

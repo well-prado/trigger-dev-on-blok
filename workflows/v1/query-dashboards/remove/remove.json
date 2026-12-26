@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "query-dashboards/remove",
+  "description": "Removes a dashboard.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/v1/query/dashboards/:dashboardId",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "query-dashboards-write"
+      },
+      "errors": {
+        "forbidden_token": 403,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "forbidden_token",
+      "if": "${auth.roles.0} == 'public' && ${auth.roles.1} == null",
+      "message": "Query dashboard APIs require an API key or a delegated organization member."
+    },
+    {
+      "name": "removed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "query-dashboards/remove",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "dashboardId": "${request.params.dashboardId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${removed.rows.0} == null",
+      "message": "Dashboard not found"
+    }
+  ],
+  "result": "${removed.rows.0}"
+}

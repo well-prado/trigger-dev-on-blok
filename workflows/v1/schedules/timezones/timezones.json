@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "schedules/timezones",
+  "description": "The names a schedule may use for its timezone.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/timezones",
+      "query": {
+        "type": "object",
+        "properties": {
+          "excludeUtc": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "cors": {
+        "origins": [
+          "*"
+        ],
+        "expose": [
+          "*"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "names",
+      "node": "schedules/timezones@1",
+      "inputs": {
+        "excludeUtc": "${request.query.excludeUtc}"
+      }
+    }
+  ],
+  "result": {
+    "timezones": "${names.timezones}"
+  }
+}

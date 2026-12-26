@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-project-reference",
+  "description": "Leads the address of a project by its reference, as the CLI writes it, to the environment last looked at.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/projects/v3/:project",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "aliases": [
+        {
+          "path": "/projects/:project"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/project-address",
+        "params": {
+          "userId": "${auth.subject}",
+          "project": "${request.params.project}",
+          "rest": null,
+          "organization": null
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${at.rows.0} == null",
+      "message": "Not found"
+    }
+  ],
+  "result": {
+    "found": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${at.rows.0.path}"
+  }
+}

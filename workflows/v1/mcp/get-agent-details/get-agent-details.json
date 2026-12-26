@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-agent-details",
+  "description": "Shows a chat agent to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_agent_details",
+      "title": "Get Agent Details",
+      "description": "Get one chat agent as the dashboard's agent page shows it: its type and model, and its activity over a period (default 7d): sessions by status, LLM cost and tokens. Use list_agents to find the slug.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-deployments"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.agentSlug}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "period": "${request.body.period}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/agent",
+        "params": {
+          "environmentId": "${access.id}",
+          "agent": "${wanted.id}",
+          "userId": "${auth.subject}",
+          "asked": {
+            "period": "${request.body.period}"
+          }
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0.page} == null",
+      "message": "Agent not found in the current version. Call list_agents for those there are."
+    }
+  ],
+  "result": {
+    "agent": "${found.rows.0.page.agent}",
+    "sessionActivity": "${found.rows.0.page.sessionActivity}",
+    "llmCostActivity": "${found.rows.0.page.llmCostActivity}",
+    "llmTokenActivity": "${found.rows.0.page.llmTokenActivity}",
+    "modelUsage": "${found.rows.0.page.modelUsage}"
+  }
+}

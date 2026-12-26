@@ -1,0 +1,574 @@
+{
+  "node": "dashboard/sign-in@1",
+  "now": "2026-06-01T00:00:00Z",
+  "setup": [
+    {
+      "sql": "INSERT INTO blok_auth_users (id, email, password_hash, adapter, created_at) VALUES ('u1', 'ana@example.com', '!', 'sql', '2026-01-01')"
+    }
+  ],
+  "connections": {
+    "jwt": {
+      "secret": "only-for-the-tests-of-this-node-0123456789"
+    }
+  },
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "email": {
+        "enum": [
+          "ana@example.com",
+          "new@example.com"
+        ]
+      },
+      "next": {
+        "enum": [
+          "/a",
+          "//b",
+          null
+        ]
+      },
+      "pending": {
+        "enum": [
+          null,
+          "mfa_none"
+        ]
+      },
+      "code": {
+        "enum": [
+          null,
+          "000000"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a person with an account goes to the page they asked for",
+      "input": {
+        "email": "ana@example.com",
+        "next": "/orgs/acme"
+      },
+      "expect": {
+        "output": {
+          "goesTo": "/orgs/acme",
+          "userId": "u1",
+          "error": "none",
+          "pending": null
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM dashboard_sessions",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          }
+        ]
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        }
+      ]
+    },
+    {
+      "name": "a new person gets an account",
+      "input": {
+        "email": "new@example.com"
+      },
+      "expect": {
+        "output": {
+          "goesTo": "/",
+          "error": "none"
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM blok_auth_users",
+            "rows": [
+              {
+                "n": 2
+              }
+            ]
+          }
+        ]
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        }
+      ]
+    },
+    {
+      "name": "an address the server does not let in gets no account",
+      "input": {
+        "email": "new@example.com",
+        "allowed": false
+      },
+      "expect": {
+        "output": {
+          "goesTo": "/login",
+          "session": null,
+          "error": "refused"
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM blok_auth_users",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          }
+        ]
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "DELETE FROM admins"
+        }
+      ]
+    },
+    {
+      "name": "a new account of an admin's address is an admin",
+      "input": {
+        "email": "new@example.com",
+        "allowed": true,
+        "admin": true
+      },
+      "expect": {
+        "output": {
+          "goesTo": "/"
+        },
+        "sql": [
+          {
+            "sql": "SELECT u.email FROM admins a JOIN blok_auth_users u ON u.id = a.user_id",
+            "rows": [
+              {
+                "email": "new@example.com"
+              }
+            ]
+          }
+        ]
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "DELETE FROM admins"
+        }
+      ]
+    },
+    {
+      "name": "an account that was there does not become one",
+      "input": {
+        "email": "ana@example.com",
+        "allowed": true,
+        "admin": true
+      },
+      "expect": {
+        "output": {
+          "goesTo": "/"
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM admins",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "DELETE FROM admins"
+        }
+      ]
+    },
+    {
+      "name": "the page to open is one of this app",
+      "input": {
+        "email": "ana@example.com",
+        "next": "//evil.example"
+      },
+      "expect": {
+        "output": {
+          "goesTo": "/"
+        }
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        }
+      ]
+    },
+    {
+      "name": "with a second factor nobody is signed in yet",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 1, 0)"
+        }
+      ],
+      "input": {
+        "email": "ana@example.com"
+      },
+      "expect": {
+        "output": {
+          "goesTo": "/login/mfa",
+          "session": null,
+          "error": "none"
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM dashboard_sessions",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the code finishes it, and the sign-in remembers when",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 1, 0)"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_mfa_pending (token_hash, user_id, attempts, expires_at, created_at) VALUES ('ae4dec1bd7ec35becc8fd012a4195f8949e29ed12e277b6a660d81e8a89dd10e', 'u1', 0, 1780272060, 0)"
+        }
+      ],
+      "input": {
+        "pending": "mfa_x",
+        "code": "609388",
+        "next": "/a"
+      },
+      "expect": {
+        "output": {
+          "goesTo": "/a",
+          "userId": "u1"
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM dashboard_sessions WHERE code_given_at IS NOT NULL",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a wrong code",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 1, 0)"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_mfa_pending (token_hash, user_id, attempts, expires_at, created_at) VALUES ('ae4dec1bd7ec35becc8fd012a4195f8949e29ed12e277b6a660d81e8a89dd10e', 'u1', 0, 1780272060, 0)"
+        }
+      ],
+      "input": {
+        "pending": "mfa_x",
+        "code": "000000"
+      },
+      "expect": {
+        "output": {
+          "goesTo": "/login/mfa",
+          "session": null,
+          "error": "code"
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM dashboard_sessions",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "one that waited too long",
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_totp (user_id, secret, confirmed_at, created_at) VALUES ('u1', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 1, 0)"
+        },
+        {
+          "sql": "INSERT INTO blok_auth_mfa_pending (token_hash, user_id, attempts, expires_at, created_at) VALUES ('ae4dec1bd7ec35becc8fd012a4195f8949e29ed12e277b6a660d81e8a89dd10e', 'u1', 0, 1780271999, 0)"
+        }
+      ],
+      "input": {
+        "pending": "mfa_x",
+        "code": "609388"
+      },
+      "expect": {
+        "output": {
+          "goesTo": "/login",
+          "session": null,
+          "error": "expired"
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM dashboard_sessions",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a link that said nothing",
+      "input": {},
+      "expect": {
+        "output": {
+          "goesTo": "/login",
+          "session": null,
+          "error": "link"
+        }
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        }
+      ]
+    },
+    {
+      "name": "a new length of the sign-in",
+      "input": {
+        "renew": "u1"
+      },
+      "expect": {
+        "output": {
+          "userId": "u1",
+          "error": "none"
+        },
+        "sql": [
+          {
+            "sql": "SELECT count(*)::int AS n FROM dashboard_sessions",
+            "rows": [
+              {
+                "n": 1
+              }
+            ]
+          }
+        ]
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM blok_auth_totp"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_recovery_codes"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_mfa_pending"
+        },
+        {
+          "sql": "DELETE FROM dashboard_sessions"
+        },
+        {
+          "sql": "DELETE FROM organization_security"
+        },
+        {
+          "sql": "DELETE FROM blok_auth_users WHERE id <> 'u1'"
+        }
+      ]
+    }
+  ]
+}

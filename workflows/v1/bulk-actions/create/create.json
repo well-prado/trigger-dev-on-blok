@@ -1,0 +1,117 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "bulk-actions/create",
+  "description": "Cancels many runs or starts them again, named one by one or found by a filter.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/bulk-actions",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "runs-change"
+      },
+      "errors": {
+        "invalid_body": 400
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "cancel",
+              "replay"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "targetRegion": {
+            "type": "string"
+          },
+          "runIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "filter": {
+            "type": "object"
+          }
+        }
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "status": 400,
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "selection",
+      "node": "bulk-actions/read-selection@1",
+      "inputs": {
+        "action": "${request.body.action}",
+        "runIds": "${request.body.runIds}",
+        "filter": "${request.body.filter}",
+        "targetRegion": "${request.body.targetRegion}"
+      }
+    },
+    {
+      "transaction": "begin",
+      "steps": [
+        {
+          "name": "made",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "bulk-actions/create",
+            "params": {
+              "environmentId": "${auth.subject}",
+              "action": "${request.body.action}",
+              "name": "${request.body.name}",
+              "region": "${request.body.targetRegion}",
+              "filter": "${selection.filter}"
+            }
+          }
+        },
+        {
+          "name": "queued",
+          "node": "queue/enqueue@1",
+          "if": "${made.rows.0.id} != null",
+          "inputs": {
+            "queue": "bulk-actions",
+            "payload": {
+              "id": "${made.rows.0.id}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": "${made.rows.0.answer}",
+  "response": {
+    "status": "${made.rows.0.status}",
+    "headers": {
+      "x-should-retry": "${made.rows.0.shouldRetry}"
+    }
+  }
+}

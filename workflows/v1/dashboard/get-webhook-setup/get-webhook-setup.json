@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/get-webhook-setup",
+  "description": "Gives the words that tell an AI agent how to set an address up at its provider.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/webhooks/endpoints/:endpointParam/setup-prompt",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_json": 500
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/get",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "named": "${request.params.endpointParam}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Endpoint not found"
+    },
+    {
+      "name": "said",
+      "node": "webhooks/describe@1",
+      "inputs": {
+        "endpoint": "${found.rows.0.endpoint}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}"
+      }
+    },
+    {
+      "name": "read",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${said.body}"
+      }
+    }
+  ],
+  "result": {
+    "prompt": "${read.value.setupPrompt}"
+  }
+}

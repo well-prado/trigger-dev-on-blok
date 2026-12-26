@@ -1,0 +1,82 @@
+{
+  "id": "sessions/read-transcript@1",
+  "description": "Reads a page of the messages of a chat from the file the SDK keeps it in, without the agent's own state.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "key"
+    ],
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "limit": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "before": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The id of the message the page ends before."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "transcript",
+      "start",
+      "total"
+    ],
+    "properties": {
+      "transcript": {
+        "type": "object"
+      },
+      "start": {
+        "type": "integer",
+        "description": "The place of the first of these messages in the chat, from 0."
+      },
+      "total": {
+        "type": "integer",
+        "description": "How many messages the chat has."
+      }
+    }
+  },
+  "errors": [
+    "upstream_unavailable",
+    "unauthorized",
+    "invalid_input"
+  ],
+  "effects": [
+    "network.read",
+    "db.read"
+  ],
+  "connections": {
+    "s3": {
+      "provider": "s3",
+      "optional": true
+    }
+  },
+  "uses": {
+    "modules": [
+      "files/lib@1",
+      "s3/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "files/sign@1",
+      "http/request@1"
+    ],
+    "why": "The file has an index at its end that says which bytes hold each message: only those are read, and the state in the first line must not leave the store."
+  },
+  "retryable": [
+    "upstream_unavailable"
+  ]
+}

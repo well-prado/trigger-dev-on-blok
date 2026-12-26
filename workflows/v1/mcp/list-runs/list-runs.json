@@ -1,0 +1,115 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-runs",
+  "description": "The runs of an environment, newest first, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_runs",
+      "title": "List Runs",
+      "description": "List all runs for a project. Use this tool when you need to search for a run or list all runs for a project.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-runs"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "limit": "${request.body.limit}",
+          "cursor": "${request.body.cursor}",
+          "before": "${request.body.before}",
+          "status": "${request.body.status}",
+          "taskIdentifier": "${request.body.taskIdentifier}",
+          "version": "${request.body.version}",
+          "tag": "${request.body.tag}",
+          "from": "${request.body.from}",
+          "to": "${request.body.to}",
+          "period": "${request.body.period}",
+          "machine": "${request.body.machine}",
+          "region": "${request.body.region}",
+          "queue": "${request.body.queue}",
+          "batch": "${request.body.batch}",
+          "schedule": "${request.body.schedule}",
+          "bulkAction": "${request.body.bulkAction}"
+        },
+        "as": {
+          "limit": "page[size]",
+          "cursor": "page[after]",
+          "before": "page[before]",
+          "status": "filter[status]",
+          "taskIdentifier": "filter[taskIdentifier]",
+          "version": "filter[version]",
+          "tag": "filter[tag]",
+          "from": "filter[createdAt][from]",
+          "to": "filter[createdAt][to]",
+          "period": "filter[createdAt][period]",
+          "machine": "filter[machine]",
+          "region": "filter[region]",
+          "queue": "filter[queue]",
+          "batch": "filter[batch]",
+          "schedule": "filter[schedule]",
+          "bulkAction": "filter[bulkAction]"
+        }
+      }
+    },
+    {
+      "name": "filters",
+      "node": "runs/read-filters@1",
+      "inputs": {
+        "query": "${asked.query}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/list",
+        "params": {
+          "environmentId": "${access.id}",
+          "statuses": "${filters.statuses}",
+          "tasks": "${filters.tasks}",
+          "tags": "${filters.tags}",
+          "queues": "${filters.queues}",
+          "machines": "${filters.machines}",
+          "regions": "${filters.regions}",
+          "versions": "${filters.versions}",
+          "fingerprint": "${filters.fingerprint}",
+          "batchId": "${filters.batchId}",
+          "scheduleId": "${filters.scheduleId}",
+          "isTest": "${filters.isTest}",
+          "from": "${filters.from}",
+          "to": "${filters.to}",
+          "applied": "${filters.applied}",
+          "size": "${filters.size}",
+          "cursorId": "${filters.cursorId}",
+          "cursorAt": "${filters.cursorAt}",
+          "backward": "${filters.backward}",
+          "bulkAction": "${filters.bulkAction}",
+          "version": null
+        }
+      }
+    },
+    {
+      "name": "page",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.page}"
+      }
+    }
+  ],
+  "result": "${page.value}"
+}

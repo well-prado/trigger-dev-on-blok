@@ -1,0 +1,51 @@
+{
+  "id": "dashboard/show-schedules@1",
+  "description": "Adds to the page of a scheduled task its schedules, with when each runs next and when it ran last.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "page",
+      "list"
+    ],
+    "properties": {
+      "page": {
+        "type": "object",
+        "description": "As task_page gives it."
+      },
+      "list": {
+        "type": "object",
+        "description": "As schedules_page gives it."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "page"
+    ],
+    "properties": {
+      "page": {
+        "type": "object"
+      }
+    }
+  },
+  "errors": [],
+  "uses": {
+    "modules": [
+      "schedules/times@1"
+    ],
+    "packages": {
+      "cron-parser": "4.9.0",
+      "cronstrue": "2.21.0"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "schedules/show@1",
+      "data/map@1"
+    ],
+    "why": "The times come from the cron in its timezone, moved within the window; schedules/show@1 gives the API's shape."
+  }
+}

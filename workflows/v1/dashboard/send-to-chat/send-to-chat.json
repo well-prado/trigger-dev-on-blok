@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/send-to-chat",
+  "description": "Sends to an agent what a person writes in the playground.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/playground/realtime/v1/sessions/:session/:io/append",
+      "maxBodyBytes": 1048576,
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "sent",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sessions/append",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "session": "${request.params.session}",
+          "io": "${request.params.io}",
+          "channel": "",
+          "sent": "${request.rawBody}",
+          "part": "${request.headers.x-part-id}",
+          "role": "person"
+        }
+      }
+    },
+    {
+      "name": "stopped",
+      "node": "db/query@1",
+      "if": "${sent.rows.0.leftRun} != null",
+      "inputs": {
+        "query": "sessions/wait-until-stopped",
+        "params": {
+          "runId": "${sent.rows.0.leftRun}"
+        }
+      }
+    },
+    {
+      "name": "sentAgain",
+      "node": "db/write@1",
+      "if": "${sent.rows.0.leftRun} != null",
+      "inputs": {
+        "query": "sessions/append",
+        "params": {
+          "environmentId": "${access.rows.0.id}",
+          "session": "${request.params.session}",
+          "io": "${request.params.io}",
+          "channel": "",
+          "sent": "${request.rawBody}",
+          "part": "${request.headers.x-part-id}",
+          "role": "person"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${sent.rows.0.status}",
+      "headers": {
+        "content-type": "${sent.rows.0.type}"
+      },
+      "rawText": "${sent.rows.0.body}"
+    }
+  }
+}

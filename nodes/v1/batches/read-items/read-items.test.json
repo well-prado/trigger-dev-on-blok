@@ -1,0 +1,391 @@
+{
+  "node": "batches/read-items@1",
+  "now": "2026-01-01T00:00:00Z",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "lines",
+      "runCount",
+      "scopes"
+    ],
+    "properties": {
+      "lines": {
+        "enum": [
+          [],
+          [
+            {
+              "index": 0,
+              "value": {
+                "index": 0,
+                "task": "a"
+              }
+            }
+          ],
+          [
+            {
+              "index": 0,
+              "value": {
+                "index": 0,
+                "task": "a"
+              }
+            },
+            {
+              "index": 1,
+              "value": {
+                "index": 0,
+                "task": "b"
+              }
+            }
+          ],
+          [
+            {
+              "index": 0,
+              "value": {
+                "index": 1,
+                "task": "a",
+                "payload": [
+                  1
+                ]
+              }
+            },
+            {
+              "index": 1,
+              "value": {
+                "index": 0,
+                "task": "b"
+              }
+            }
+          ]
+        ]
+      },
+      "runCount": {
+        "type": "integer",
+        "minimum": 2,
+        "maximum": 5
+      },
+      "scopes": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "string",
+          "enum": [
+            "admin"
+          ]
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "each line becomes an item",
+      "input": {
+        "runCount": 3,
+        "scopes": [
+          "admin"
+        ],
+        "lines": [
+          {
+            "index": 0,
+            "value": {
+              "index": 0,
+              "task": "a",
+              "payload": {
+                "x": 1
+              }
+            }
+          },
+          {
+            "index": 1,
+            "value": {
+              "index": 1,
+              "task": "b"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 2
+        }
+      }
+    },
+    {
+      "name": "a repeated index is read twice and kept once",
+      "input": {
+        "runCount": 3,
+        "scopes": [
+          "admin"
+        ],
+        "lines": [
+          {
+            "index": 0,
+            "value": {
+              "index": 0,
+              "task": "a"
+            }
+          },
+          {
+            "index": 1,
+            "value": {
+              "index": 0,
+              "task": "b"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 2
+        }
+      }
+    },
+    {
+      "name": "no lines",
+      "input": {
+        "runCount": 3,
+        "scopes": [
+          "admin"
+        ],
+        "lines": []
+      },
+      "expect": {
+        "output": {
+          "items": "[]",
+          "count": 0
+        }
+      }
+    },
+    {
+      "name": "an item with bad options is kept, to fail alone",
+      "input": {
+        "runCount": 3,
+        "scopes": [
+          "admin"
+        ],
+        "lines": [
+          {
+            "index": 0,
+            "value": {
+              "index": 0,
+              "task": "a",
+              "options": {
+                "tags": [
+                  "0",
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6",
+                  "7",
+                  "8",
+                  "9",
+                  "10"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "a line too long is kept, to fail alone",
+      "input": {
+        "runCount": 3,
+        "scopes": [
+          "admin"
+        ],
+        "lines": [
+          {
+            "index": 0,
+            "value": null,
+            "error": "line_too_large",
+            "bytes": 4000000,
+            "head": "{\"index\": 2, \"task\": \"a\", \"payload\": \"xxx"
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "a list of items",
+      "input": {
+        "runCount": 3,
+        "scopes": [
+          "admin"
+        ],
+        "items": [
+          {
+            "task": "a"
+          },
+          {
+            "task": "b"
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 2
+        }
+      }
+    },
+    {
+      "name": "an item without a task",
+      "input": {
+        "runCount": 3,
+        "scopes": [
+          "admin"
+        ],
+        "lines": [
+          {
+            "index": 0,
+            "value": {
+              "index": 0
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "invalid_item"
+      }
+    },
+    {
+      "name": "a deployment named with too many characters",
+      "input": {
+        "runCount": 3,
+        "scopes": [
+          "admin"
+        ],
+        "lines": [
+          {
+            "index": 0,
+            "value": {
+              "index": 0,
+              "task": "a",
+              "options": {
+                "externalDeploymentId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "invalid_item"
+      }
+    },
+    {
+      "name": "an index past the end",
+      "input": {
+        "runCount": 3,
+        "scopes": [
+          "admin"
+        ],
+        "lines": [
+          {
+            "index": 0,
+            "value": {
+              "index": 3,
+              "task": "a"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "invalid_item"
+      }
+    },
+    {
+      "name": "a task out of the scopes",
+      "input": {
+        "runCount": 3,
+        "scopes": [
+          "batchTrigger:tasks:b"
+        ],
+        "lines": [
+          {
+            "index": 0,
+            "value": {
+              "index": 0,
+              "task": "a"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "error": "not_allowed"
+      }
+    },
+    {
+      "name": "more items than a batch may have",
+      "input": {
+        "runCount": 1,
+        "scopes": [
+          "admin"
+        ],
+        "items": [
+          {
+            "task": "a"
+          },
+          {
+            "task": "b"
+          }
+        ]
+      },
+      "expect": {
+        "error": "too_many_runs"
+      }
+    },
+    {
+      "name": "a list of one task takes its name from the address",
+      "input": {
+        "items": [
+          {
+            "payload": {
+              "n": 1
+            }
+          }
+        ],
+        "task": "one",
+        "runCount": 100,
+        "scopes": [
+          "trigger:tasks:one",
+          "batchTrigger:tasks:one"
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "a list of another task is refused",
+      "input": {
+        "items": [
+          {
+            "payload": {}
+          }
+        ],
+        "task": "two",
+        "runCount": 100,
+        "scopes": [
+          "batchTrigger:tasks:one"
+        ]
+      },
+      "expect": {
+        "error": "not_allowed"
+      }
+    }
+  ]
+}

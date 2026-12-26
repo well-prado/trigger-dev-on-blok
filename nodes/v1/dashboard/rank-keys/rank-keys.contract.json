@@ -1,0 +1,125 @@
+{
+  "id": "dashboard/rank-keys@1",
+  "description": "Gives a page of the concurrency keys of a queue over a time, those with the most waiting first.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "environment",
+      "queue",
+      "from",
+      "to",
+      "page"
+    ],
+    "properties": {
+      "environment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "projectId",
+          "organizationId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        }
+      },
+      "queue": {
+        "type": "string"
+      },
+      "from": {
+        "type": "integer"
+      },
+      "to": {
+        "type": "integer"
+      },
+      "search": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "page": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "keys",
+      "total"
+    ],
+    "properties": {
+      "keys": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "description": "Null when there is no answer.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key",
+            "started",
+            "peakBacklog",
+            "peakRunning",
+            "meanWaitMs"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "started": {
+              "type": "number"
+            },
+            "peakBacklog": {
+              "type": "number"
+            },
+            "peakRunning": {
+              "type": "number"
+            },
+            "meanWaitMs": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "total": {
+        "type": "integer"
+      }
+    }
+  },
+  "errors": [],
+  "effects": [
+    "http.read"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "dashboard/measures@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "queues/measure@1",
+      "trql/query@1"
+    ],
+    "why": "The keys have a table of their own, asked by page with how many there are."
+  }
+}

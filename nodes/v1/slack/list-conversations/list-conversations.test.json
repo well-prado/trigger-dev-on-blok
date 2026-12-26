@@ -1,0 +1,165 @@
+{
+  "node": "slack/list-conversations@1",
+  "connections": {
+    "slack": {
+      "authorization": "Bearer t"
+    }
+  },
+  "http": [
+    {
+      "path": "/two/api/conversations.list",
+      "body": {
+        "ok": true,
+        "channels": [
+          {
+            "id": "C2",
+            "name": "ops",
+            "is_channel": true,
+            "is_private": true,
+            "num_members": 1
+          },
+          {
+            "id": "C1",
+            "name": "alerts",
+            "is_channel": true,
+            "num_members": 3
+          },
+          {
+            "id": "C3",
+            "name": "old",
+            "is_channel": true,
+            "is_archived": true,
+            "num_members": 3
+          },
+          {
+            "id": "C4",
+            "name": "empty",
+            "is_channel": true,
+            "num_members": 0
+          },
+          {
+            "id": "G1",
+            "name": "people",
+            "is_channel": false,
+            "num_members": 2
+          }
+        ],
+        "response_metadata": {
+          "next_cursor": ""
+        }
+      }
+    },
+    {
+      "path": "/revoked/api/conversations.list",
+      "body": {
+        "ok": false,
+        "error": "token_revoked"
+      }
+    },
+    {
+      "path": "/expired/api/conversations.list",
+      "body": {
+        "ok": false,
+        "error": "token_expired"
+      }
+    },
+    {
+      "path": "/busy/api/conversations.list",
+      "status": 429,
+      "body": {
+        "ok": false,
+        "error": "ratelimited"
+      }
+    },
+    {
+      "path": "/broken/api/conversations.list",
+      "status": 500,
+      "body": "no"
+    }
+  ],
+  "cases": [
+    {
+      "name": "channels with people in them, by name",
+      "input": {
+        "url": "{{http}}/two"
+      },
+      "expect": {
+        "output": {
+          "status": "READY",
+          "channels": [
+            {
+              "id": "C1",
+              "name": "alerts",
+              "is_private": false
+            },
+            {
+              "id": "C2",
+              "name": "ops",
+              "is_private": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a token taken back",
+      "input": {
+        "url": "{{http}}/revoked"
+      },
+      "expect": {
+        "output": {
+          "status": "TOKEN_REVOKED",
+          "channels": []
+        }
+      }
+    },
+    {
+      "name": "a token too old",
+      "input": {
+        "url": "{{http}}/expired"
+      },
+      "expect": {
+        "output": {
+          "status": "TOKEN_EXPIRED",
+          "channels": []
+        }
+      }
+    },
+    {
+      "name": "asked too often, it tells what it has",
+      "input": {
+        "url": "{{http}}/busy"
+      },
+      "expect": {
+        "output": {
+          "status": "READY",
+          "channels": []
+        }
+      }
+    },
+    {
+      "name": "Slack in trouble",
+      "input": {
+        "url": "{{http}}/broken"
+      },
+      "expect": {
+        "output": {
+          "status": "FAILED_FETCHING_CHANNELS",
+          "channels": []
+        }
+      }
+    },
+    {
+      "name": "no Slack there",
+      "input": {
+        "url": "http://127.0.0.1:9"
+      },
+      "expect": {
+        "output": {
+          "status": "FAILED_FETCHING_CHANNELS",
+          "channels": []
+        }
+      }
+    }
+  ]
+}

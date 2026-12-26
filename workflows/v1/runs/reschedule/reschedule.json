@@ -1,0 +1,119 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/reschedule",
+  "description": "Changes when a delayed run starts.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/runs/:runId/reschedule",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "secret-key"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "delay"
+        ],
+        "properties": {
+          "delay": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        }
+      },
+      "errors": {
+        "not_found": 404,
+        "not_delayed": 400,
+        "invalid_delay": 400,
+        "too_many_tags": 422,
+        "invalid_metadata": 422,
+        "invalid_limit": 400,
+        "invalid_debounce": 422,
+        "delay_too_far": 400
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Invalid request body"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "prepared",
+      "node": "runs/prepare@1",
+      "inputs": {
+        "task": "reschedule",
+        "options": {
+          "delay": "${request.body.delay}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_delay",
+      "if": "${prepared.delayedUntil} == null",
+      "message": "Invalid delay: ${request.body.delay}"
+    },
+    {
+      "name": "known",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/exists",
+        "params": {
+          "id": "${request.params.runId}",
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${known.rows.0} == null",
+      "message": "Not found"
+    },
+    {
+      "name": "moved",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/reschedule",
+        "params": {
+          "id": "${request.params.runId}",
+          "environmentId": "${auth.subject}",
+          "delayedUntil": "${prepared.delayedUntil}"
+        }
+      }
+    },
+    {
+      "fail": "not_delayed",
+      "if": "${moved.rows.0} == null",
+      "message": "Cannot reschedule a run that is not delayed"
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "runs/get",
+        "params": {
+          "id": "${request.params.runId}",
+          "environmentId": "${auth.subject}",
+          "version": "${request.headers.x-trigger-api-version}"
+        }
+      }
+    }
+  ],
+  "result": "${run.rows.0.run}"
+}

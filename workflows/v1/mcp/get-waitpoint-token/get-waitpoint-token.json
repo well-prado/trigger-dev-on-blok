@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-waitpoint-token",
+  "description": "One waitpoint token, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_waitpoint_token",
+      "title": "Get Waitpoint Token",
+      "description": "Get a waitpoint, like the waitpoint page in the dashboard: its type, status, idempotency key, tags, timeout, when it completed, its output, and the runs that waited on it (their status and task need read:runs). The output is shortened when long. The ID starts with waitpoint_",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-waitpoints"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.waitpointId}",
+        "prefix": "waitpoint_"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "waitpoints/get",
+        "params": {
+          "environmentId": "${access.id}",
+          "id": "${wanted.id}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "scopes": "[\"admin\"]"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Waitpoint not found"
+    }
+  ],
+  "result": "${found.rows.0.token}"
+}

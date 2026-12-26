@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-projects",
+  "description": "The projects a person can open, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_projects",
+      "title": "List Projects",
+      "description": "List all projects for the current user, useful for when searching for a project and for looking up a projectRef",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-person-read-projects"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "organization": "${request.body.organization}",
+          "search": "${request.body.search}"
+        },
+        "as": {
+          "organization": "organization",
+          "search": "search"
+        }
+      }
+    },
+    {
+      "name": "mine",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/projects",
+        "params": {
+          "userId": "${auth.subject}",
+          "organization": "${asked.query.organization}",
+          "search": "${asked.query.search}",
+          "caller": "${auth.scopes.0}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "projects": "${mine.rows}"
+  }
+}

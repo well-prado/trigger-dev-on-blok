@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/advance-time",
+  "description": "Every second, moves on the runs and waits whose time came, and runs the windows of buffered tasks whose time is over.",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "* * * * * *"
+    }
+  },
+  "steps": [
+    {
+      "name": "ticked",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "runs/advance-time",
+        "params": {
+          "most": 1000
+        }
+      }
+    },
+    {
+      "name": "closed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "buffers/close-due",
+        "params": {
+          "most": 500
+        }
+      }
+    }
+  ]
+}

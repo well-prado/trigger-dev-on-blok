@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/save-favorites",
+  "description": "Adds, renames or removes a page a person marked as a favorite.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/preferences/favorites",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_preference": 400
+      },
+      "body": {
+        "type": "object"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "kept",
+      "node": "dashboard/change-preferences@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "part": "favorites",
+        "change": "${request.body}"
+      }
+    }
+  ],
+  "result": {
+    "success": "${kept.success}"
+  }
+}

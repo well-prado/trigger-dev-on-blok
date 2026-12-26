@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "schedules/activate",
+  "description": "Lets a paused schedule start runs again.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/schedules/:scheduleId/activate",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "secret-key"
+      },
+      "errors": {
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "changed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "schedules/set-active",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "wanted": "${request.params.scheduleId}",
+          "active": true
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "message": "Schedule not found",
+      "if": "${changed.rows.0} == null"
+    },
+    {
+      "name": "shown",
+      "node": "schedules/show@1",
+      "inputs": {
+        "schedules": "${changed.rows.0.schedules}"
+      }
+    }
+  ],
+  "result": "${shown.schedules.0}"
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/abort-bulk-action",
+  "description": "Stops an action over many runs from its page; what it did stays done.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/bulk-actions/:bulkActionParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "stopped",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "dashboard/abort-bulk-action",
+        "params": {
+          "id": "${request.params.bulkActionParam}",
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "toast": "${stopped.rows.0.toast}",
+    "redirectTo": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/bulk-actions/${request.params.bulkActionParam}"
+  }
+}

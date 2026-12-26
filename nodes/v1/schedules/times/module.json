@@ -1,0 +1,10 @@
+{
+  "id": "schedules/times@1",
+  "description": "The times of a schedule: its cron, its timezone and how far a run is moved from them.",
+  "uses": {
+    "packages": {
+      "cron-parser": "4.9.0",
+      "cronstrue": "2.21.0"
+    }
+  }
+}

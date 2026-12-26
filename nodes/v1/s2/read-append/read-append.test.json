@@ -1,0 +1,134 @@
+{
+  "node": "s2/read-append@1",
+  "cases": [
+    {
+      "name": "a message of an open request",
+      "input": {
+        "frame": "AAoWCIDYwaKMNBoNeyJkYXRhIjoiw6kifQoiEiAKD3RyaWdnZXItY29udHJvbBINdHVybi1jb21wbGV0ZQ=="
+      },
+      "expect": {
+        "output": {
+          "records": "[{\"body\":\"eyJkYXRhIjoiw6kifQ==\",\"headers\":[]},{\"body\":\"\",\"headers\":[[\"dHJpZ2dlci1jb250cm9s\",\"dHVybi1jb21wbGV0ZQ==\"]]}]",
+          "format": "base64"
+        }
+      }
+    },
+    {
+      "name": "one that comes packed",
+      "input": {
+        "frame": "QB+LCAAAAAAAAv/jEuNouHFwUY+JFG+1UkpiSaKSldLhlUq1XEpCClz8JUWZ6empRbrJ+XklRfk5QrwlpUV5QF5uQU5qSSoAu0NAvTwAAAA="
+      },
+      "expect": {
+        "output": {
+          "records": "[{\"body\":\"eyJkYXRhIjoiw6kifQ==\",\"headers\":[]},{\"body\":\"\",\"headers\":[[\"dHJpZ2dlci1jb250cm9s\",\"dHVybi1jb21wbGV0ZQ==\"]]}]",
+          "format": "base64"
+        }
+      }
+    },
+    {
+      "name": "a body in protobuf",
+      "input": {
+        "body": "ChYIgNjBoow0Gg17ImRhdGEiOiLDqSJ9CiISIAoPdHJpZ2dlci1jb250cm9sEg10dXJuLWNvbXBsZXRl",
+        "contentType": "application/protobuf"
+      },
+      "expect": {
+        "output": {
+          "records": "[{\"body\":\"eyJkYXRhIjoiw6kifQ==\",\"headers\":[]},{\"body\":\"\",\"headers\":[[\"dHJpZ2dlci1jb250cm9s\",\"dHVybi1jb21wbGV0ZQ==\"]]}]",
+          "format": "base64"
+        }
+      }
+    },
+    {
+      "name": "a body in JSON",
+      "input": {
+        "body": "eyJyZWNvcmRzIjpbeyJib2R5IjoiYSJ9XX0=",
+        "contentType": "application/json"
+      },
+      "expect": {
+        "output": {
+          "records": "[{\"body\":\"a\"}]",
+          "format": "raw"
+        }
+      }
+    },
+    {
+      "name": "a body in JSON whose texts are in base64",
+      "input": {
+        "body": "eyJyZWNvcmRzIjpbeyJib2R5IjoiWVE9PSJ9XX0=",
+        "contentType": "application/json",
+        "format": "base64"
+      },
+      "expect": {
+        "output": {
+          "records": "[{\"body\":\"YQ==\"}]",
+          "format": "base64"
+        }
+      }
+    },
+    {
+      "name": "no record",
+      "input": {
+        "frame": "AA=="
+      },
+      "expect": {
+        "error": "invalid_records"
+      }
+    },
+    {
+      "name": "one cut short",
+      "input": {
+        "frame": "AAoWCIDYwaKMNBoNeyJkYXRhIjoiw6kifQoiEiAKD3RyaWdnZXItY29udHJvbBINdHVybi1jb21wbA=="
+      },
+      "expect": {
+        "error": "invalid_records"
+      }
+    },
+    {
+      "name": "bytes that are something else",
+      "input": {
+        "frame": "AGhlbGxv"
+      },
+      "expect": {
+        "error": "invalid_records"
+      }
+    },
+    {
+      "name": "a condition on the number of the first",
+      "input": {
+        "frame": "AAoWCIDYwaKMNBoNeyJkYXRhIjoiw6kifQoiEiAKD3RyaWdnZXItY29udHJvbBINdHVybi1jb21wbGV0ZRAB"
+      },
+      "expect": {
+        "error": "invalid_records"
+      }
+    },
+    {
+      "name": "one that cannot be unpacked",
+      "input": {
+        "frame": "QGFiYw=="
+      },
+      "expect": {
+        "error": "invalid_records"
+      }
+    },
+    {
+      "name": "a body that is not JSON",
+      "input": {
+        "body": "ew==",
+        "contentType": "application/json"
+      },
+      "expect": {
+        "error": "invalid_records"
+      }
+    },
+    {
+      "name": "a header that is no pair",
+      "input": {
+        "body": "eyJyZWNvcmRzIjpbeyJoZWFkZXJzIjpbWyJhIl1dfV19",
+        "contentType": "application/json"
+      },
+      "expect": {
+        "error": "invalid_records"
+      }
+    }
+  ]
+}

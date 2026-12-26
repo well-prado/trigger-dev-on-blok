@@ -1,0 +1,54 @@
+{
+  "id": "mcp/wait-for-run@1",
+  "description": "Waits until a run ends, or the time is up.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "runId",
+      "environmentId"
+    ],
+    "properties": {
+      "runId": {
+        "type": "string"
+      },
+      "environmentId": {
+        "type": "string"
+      },
+      "timeoutInSeconds": {
+        "type": "number",
+        "description": "The most seconds to wait for the run to complete (default and most: 50). After that the current state of the run is returned."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "isCompleted"
+    ],
+    "properties": {
+      "isCompleted": {
+        "type": "boolean"
+      }
+    }
+  },
+  "errors": [
+    "not_found"
+  ],
+  "errorMeanings": {
+    "not_found": "The environment has no such run."
+  },
+  "effects": [
+    "db.read"
+  ],
+  "timeoutMs": 60000,
+  "reuse": {
+    "checked": [
+      "db/query@1",
+      "mcp/read-reply@1",
+      "run/signal@1"
+    ],
+    "why": "A query cannot wait without holding a connection, and a wait of a durable run would answer the agent before the run ends."
+  }
+}

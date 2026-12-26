@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-deploys",
+  "description": "The deployments of an environment, newest first, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_deploys",
+      "title": "List Deploys",
+      "description": "List all deploys for a project. Use this tool when you need to search for a deploy or list all deploys for a project.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-deployments"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "limit": "${request.body.limit}",
+          "cursor": "${request.body.cursor}",
+          "status": "${request.body.status}",
+          "from": "${request.body.from}",
+          "to": "${request.body.to}",
+          "period": "${request.body.period}"
+        },
+        "as": {
+          "limit": "page[size]",
+          "cursor": "page[after]",
+          "status": "status",
+          "from": "from",
+          "to": "to",
+          "period": "period"
+        },
+        "known": {
+          "status": [
+            "PENDING",
+            "BUILDING",
+            "DEPLOYING",
+            "DEPLOYED",
+            "FAILED",
+            "CANCELED",
+            "TIMED_OUT"
+          ]
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "deployments/list",
+        "params": {
+          "environmentId": "${access.id}",
+          "query": "${asked.text}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.page}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "platform/list-notifications",
+  "description": "The news the CLI shows when it starts. This server has none.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/platform-notifications",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-personal@1",
+        "access": "person"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "news",
+      "node": "data/map@1",
+      "inputs": {
+        "value": {
+          "notification": null
+        }
+      }
+    }
+  ],
+  "result": "${news.value}"
+}

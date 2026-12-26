@@ -1,0 +1,110 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "deployments/set-skew-threshold",
+  "description": "Sets the oldest version the sessions of the environment, or of one task, may stay on.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PUT",
+      "path": "/api/v1/deployments/skew-protection-threshold",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-environment@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "deploy"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "task": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[^\\u0000]+$"
+          }
+        }
+      },
+      "errors": {
+        "refused": 400,
+        "not_found": 404,
+        "conflict": 409,
+        "invalid_json": 400
+      },
+      "errorBody": {
+        "codes": {
+          "invalid_request": {
+            "body": {
+              "error": "Expected a JSON body like { \"version\": \"20261108.5\" }, or { \"version\": \"20261108.5\", \"task\": \"my-task\" } for one task"
+            }
+          },
+          "invalid_json": {
+            "body": {
+              "error": "Expected a JSON body like { \"version\": \"20261108.5\" }, or { \"version\": \"20261108.5\", \"task\": \"my-task\" } for one task"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "skew-thresholds/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "task": "${request.body.task}",
+          "version": "${request.body.version}",
+          "credential": "${request.headers.authorization}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.status} == 400",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "fail": "not_found",
+      "if": "${done.rows.0.status} == 404",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "fail": "conflict",
+      "if": "${done.rows.0.status} == 409",
+      "message": "${done.rows.0.problem}"
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "skew-thresholds/get",
+        "params": {
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.shown}"
+      }
+    }
+  ],
+  "result": "${shown.value}"
+}

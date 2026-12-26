@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/page-login",
+  "description": "Shows how to sign in: a link by e-mail.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/login",
+      "auth": {
+        "mode": "optional",
+        "access": "anyone"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "rateLimit": {
+        "limit": 60,
+        "per": "1m",
+        "by": "ip"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "me",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/root",
+        "params": {
+          "userId": "${auth.subject}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "timezone": "${request.cookies.timezone}"
+        }
+      }
+    },
+    {
+      "name": "look",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/login-look",
+        "params": {
+          "userId": "${auth.subject}",
+          "page": "login",
+          "error": "${request.cookies.login_error}",
+          "email": "${request.cookies.login_email}",
+          "pending": "${request.cookies.login_pending}",
+          "method": "${request.cookies.last_auth_method}",
+          "redirectTo": "${request.query.redirectTo}",
+          "returnTo": "${request.query.returnTo}",
+          "before": "${request.cookies.login_next}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "root": "${me.rows.0.root}",
+    "loginIndex": {
+      "redirectTo": "${look.rows.0.next}",
+      "showGithubAuth": false,
+      "showGoogleAuth": false,
+      "showSsoAuth": false,
+      "lastAuthMethod": "${look.rows.0.method}",
+      "authError": "${look.rows.0.error}",
+      "notice": null,
+      "prefilledEmail": null,
+      "turnstileSiteKey": null,
+      "isVercelMarketplace": false
+    }
+  },
+  "response": {
+    "page": "Auth/Login",
+    "redirect": "${look.rows.0.goesTo}",
+    "cookies": {
+      "login_error": {
+        "value": "none",
+        "maxAge": 0
+      },
+      "login_next": {
+        "value": "${look.rows.0.next}",
+        "maxAge": 900
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/change-tokens",
+  "description": "Makes a personal access token, shown once, or ends one.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/account/tokens",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "random_unavailable": 503,
+        "mfa_needed": 403
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "revoke"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "first",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/mfa-page",
+        "params": {
+          "userId": "${auth.subject}",
+          "action": "accessTokens",
+          "organizationId": null,
+          "token": "${request.cookies.blok_session}",
+          "path": "/account/tokens",
+          "asked": "${request.query}",
+          "otherwise": null
+        }
+      }
+    },
+    {
+      "fail": "mfa_needed",
+      "if": "${first.rows.0.path} != null",
+      "message": "${first.rows.0.path}"
+    },
+    {
+      "if": "${request.body.action} == \"create\"",
+      "name": "made",
+      "node": "workflows/dashboard/make-access-token@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "name": "${request.body.tokenName}",
+        "expiresAt": "${request.body.expiresAt}"
+      }
+    },
+    {
+      "if": "${request.body.action} == \"revoke\"",
+      "name": "ended",
+      "node": "workflows/dashboard/revoke-access-token@1",
+      "inputs": {
+        "userId": "${auth.subject}",
+        "id": "${request.body.tokenId}"
+      }
+    }
+  ],
+  "result": {
+    "problem": "${made.problem}",
+    "payload": "${made.payload}",
+    "toast": "${ended.toast}",
+    "redirectTo": "${ended.redirectTo}"
+  }
+}

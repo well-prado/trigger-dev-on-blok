@@ -1,0 +1,89 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "query-dashboards/add-widget",
+  "description": "Adds a widget to a dashboard, below the others unless it says where.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/query/dashboards/:dashboardId/widgets",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "query-dashboards-write"
+      },
+      "errors": {
+        "forbidden_token": 403,
+        "not_found": 404,
+        "conflict": 409,
+        "invalid_widget": 400,
+        "invalid_input": 500
+      },
+      "body": {
+        "$ref": "../../../../schemas/dashboard-widget.json"
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "forbidden_token",
+      "if": "${auth.roles.0} == 'public' && ${auth.roles.1} == null",
+      "message": "Query dashboard APIs require an API key or a delegated organization member."
+    },
+    {
+      "name": "checked",
+      "node": "query-dashboards/check-widgets@1",
+      "inputs": {
+        "widgets": [
+          "${request.body}"
+        ]
+      }
+    },
+    {
+      "name": "changed",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "query-dashboards/change",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "dashboardId": "${request.params.dashboardId}",
+          "revision": "${request.body.revision}",
+          "title": null,
+          "description": null,
+          "replaced": null,
+          "added": "${checked.widgets}",
+          "changed": null,
+          "removed": null
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${changed.rows.0.done.problem} == 'not_found'",
+      "message": "${changed.rows.0.done.message}"
+    },
+    {
+      "fail": "conflict",
+      "if": "${changed.rows.0.done.problem} == 'conflict'",
+      "message": "${changed.rows.0.done.message}"
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 201,
+      "body": {
+        "widgetId": "${checked.firstId}",
+        "dashboard": "${changed.rows.0.done}"
+      }
+    }
+  }
+}

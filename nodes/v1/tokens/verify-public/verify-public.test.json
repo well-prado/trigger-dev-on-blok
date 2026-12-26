@@ -1,0 +1,201 @@
+{
+  "node": "tokens/verify-public@1",
+  "now": "2026-01-01T00:00:00Z",
+  "connections": {
+    "key": {
+      "secret": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  },
+  "setup": [
+    {
+      "sql": "INSERT INTO organizations (id, slug, title) VALUES ('org_1', 'acme', 'Acme')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, organization_id, external_ref, slug, name) VALUES ('p_1', 'org_1', 'proj_a', 'shop', 'Shop')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_1', 'org_1', 'p_1', 'dev', 'DEVELOPMENT', 'd2db0caf726a99da89cf5149d3bc86372f9efc3e000c5760be26d566c5ceb833', 'k1.AAAAAAAAAAAAAAAAsLhBA4TZwthAW_xEmrObzrAhzt-55R-tOKQC2kUc0Q-ahZVznVPZ55uv-t6zKJw')"
+    },
+    {
+      "sql": "INSERT INTO organization_members (id, organization_id, user_id, role) VALUES ('m_1', 'org_1', 'u_1', 'ADMIN')"
+    },
+    {
+      "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed) VALUES ('env_prod', 'org_1', 'p_1', 'prod', 'PRODUCTION', 'other', 'sealed')"
+    },
+    {
+      "sql": "INSERT INTO personal_tokens (id, user_id, name, token_hash, token_hint, idle_timeout_seconds) VALUES ('t_1', 'u_1', 'cli', '1570174afbb8ef81bbab49c11a2575be6cd387caeb6e2666b05afba3553987fd', 'aaaa', 60)"
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "required": [
+      "credential"
+    ],
+    "properties": {
+      "credential": {
+        "type": "string",
+        "enum": [
+          "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA",
+          "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI5MjAwLCJzY29wZXMiOlsicmVhZDpydW5zOnJ1bl8xIl19.R0QubV0y2Kp0KsPknKeBmX6fsP50MJC5oITS_sjXs0E"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a secret key opens everything",
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "tenantId": "org_1",
+          "roles": [
+            "environment"
+          ],
+          "scopes": [
+            "admin"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a token signed with the key itself opens its scopes",
+      "input": {
+        "credential": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI5MjAwLCJzY29wZXMiOlsicmVhZDpydW5zOnJ1bl8xIl19.R0QubV0y2Kp0KsPknKeBmX6fsP50MJC5oITS_sjXs0E"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "tenantId": "org_1",
+          "roles": [
+            "public"
+          ],
+          "scopes": [
+            "read:runs:run_1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "so does one this server signed",
+      "input": {
+        "credential": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI5MjAwLCJzY29wZXMiOlsicmVhZDpydW5zOnJ1bl8xIl19.OGKAT3xMfooE3blUQ7mbXxyYOwXWp-819xCBhGpHTto"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "tenantId": "org_1",
+          "roles": [
+            "public"
+          ],
+          "scopes": [
+            "read:runs:run_1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "without scopes it opens nothing",
+      "input": {
+        "credential": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI5MjAwfQ.4wg-7fhqM7B3aW5PmILjZGmFQWe45XuiBYcMhBAqCag"
+      },
+      "expect": {
+        "output": {
+          "subject": "env_1",
+          "tenantId": "org_1",
+          "roles": [
+            "public"
+          ],
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "one signed with another key is refused",
+      "input": {
+        "credential": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI5MjAwLCJzY29wZXMiOlsicmVhZDpydW5zOnJ1bl8xIl19.yVnt08Payc0t98dKbAnFsu13kgtV1aMbDS27NTFvOt4"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "one past its time is refused",
+      "input": {
+        "credential": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI1NjAwLCJzY29wZXMiOlsicmVhZDpydW5zOnJ1bl8xIl19.JdvhDc8PVrqFMddLPyaWgS93eGmKvXtTrM3D7R7M7zY"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "one with no end is refused",
+      "input": {
+        "credential": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2Iiwic2NvcGVzIjpbInJlYWQ6cnVuczpydW5fMSJdfQ.wpIvSXjASsEf1lJ5GZocXcBnEzl8OTiWmfnJJZNpmgo"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "one for another audience is refused",
+      "input": {
+        "credential": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vb3RoZXIiLCJleHAiOjE3NjcyMjkyMDAsInNjb3BlcyI6WyJyZWFkOnJ1bnM6cnVuXzEiXX0.Cru--mAZtPRCfxUr2hbJkXF31ELyUKugzsYlxhvSYq4"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "one that names another algorithm is refused",
+      "input": {
+        "credential": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJlbnZfMSIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI5MjAwLCJzY29wZXMiOlsicmVhZDpydW5zOnJ1bl8xIl19.nY1eIjG6FOxQxoW4QubS4FyaLYUK4X01idDHoicmDLw"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "one of no environment is refused",
+      "input": {
+        "credential": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlbnZfMiIsInB1YiI6dHJ1ZSwiaXNzIjoiaHR0cHM6Ly9pZC50cmlnZ2VyLmRldiIsImF1ZCI6Imh0dHBzOi8vYXBpLnRyaWdnZXIuZGV2IiwiZXhwIjoxNzY3MjI5MjAwLCJzY29wZXMiOlsicmVhZDpydW5zOnJ1bl8xIl19.onzt-sSrgsrVmtS-augdM1zf1AF9GzHRQTbsY-FnS2I"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a personal token is refused",
+      "input": {
+        "credential": "tr_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expect": {
+        "error": "unauthorized"
+      }
+    },
+    {
+      "name": "a secret key opens the branch beside it",
+      "setup": [
+        {
+          "sql": "INSERT INTO environments (id, organization_id, project_id, slug, type, api_key_hash, api_key_sealed, parent_id, branch_name) VALUES ('env_mine', 'org_1', 'p_1', 'dev-mine', 'DEVELOPMENT', '60f62ae334ad53a2ae664a445f62167bb057de0647dfd01e320e4414e2a479f7', 'sealed', 'env_1', 'mine')"
+        }
+      ],
+      "input": {
+        "credential": "tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA",
+        "headers": {
+          "x-trigger-branch": "mine"
+        }
+      },
+      "expect": {
+        "output": {
+          "subject": "env_mine",
+          "roles": [
+            "environment"
+          ]
+        }
+      }
+    }
+  ]
+}

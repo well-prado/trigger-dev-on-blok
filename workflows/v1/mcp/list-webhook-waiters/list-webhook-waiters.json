@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-webhook-waiters",
+  "description": "Lists the runs that wait for an event at a webhook endpoint, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_webhook_waiters",
+      "title": "List Webhook Waiters",
+      "description": "List the waiters on a webhook endpoint: runs paused until a matching event arrives, soonest expiry first. Each waiter's id is the waitpoint the run is waiting on, with its match, filter and expiry. Up to 50 per page with a cursor for the next page. What is compared with a header is hidden.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-webhooks"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.endpointId}"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "limit": "${request.body.limit}",
+          "cursor": "${request.body.cursor}"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/webhook-waiters",
+        "params": {
+          "environmentId": "${access.id}",
+          "named": "${wanted.id}",
+          "limit": "${asked.limit}",
+          "cursor": "${request.body.cursor}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Webhook endpoint not found"
+    }
+  ],
+  "result": {
+    "waiters": "${found.rows.0.waiters}",
+    "total": "${found.rows.0.total}",
+    "nextCursor": "${found.rows.0.nextCursor}"
+  }
+}

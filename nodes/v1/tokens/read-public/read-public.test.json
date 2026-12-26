@@ -1,0 +1,43 @@
+{
+  "node": "tokens/read-public@1",
+  "cases": [
+    {
+      "name": "a token for one use has a key",
+      "input": {
+        "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJvdHUiOnRydWV9.sisvIm2Fna3WbEIs6Yrn720lHkAG-A643lyYu10Syqs"
+      },
+      "expect": {
+        "output": {
+          "onceKey": "8295f1c83486121e6ccedbd4de87242a08bf9318b369f849def1f83eade01d2c",
+          "skipColumns": null
+        }
+      }
+    },
+    {
+      "name": "its hidden columns win",
+      "input": {
+        "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyZWFsdGltZSI6eyJza2lwQ29sdW1ucyI6WyJwYXlsb2FkIiwib3V0cHV0Il19fQ.nbQcL7ugldUcciuORXLaatyjv3Jzvok-lAJWzpvset0",
+        "skipColumns": "tags"
+      },
+      "expect": {
+        "output": {
+          "onceKey": null,
+          "skipColumns": "payload,output"
+        }
+      }
+    },
+    {
+      "name": "a secret key asks nothing",
+      "input": {
+        "authorization": "Bearer tr_dev_AAAAAAAAAAAAAAAAAAAAAAAA",
+        "skipColumns": "tags"
+      },
+      "expect": {
+        "output": {
+          "onceKey": null,
+          "skipColumns": "tags"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/write-filters",
+  "description": "Turns what a person says into filters of the runs page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/orgs/:organizationSlug/projects/:projectParam/env/:envParam/runs/ai-filter",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "rateLimit": {
+        "limit": 30,
+        "per": "10m"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          }
+        }
+      },
+      "errors": {
+        "no_model": 400,
+        "model_failed": 502,
+        "forbidden": 404,
+        "conflict": 502,
+        "invalid_input": 502,
+        "not_found": 502,
+        "quota_exceeded": 502,
+        "rate_limited": 429,
+        "timeout": 504,
+        "unauthorized": 502,
+        "upstream_unavailable": 502,
+        "unclear": 422
+      },
+      "errorBody": {
+        "body": {
+          "success": false,
+          "error": "${message}"
+        },
+        "codes": {
+          "invalid_request": {
+            "status": 400
+          },
+          "rate_limited": {
+            "status": 429
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "known",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/filter-choices",
+        "params": {
+          "environmentId": "${access.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "now",
+      "node": "time/now@1",
+      "inputs": {}
+    },
+    {
+      "name": "brief",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "prompts/read-filters.txt",
+        "data": {
+          "now": "${now.iso}",
+          "tasks": "${known.rows.0.tasks}",
+          "queues": "${known.rows.0.queues}",
+          "versions": "${known.rows.0.versions}",
+          "tags": "${known.rows.0.tags}"
+        }
+      }
+    },
+    {
+      "name": "said",
+      "node": "workflows/dashboard/ask-model@1",
+      "inputs": {
+        "system": "${brief.text}",
+        "messages": [
+          {
+            "role": "user",
+            "content": "${request.body.text}"
+          }
+        ],
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "error",
+            "statuses",
+            "period",
+            "from",
+            "to",
+            "tags",
+            "tasks",
+            "machines",
+            "queues",
+            "versions",
+            "rootOnly",
+            "runId",
+            "batchId",
+            "scheduleId"
+          ],
+          "properties": {
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "statuses": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "period": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "to": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tags": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "tasks": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "machines": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "queues": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "versions": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "rootOnly": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "runId": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "batchId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scheduleId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "read",
+      "node": "dashboard/read-filters@1",
+      "inputs": {
+        "answer": "${said.json}"
+      }
+    }
+  ],
+  "result": {
+    "success": true,
+    "filters": "${read.filters}"
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "id": "dashboard/measure-queues@1",
+  "description": "Measures some queues over a time: how long runs waited, how deep each was, and when a limit held it.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "environment",
+      "queues",
+      "from",
+      "to"
+    ],
+    "properties": {
+      "environment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "projectId",
+          "organizationId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        }
+      },
+      "queues": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Their full names."
+      },
+      "from": {
+        "type": "integer",
+        "description": "In milliseconds."
+      },
+      "to": {
+        "type": "integer",
+        "description": "In milliseconds."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "metrics"
+    ],
+    "properties": {
+      "metrics": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "required": [
+          "bucketStartMs",
+          "bucketIntervalMs",
+          "byQueue"
+        ],
+        "properties": {
+          "bucketStartMs": {
+            "type": "number"
+          },
+          "bucketIntervalMs": {
+            "type": "number"
+          },
+          "byQueue": {
+            "type": "object",
+            "description": "Of each queue something was measured of, by its full name.",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "p50WaitMs",
+                "p95WaitMs",
+                "peakQueued",
+                "throttledTotal",
+                "depthSparkline",
+                "throttledSparkline"
+              ],
+              "properties": {
+                "p50WaitMs": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "p95WaitMs": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "peakQueued": {
+                  "type": "number"
+                },
+                "throttledTotal": {
+                  "type": "number"
+                },
+                "depthSparkline": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "throttledSparkline": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Null when there was no queue to measure."
+      }
+    }
+  },
+  "errors": [],
+  "effects": [
+    "http.read"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "dashboard/measures@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "queues/measure@1",
+      "trql/query@1"
+    ],
+    "why": "One question for a whole page of queues, drawn over the original's grid of 48 points; queues/measure@1 takes one queue and its own grid."
+  }
+}

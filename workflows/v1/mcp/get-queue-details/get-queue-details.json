@@ -1,0 +1,92 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/get-queue-details",
+  "description": "Shows a queue to an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "get_queue_details",
+      "title": "Get Queue Details",
+      "description": "Get one queue in full: running and queued runs, limits and overrides. With queue metrics, also the oldest queued run, the concurrency keys with queued runs now, its scheduling delay p50/p95, peak backlog, throttling and their series over a period (default 1h).",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-queues"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "mcp/read-id@1",
+      "inputs": {
+        "id": "${request.body.queueId}",
+        "prefix": "queue_"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "period": "${request.body.period}"
+        }
+      }
+    },
+    {
+      "name": "place",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/environment",
+        "params": {
+          "environmentId": "${access.id}"
+        }
+      }
+    },
+    {
+      "name": "shown",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/queue",
+        "params": {
+          "environmentId": "${access.id}",
+          "queue": "${wanted.id}",
+          "period": "${request.body.period}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${shown.rows.0} == null",
+      "message": "Queue not found"
+    },
+    {
+      "name": "measured",
+      "if": "${env.ANALYTICS_STORE} == 'clickhouse'",
+      "node": "dashboard/measure-queues@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "environment": "${place.rows.0.environment}",
+        "queues": "${shown.rows.0.names}",
+        "from": "${shown.rows.0.from}",
+        "to": "${shown.rows.0.to}"
+      }
+    }
+  ],
+  "result": {
+    "queue": "${shown.rows.0.queue}",
+    "keys": "${shown.rows.0.keys}",
+    "oldestQueuedAt": "${shown.rows.0.oldestQueuedAt}",
+    "metrics": "${measured.metrics.byQueue}"
+  }
+}

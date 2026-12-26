@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "query-dashboards/list",
+  "description": "The dashboards that come with the server, and the ones of the organization.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/query/dashboards",
+      "cors": {
+        "origins": [
+          "*"
+        ]
+      },
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "query-dashboards-read"
+      },
+      "errors": {
+        "forbidden_token": 403
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "forbidden_token",
+      "if": "${auth.roles.0} == 'public' && ${auth.roles.1} == null",
+      "message": "Query dashboard APIs require an API key or a delegated organization member."
+    },
+    {
+      "name": "theirs",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "query-dashboards/list",
+        "params": {
+          "environmentId": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "all",
+      "node": "query-dashboards/built-in@1",
+      "inputs": {
+        "custom": "${theirs.rows.0.dashboards}"
+      }
+    }
+  ],
+  "result": "${all}"
+}

@@ -1,0 +1,5 @@
+Confirm that this is your new address:
+
+{{{link}}}
+
+The link works for one hour. If you did not ask for it, ignore this message.

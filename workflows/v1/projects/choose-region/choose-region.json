@@ -1,0 +1,49 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects/choose-region",
+  "description": "Makes a region the one of the project's runs that name none.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PUT",
+      "path": "/api/v1/projects/:projectRef/default-region",
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-person@1",
+        "access": "project-manage"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "region"
+        ],
+        "properties": {
+          "region": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/choose-region",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.params.projectRef}",
+          "region": "${request.body.region}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": "${done.rows.0.status}",
+      "body": "${done.rows.0.body}"
+    }
+  }
+}

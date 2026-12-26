@@ -1,0 +1,82 @@
+{
+  "node": "dashboard/values-to-seal@1",
+  "cases": [
+    {
+      "name": "an edit",
+      "input": {
+        "asked": {
+          "action": "edit",
+          "value": "v",
+          "environmentId": "dev",
+          "id": "A"
+        },
+        "copied": [],
+        "opened": []
+      },
+      "expect": {
+        "output": {
+          "items": [
+            {
+              "plaintext": "v",
+              "aad": "dev/A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a copy is sealed for where it goes",
+      "input": {
+        "asked": {
+          "action": "copy-values",
+          "targetEnvironmentId": "prod"
+        },
+        "copied": [
+          {
+            "name": "A"
+          },
+          {
+            "name": "B"
+          }
+        ],
+        "opened": [
+          {
+            "plaintext": "1"
+          },
+          {
+            "plaintext": "2"
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "items": [
+            {
+              "plaintext": "1",
+              "aad": "prod/A"
+            },
+            {
+              "plaintext": "2",
+              "aad": "prod/B"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a removal seals nothing",
+      "input": {
+        "asked": {
+          "action": "delete"
+        },
+        "copied": [],
+        "opened": []
+      },
+      "expect": {
+        "output": {
+          "items": []
+        }
+      }
+    }
+  ]
+}

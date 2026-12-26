@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/list-errors",
+  "description": "The error groups of an environment, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "list_errors",
+      "title": "List Errors",
+      "description": "List an environment's error groups, most occurrences first, like the Errors page in the dashboard. Filter by status, task, version, text and time period (default the last 1d); occurrence counts are for that period. Returns cursors for the next and previous pages. Use get_error_details with a returned error id for one group.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-read-errors"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "asked",
+      "node": "mcp/read-arguments@1",
+      "inputs": {
+        "arguments": {
+          "limit": "${request.body.limit}",
+          "after": "${request.body.after}",
+          "before": "${request.body.before}",
+          "status": "${request.body.status}",
+          "tasks": "${request.body.tasks}",
+          "versions": "${request.body.versions}",
+          "search": "${request.body.search}",
+          "period": "${request.body.period}",
+          "from": "${request.body.from}",
+          "to": "${request.body.to}"
+        },
+        "as": {
+          "limit": "page[size]",
+          "after": "page[after]",
+          "before": "page[before]",
+          "status": "filter[status]",
+          "tasks": "filter[taskIdentifier]",
+          "versions": "filter[version]",
+          "search": "filter[search]",
+          "period": "filter[period]",
+          "from": "filter[from]",
+          "to": "filter[to]"
+        }
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "errors/list",
+        "params": {
+          "environmentId": "${access.id}",
+          "query": "${asked.text}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_params",
+      "if": "${found.rows.0.problem} != null",
+      "message": "${found.rows.0.problem}"
+    },
+    {
+      "name": "page",
+      "node": "json/parse@1",
+      "inputs": {
+        "text": "${found.rows.0.page}"
+      }
+    }
+  ],
+  "result": "${page.value}"
+}

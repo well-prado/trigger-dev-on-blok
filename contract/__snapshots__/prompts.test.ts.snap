@@ -1,0 +1,349 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`the code brings a version when its text, model or config changes 1`] = `
+[
+  {
+    "currentVersion": 1,
+    "defaultModel": null,
+    "description": null,
+    "hasOverride": false,
+    "slug": "bare",
+    "tags": [],
+    "version": undefined,
+  },
+  {
+    "currentVersion": 1,
+    "defaultModel": "gpt-1",
+    "description": "Says hello",
+    "hasOverride": false,
+    "slug": "greeting",
+    "tags": [],
+    "version": undefined,
+  },
+]
+`;
+
+exports[`the code brings a version when its text, model or config changes 2`] = `
+{
+  "defaultConfig": {
+    "temperature": 0.5,
+  },
+  "defaultModel": "gpt-1",
+  "description": "Says hello",
+  "slug": "greeting",
+  "tags": [],
+  "type": "text",
+  "variableSchema": {
+    "properties": {
+      "name": {
+        "type": "string",
+      },
+    },
+    "type": "object",
+  },
+  "version": {
+    "commitMessage": null,
+    "config": {
+      "temperature": 0.5,
+    },
+    "contentHash": "a7171ac140059c9a",
+    "labels": [
+      "latest",
+      "current",
+    ],
+    "model": "gpt-1",
+    "source": "code",
+    "textContent": "Hello {{name}}!{{#vip}} Welcome back, {{ name }} of {{firm}}.{{/vip}}",
+    "version": 1,
+  },
+}
+`;
+
+exports[`the code brings a version when its text, model or config changes 3`] = `
+{
+  "commitMessage": null,
+  "contentHash": "a7171ac140059c9a",
+  "labels": [
+    "latest",
+    "current",
+  ],
+  "model": "gpt-1",
+  "source": "code",
+  "textContent": "Hello {{name}}!{{#vip}} Welcome back, {{ name }} of {{firm}}.{{/vip}}",
+  "version": 1,
+}
+`;
+
+exports[`the code brings a version when its text, model or config changes 4`] = `
+[
+  [
+    3,
+    "current,latest",
+    "code",
+    "Hi {{name}}",
+    "gpt-2",
+  ],
+  [
+    2,
+    "",
+    "code",
+    "Hello {{name}}!{{#vip}} Welcome back, {{ name }} of {{firm}}.{{/vip}}",
+    "gpt-2",
+  ],
+  [
+    1,
+    "",
+    "code",
+    "Hello {{name}}!{{#vip}} Welcome back, {{ name }} of {{firm}}.{{/vip}}",
+    "gpt-1",
+  ],
+]
+`;
+
+exports[`its text is filled in with what the caller gives 1`] = `
+{
+  "config": {
+    "temperature": 0.5,
+  },
+  "labels": [
+    "latest",
+    "current",
+  ],
+  "model": "gpt-1",
+  "slug": "greeting",
+  "template": "Hello {{name}}!{{#vip}} Welcome back, {{ name }} of {{firm}}.{{/vip}}",
+  "text": "Hello Ana!",
+  "version": 1,
+}
+`;
+
+exports[`its text is filled in with what the caller gives 2`] = `
+[
+  "Hello Ana! Welcome back, Ana of 7.",
+  "Hello !",
+  "Hello [object Object]! Welcome back, [object Object] of .",
+]
+`;
+
+exports[`its text is filled in with what the caller gives 3`] = `
+{
+  "empty": [
+    404,
+    {
+      "error": "Prompt has no content",
+    },
+  ],
+  "getUnknown": [
+    404,
+    {
+      "error": "Not found",
+    },
+  ],
+  "getVersion": [
+    404,
+    {
+      "error": "No version found",
+    },
+  ],
+  "label": [
+    404,
+    {
+      "error": "No version found",
+    },
+  ],
+  "unknown": [
+    404,
+    {
+      "error": "Prompt not found",
+    },
+  ],
+  "version": [
+    404,
+    {
+      "error": "No version found",
+    },
+  ],
+  "versionsUnknown": [
+    404,
+    {
+      "error": "Not found",
+    },
+  ],
+}
+`;
+
+exports[`an override wins until it is taken away, and older versions come back 1`] = `
+{
+  "currentVersion": 1,
+  "defaultModel": "gpt-1",
+  "description": "Says hello",
+  "hasOverride": true,
+  "slug": "greeting",
+  "tags": [],
+  "version": undefined,
+}
+`;
+
+exports[`an override wins until it is taken away, and older versions come back 2`] = `
+[
+  [
+    4,
+    "override",
+    "script",
+    "Second",
+    "m",
+  ],
+  [
+    3,
+    "current,latest",
+    "code",
+    "Hi {{name}}",
+    "gpt-1",
+  ],
+  [
+    2,
+    "",
+    "api",
+    "Hey {{name}}",
+    "gpt-9",
+  ],
+  [
+    1,
+    "",
+    "code",
+    "Hello {{name}}!{{#vip}} Welcome back, {{ name }} of {{firm}}.{{/vip}}",
+    "gpt-1",
+  ],
+]
+`;
+
+exports[`an override wins until it is taken away, and older versions come back 3`] = `
+[
+  [
+    4,
+    "",
+    "script",
+    "Second",
+    "m",
+  ],
+  [
+    3,
+    "latest",
+    "code",
+    "Hi {{name}}",
+    "gpt-1",
+  ],
+  [
+    2,
+    "override",
+    "api",
+    "Hey {{name}}",
+    "gpt-9",
+  ],
+  [
+    1,
+    "current",
+    "code",
+    "Hello {{name}}!{{#vip}} Welcome back, {{ name }} of {{firm}}.{{/vip}}",
+    "gpt-1",
+  ],
+]
+`;
+
+exports[`an override wins until it is taken away, and older versions come back 4`] = `
+{
+  "noneActive": [
+    400,
+    {
+      "error": "No active override to update",
+    },
+  ],
+  "promoteOverride": [
+    400,
+    {
+      "error": "Only code-sourced versions can be promoted. Use the override API instead.",
+    },
+  ],
+  "promoteUnknown": [
+    404,
+    {
+      "error": "Version 9 not found",
+    },
+  ],
+  "promptUnknown": [
+    [
+      404,
+      {
+        "error": "Prompt not found",
+      },
+    ],
+    [
+      404,
+      {
+        "error": "Prompt not found",
+      },
+    ],
+    [
+      404,
+      {
+        "error": "Prompt not found",
+      },
+    ],
+    [
+      404,
+      {
+        "error": "Prompt not found",
+      },
+    ],
+  ],
+  "reactivateCode": [
+    400,
+    {
+      "error": "Code-sourced versions cannot be reactivated as overrides",
+    },
+  ],
+  "reactivateUnknown": [
+    404,
+    {
+      "error": "Version 9 not found",
+    },
+  ],
+}
+`;
+
+exports[`a public token does only what it says 1`] = `
+{
+  "none": [
+    403,
+    403,
+    403,
+    403,
+    403,
+    403,
+  ],
+  "one": [
+    403,
+    200,
+    200,
+    200,
+    403,
+    403,
+  ],
+  "reader": [
+    200,
+    200,
+    200,
+    200,
+    403,
+    403,
+  ],
+  "writer": [
+    403,
+    403,
+    403,
+    403,
+    200,
+    200,
+  ],
+}
+`;

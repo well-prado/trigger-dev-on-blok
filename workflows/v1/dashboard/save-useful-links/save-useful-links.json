@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/save-useful-links",
+  "description": "Remembers whether the tasks page shows its useful links.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam",
+      "auth": {
+        "mode": "required",
+        "access": "dashboard-environment"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "showUsefulLinks"
+        ],
+        "properties": {
+          "showUsefulLinks": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "none",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/no-notices",
+        "params": {}
+      }
+    }
+  ],
+  "result": {
+    "success": true
+  },
+  "response": {
+    "cookies": {
+      "useful_links": {
+        "value": "${request.body.showUsefulLinks}",
+        "maxAge": 31536000
+      }
+    }
+  }
+}

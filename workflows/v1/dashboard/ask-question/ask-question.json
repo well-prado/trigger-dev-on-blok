@@ -1,0 +1,84 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/ask-question",
+  "description": "Asks a question in TRQL when the project has a place left for one.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "fail": "no_store",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse'",
+      "message": "Queries need ClickHouse: set ANALYTICS_STORE=clickhouse and the clickhouse connection."
+    },
+    {
+      "name": "place",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "dashboard/take-question-slot",
+        "params": {
+          "environmentId": "${request.body.environmentId}",
+          "lane": "${request.body.lane}",
+          "most": "${request.body.most}",
+          "scope": "${request.body.asked.scope}"
+        }
+      }
+    },
+    {
+      "fail": "too_many",
+      "if": "${place.rows.0.slot} == null",
+      "message": "You've exceeded your query concurrency of ${request.body.most} for this project. Please try again later."
+    },
+    {
+      "name": "asked",
+      "node": "trql/ask@1",
+      "connect": {
+        "clickhouse": "clickhouse"
+      },
+      "inputs": {
+        "asked": "${request.body.asked}",
+        "environment": "${place.rows.0.environment}",
+        "names": "${place.rows.0.names}"
+      },
+      "onError": [
+        {
+          "name": "dropped",
+          "node": "db/touch@1",
+          "inputs": {
+            "query": "query/give-slot",
+            "params": {
+              "slot": "${place.rows.0.slot}"
+            }
+          }
+        },
+        {
+          "fail": "trql_invalid",
+          "if": "${error.code} == 'trql_invalid'",
+          "message": "${error.message}"
+        },
+        {
+          "fail": "upstream_unavailable",
+          "message": "An unexpected error occurred while executing the query."
+        }
+      ]
+    },
+    {
+      "name": "given",
+      "node": "db/touch@1",
+      "inputs": {
+        "query": "query/give-slot",
+        "params": {
+          "slot": "${place.rows.0.slot}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "rows": "${asked.rows}",
+    "columns": "${asked.columns}",
+    "stats": "${asked.stats}",
+    "hiddenColumns": "${asked.hiddenColumns}",
+    "reachedMaxRows": "${asked.reachedMaxRows}",
+    "periodClipped": "${asked.periodClipped}",
+    "maxQueryPeriod": "${asked.maxQueryPeriod}",
+    "timeRange": "${asked.timeRange}"
+  }
+}

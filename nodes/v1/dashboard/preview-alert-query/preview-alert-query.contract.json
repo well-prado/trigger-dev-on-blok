@@ -1,0 +1,95 @@
+{
+  "id": "dashboard/preview-alert-query@1",
+  "description": "Asks what an alert on a query would see now, and whether it would be raised.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "asked",
+      "environment"
+    ],
+    "properties": {
+      "asked": {
+        "type": "object"
+      },
+      "environment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "slug",
+          "projectId",
+          "projectRef",
+          "organizationId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "projectRef": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "answer"
+    ],
+    "properties": {
+      "status": {
+        "type": "integer",
+        "enum": [
+          200,
+          400
+        ]
+      },
+      "answer": {
+        "type": "string",
+        "description": "The answer in JSON, as text: a question's rows keep the order of their columns."
+      }
+    }
+  },
+  "errors": [
+    "upstream_unavailable"
+  ],
+  "retryable": [
+    "upstream_unavailable"
+  ],
+  "effects": [
+    "http.read"
+  ],
+  "connections": {
+    "clickhouse": {
+      "provider": "clickhouse"
+    }
+  },
+  "uses": {
+    "modules": [
+      "clickhouse/lib@1",
+      "dashboard/alert-lib@1",
+      "monitoring-alerts/lib@1",
+      "trql/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "trql/ask@1",
+      "monitoring-alerts/evaluate@1"
+    ],
+    "why": "trql/ask@1 gives the rows of a question; the preview weighs them as the alert would, before there is one."
+  }
+}

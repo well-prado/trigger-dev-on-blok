@@ -1,0 +1,84 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mcp/set-default-region",
+  "description": "Sets the default region of a project, for an agent.",
+  "version": "1.0.0",
+  "trigger": {
+    "mcp": {
+      "tool": "set_default_region",
+      "title": "Set Default Region",
+      "description": "Set the project's default region, like Set as default on the Regions page. Runs triggered afterwards in deployed environments without their own region run there. list_regions lists the regions.",
+      "annotations": {
+        "destructiveHint": false
+      },
+      "auth": {
+        "mode": "required",
+        "verify": "tokens/verify-agent@1",
+        "access": "mcp-manage-project"
+      },
+      "rateLimit": {
+        "limit": 750,
+        "per": "30s",
+        "shared": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "plan",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mcp/project-plan",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.body.projectRef}",
+          "action": "region",
+          "value": "${request.body.region}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${plan.rows.0.problem} != null",
+      "message": "${plan.rows.0.problem}; nothing changed."
+    },
+    {
+      "name": "approved",
+      "node": "mcp/confirm@1",
+      "connect": {
+        "key": "token-key"
+      },
+      "inputs": {
+        "tool": "set_default_region",
+        "userId": "${auth.subject}",
+        "caller": "${auth.scopes.0}",
+        "origin": "${env.BLOK_PUBLIC_APP_URL}",
+        "target": {
+          "projectId": "${plan.rows.0.id}"
+        },
+        "arguments": {
+          "region": "${request.body.region}"
+        },
+        "note": "${plan.rows.0.note}"
+      }
+    },
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/choose-region",
+        "params": {
+          "userId": "${auth.subject}",
+          "projectRef": "${request.body.projectRef}",
+          "region": "${approved.arguments.region}"
+        }
+      }
+    },
+    {
+      "fail": "refused",
+      "if": "${done.rows.0.status} != 200",
+      "message": "${done.rows.0.body.error}"
+    }
+  ],
+  "result": "${done.rows.0.body}"
+}

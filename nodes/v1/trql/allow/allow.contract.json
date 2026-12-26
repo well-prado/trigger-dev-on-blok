@@ -1,0 +1,52 @@
+{
+  "id": "trql/allow@1",
+  "description": "Refuses a caller whose scopes do not open the tables a question reads.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [],
+    "properties": {
+      "scopes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "query": {}
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "allowed"
+    ],
+    "properties": {
+      "allowed": {
+        "type": "boolean",
+        "const": true
+      }
+    }
+  },
+  "errors": [
+    "missing_permission",
+    "forbidden"
+  ],
+  "errorMeanings": {
+    "missing_permission": "The scopes open neither the tables nor every question.",
+    "forbidden": "Not used here; the shared rule has it for terse routes."
+  },
+  "effects": [],
+  "uses": {
+    "modules": [
+      "tokens/lib@1",
+      "trql/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "tokens/allow@1"
+    ],
+    "why": "The tables are in the question, which has to be read first."
+  }
+}

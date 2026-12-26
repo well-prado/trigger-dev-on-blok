@@ -1,0 +1,63 @@
+{
+  "id": "dashboard/show-variable@1",
+  "description": "Shows one variable in every environment of the project and in the preview branches.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "known",
+      "opened",
+      "query",
+      "name"
+    ],
+    "properties": {
+      "known": {
+        "type": "object",
+        "description": "As variables_known gives it: the environments and every variable of the project."
+      },
+      "opened": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        },
+        "description": "The opened values, in the order of the variables."
+      },
+      "query": {
+        "type": "object",
+        "description": "The query of the address."
+      },
+      "name": {
+        "type": "string"
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "page"
+    ],
+    "properties": {
+      "page": {
+        "type": [
+          "object",
+          "null"
+        ]
+      }
+    }
+  },
+  "errors": [],
+  "uses": {
+    "modules": [
+      "dashboard/variables@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "data/map@1",
+      "data/filter@1",
+      "env-vars/show@1"
+    ],
+    "why": "The rules of which environments a view shows, and of how rows are paged and sorted, are the original page's own."
+  }
+}

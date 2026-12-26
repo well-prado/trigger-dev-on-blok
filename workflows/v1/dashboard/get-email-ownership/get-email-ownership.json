@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/get-email-ownership",
+  "description": "Says who keeps the address of a person: they do, since nobody signs in through a company here.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/resources/account/email-ownership",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "none",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/no-notices",
+        "params": {}
+      }
+    }
+  ],
+  "result": {
+    "ownership": "user"
+  }
+}

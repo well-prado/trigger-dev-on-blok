@@ -1,0 +1,155 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "alert-channels/submit",
+  "description": "Makes a channel from the form of the dashboard's new alert page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/orgs/:organizationSlug/projects/:projectParam/env/:envParam/alerts/new",
+      "auth": {
+        "mode": "required",
+        "access": "person"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "channelValue"
+        ],
+        "properties": {
+          "alertTypes": {
+            "anyOf": [
+              {
+                "enum": [
+                  "TASK_RUN",
+                  "DEPLOYMENT_FAILURE",
+                  "DEPLOYMENT_SUCCESS"
+                ]
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "enum": [
+                    "TASK_RUN",
+                    "DEPLOYMENT_FAILURE",
+                    "DEPLOYMENT_SUCCESS"
+                  ]
+                }
+              }
+            ]
+          },
+          "environmentTypes": {
+            "anyOf": [
+              {
+                "enum": [
+                  "STAGING",
+                  "PRODUCTION",
+                  "PREVIEW"
+                ]
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "enum": [
+                    "STAGING",
+                    "PRODUCTION",
+                    "PREVIEW"
+                  ]
+                }
+              }
+            ]
+          },
+          "type": {
+            "enum": [
+              "EMAIL",
+              "SLACK",
+              "WEBHOOK"
+            ]
+          },
+          "channelValue": {
+            "type": "string",
+            "minLength": 1
+          },
+          "integrationId": {
+            "type": "string"
+          }
+        }
+      },
+      "errors": {
+        "invalid_channel": 422,
+        "address_required": 422,
+        "unknown_project": 404,
+        "unsafe_url": 422,
+        "decrypt_failed": 500,
+        "key_invalid": 500,
+        "key_missing": 500,
+        "key_unknown": 500,
+        "random_unavailable": 500,
+        "unknown_integration": 422
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "invalid_channel",
+      "if": "${env.ANALYTICS_STORE} != 'clickhouse' && (${request.body.alertTypes} == null || ${request.body.environmentTypes} == null)",
+      "message": "Required",
+      "field": "alertTypes"
+    },
+    {
+      "name": "form",
+      "node": "alerts/read-form@1",
+      "inputs": {
+        "type": "${request.body.type}",
+        "channelValue": "${request.body.channelValue}",
+        "integrationId": "${request.body.integrationId}",
+        "alertTypes": "${request.body.alertTypes}",
+        "environmentTypes": "${request.body.environmentTypes}"
+      }
+    },
+    {
+      "fail": "invalid_channel",
+      "if": "${form.wrong} != null",
+      "message": "${form.wrong}",
+      "field": "channelValue"
+    },
+    {
+      "name": "project",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "alert-channels/project-by-slug",
+        "params": {
+          "userId": "${auth.subject}",
+          "organization": "${request.params.organizationSlug}",
+          "project": "${request.params.projectParam}"
+        }
+      }
+    },
+    {
+      "fail": "unknown_project",
+      "if": "${project.rows.0} == null",
+      "message": "Project not found"
+    },
+    {
+      "name": "channel",
+      "node": "workflows/alert-channels/save@1",
+      "inputs": {
+        "projectId": "${project.rows.0.id}",
+        "name": "${form.name}",
+        "channel": "${form.channel}",
+        "channelData": "${form.channelData}",
+        "alertTypes": "${form.alertTypes}",
+        "environmentTypes": "${form.environmentTypes}",
+        "deduplicationKey": null
+      }
+    }
+  ],
+  "response": {
+    "redirect": "/orgs/${request.params.organizationSlug}/projects/${request.params.projectParam}/env/${request.params.envParam}/${form.page}",
+    "flash": {
+      "success": "Created ${channel.name} alert"
+    }
+  }
+}

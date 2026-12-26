@@ -1,0 +1,221 @@
+{
+  "node": "dashboard/show-span@1",
+  "cases": [
+    {
+      "name": "its own attributes, as they were nested",
+      "input": {
+        "spanId": "b",
+        "environmentId": "dev",
+        "triggeredRuns": [],
+        "spans": "[{\"spanId\": \"b\", \"parentId\": \"a\", \"runId\": \"run_1\", \"task\": \"t\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"b\", \"startedNs\": \"1766300000001000000\", \"durationNs\": 20000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": {\"n.x\": 1}, \"style\": {}, \"events\": null, \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "span": {
+            "message": "b",
+            "duration": 20000000,
+            "properties": "{\n  \"n\": {\n    \"x\": 1\n  }\n}",
+            "entity": null
+          }
+        }
+      }
+    },
+    {
+      "name": "the waitpoint it waits for",
+      "input": {
+        "spanId": "b",
+        "environmentId": "dev",
+        "triggeredRuns": [],
+        "spans": "[{\"spanId\": \"b\", \"parentId\": \"a\", \"runId\": \"run_1\", \"task\": \"t\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"b\", \"startedNs\": \"1766300000001000000\", \"durationNs\": 20000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": {\"$entity.type\": \"waitpoint\", \"$entity.id\": \"w\"}, \"style\": {}, \"events\": null, \"ending\": null}]",
+        "waitpoint": {
+          "id": "w",
+          "output": "{\"a\":1}",
+          "outputType": "application/json"
+        }
+      },
+      "expect": {
+        "output": {
+          "span": {
+            "entity": {
+              "type": "waitpoint",
+              "object": {
+                "id": "w",
+                "output": "{\n  \"a\": 1\n}"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "the stream it writes",
+      "input": {
+        "spanId": "b",
+        "environmentId": "dev",
+        "triggeredRuns": [],
+        "spans": "[{\"spanId\": \"b\", \"parentId\": \"a\", \"runId\": \"run_1\", \"task\": \"t\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"b\", \"startedNs\": \"1766300000001000000\", \"durationNs\": 20000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": {\"$entity.type\": \"realtime-stream\", \"$entity.id\": \"run_1:words\"}, \"style\": {}, \"events\": null, \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "span": {
+            "entity": {
+              "type": "realtime-stream",
+              "object": {
+                "runId": "run_1",
+                "streamKey": "words"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "one that is not there",
+      "input": {
+        "spanId": "z",
+        "environmentId": "dev",
+        "triggeredRuns": [],
+        "spans": "[]"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "an answer of a model, with the prompt it came from",
+      "input": {
+        "spanId": "b",
+        "environmentId": "dev",
+        "triggeredRuns": [],
+        "spans": "[{\"spanId\": \"b\", \"parentId\": \"a\", \"runId\": \"run_1\", \"task\": \"t\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"ai.generateText.doGenerate\", \"startedNs\": \"1766300000001000000\", \"durationNs\": 2000000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": {\"gen_ai.system\": \"openai.responses\", \"gen_ai.response.model\": \"gpt-4o\", \"gen_ai.usage.input_tokens\": 100, \"gen_ai.usage.output_tokens\": 30, \"trigger.llm.total_cost\": 0.5, \"ai.telemetry.metadata.prompt.slug\": \"greeting\", \"ai.telemetry.metadata.prompt.version\": \"1\"}, \"style\": {}, \"events\": null, \"ending\": null}]",
+        "prompt": {
+          "version": 1,
+          "model": null,
+          "template": "Hi"
+        }
+      },
+      "expect": {
+        "output": {
+          "span": {
+            "entity": {
+              "type": "ai-generation",
+              "object": {
+                "model": "gpt-4o",
+                "inputTokens": 100,
+                "totalCost": 0.5,
+                "tokensPerSecond": 15,
+                "durationMs": 2000
+              },
+              "promptVersionData": {
+                "slug": "greeting",
+                "version": 1,
+                "template": "Hi",
+                "labels": ""
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a whole call",
+      "input": {
+        "spanId": "b",
+        "environmentId": "dev",
+        "triggeredRuns": [],
+        "spans": "[{\"spanId\": \"b\", \"parentId\": \"a\", \"runId\": \"run_1\", \"task\": \"t\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"ai.generateText\", \"startedNs\": \"1766300000001000000\", \"durationNs\": 2000000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": {\"ai.operationId\": \"ai.generateText\", \"ai.model.id\": \"gpt-4o\", \"ai.prompt\": \"{\\\"prompt\\\":\\\"Say hi\\\"}\", \"ai.response.text\": \"Hi.\"}, \"style\": {}, \"events\": null, \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "span": {
+            "entity": {
+              "type": "ai-summary",
+              "object": {
+                "model": "gpt-4o",
+                "items": [
+                  {
+                    "type": "user",
+                    "text": "Say hi"
+                  },
+                  {
+                    "type": "assistant",
+                    "text": "Hi."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a tool",
+      "input": {
+        "spanId": "b",
+        "environmentId": "dev",
+        "triggeredRuns": [],
+        "spans": "[{\"spanId\": \"b\", \"parentId\": \"a\", \"runId\": \"run_1\", \"task\": \"t\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"ai.toolCall\", \"startedNs\": \"1766300000001000000\", \"durationNs\": 2000000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": {\"ai.operationId\": \"ai.toolCall\", \"ai.toolCall.name\": \"weather\", \"ai.toolCall.id\": \"c1\"}, \"style\": {}, \"events\": null, \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "span": {
+            "entity": {
+              "type": "ai-tool-call",
+              "object": {
+                "toolName": "weather",
+                "toolCallId": "c1"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an embedding",
+      "input": {
+        "spanId": "b",
+        "environmentId": "dev",
+        "triggeredRuns": [],
+        "spans": "[{\"spanId\": \"b\", \"parentId\": \"a\", \"runId\": \"run_1\", \"task\": \"t\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"ai.embed\", \"startedNs\": \"1766300000001000000\", \"durationNs\": 2000000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": {\"ai.operationId\": \"ai.embed\", \"ai.model.id\": \"e-1\", \"ai.value\": \"pen\"}, \"style\": {}, \"events\": null, \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "span": {
+            "entity": {
+              "type": "ai-embed",
+              "object": {
+                "model": "e-1",
+                "provider": "unknown",
+                "value": "pen"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "the prompt it asked for",
+      "input": {
+        "spanId": "b",
+        "environmentId": "dev",
+        "triggeredRuns": [],
+        "spans": "[{\"spanId\": \"b\", \"parentId\": \"a\", \"runId\": \"run_1\", \"task\": \"t\", \"kind\": \"INTERNAL\", \"level\": \"TRACE\", \"message\": \"prompt.resolve()\", \"startedNs\": \"1766300000001000000\", \"durationNs\": 2000000000, \"isPartial\": false, \"isError\": false, \"isCancelled\": false, \"attempt\": null, \"properties\": {\"$entity.type\": \"prompt\", \"prompt.slug\": \"greeting\", \"prompt.version\": 2, \"prompt.labels\": \"current\", \"prompt.text\": \"Hi\"}, \"style\": {}, \"events\": null, \"ending\": null}]"
+      },
+      "expect": {
+        "output": {
+          "span": {
+            "entity": {
+              "type": "prompt",
+              "object": {
+                "slug": "greeting",
+                "version": 2,
+                "labels": "current",
+                "text": "Hi"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "dashboard/lib@1",
+  "description": "Prints the data of a run as the dashboard shows it.",
+  "uses": {
+    "modules": [
+      "runs/options@1"
+    ]
+  }
+}

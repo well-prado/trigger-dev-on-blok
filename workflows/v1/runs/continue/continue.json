@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "runs/continue",
+  "description": "A runner made from a checkpoint is up: its run goes on.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/engine/v1/worker-actions/runs/:runId/snapshots/:snapshotId/continue",
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-runner@1",
+          "ip": true,
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "header": "x-trigger-workload-deployment-id",
+        "access": "runner"
+      },
+      "errors": {
+        "moved_on": 422
+      },
+      "aliases": [
+        {
+          "path": "/api/v1/workload-actions/runs/:runId/snapshots/:snapshotId/continue"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "runs/continue",
+        "params": {
+          "id": "${request.params.runId}",
+          "snapshotId": "${request.params.snapshotId}",
+          "caller": "${auth.subject}",
+          "said": "${request.headers.x-trigger-worker-environment-id}"
+        }
+      }
+    },
+    {
+      "fail": "moved_on",
+      "if": "${done.rows.0.continued} == null",
+      "message": "Failed to continue run execution"
+    }
+  ],
+  "result": {
+    "snapshot": "${done.rows.0.continued.snapshot}",
+    "run": "${done.rows.0.continued.run}",
+    "executionData": "${done.rows.0.continued.executionData}"
+  }
+}

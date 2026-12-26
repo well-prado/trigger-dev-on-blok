@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "oauth/sweep",
+  "description": "Every hour, forgets the codes, tokens and applications of agents that nobody uses any more.",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "0 23 * * * *"
+    }
+  },
+  "steps": [
+    {
+      "name": "done",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "oauth/sweep",
+        "params": {}
+      }
+    }
+  ]
+}

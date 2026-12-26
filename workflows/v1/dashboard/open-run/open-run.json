@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/open-run",
+  "description": "Leads an address with only a run's id to its page, or home when the person may not see it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/runs/:runParam",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "at",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/run-address",
+        "params": {
+          "userId": "${auth.subject}",
+          "id": "${request.params.runParam}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "moved": true
+  },
+  "response": {
+    "page": "Error",
+    "redirect": "${at.rows.0.path}",
+    "flash": {
+      "toast": "${at.rows.0.toast}"
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "dashboard/save-timezone",
+  "description": "Remembers the time zone of the browser, for the dates of the pages.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/resources/timezone",
+      "auth": {
+        "mode": "required",
+        "access": "account"
+      },
+      "errors": {
+        "forbidden": 404,
+        "not_found": 404,
+        "invalid_timezone": 400
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "timezone"
+        ],
+        "properties": {
+          "timezone": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "known",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "dashboard/timezone",
+        "params": {
+          "name": "${request.body.timezone}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_timezone",
+      "if": "${known.rows.0} == null",
+      "message": "Invalid timezone"
+    }
+  ],
+  "result": {
+    "success": true
+  },
+  "response": {
+    "cookies": {
+      "timezone": {
+        "value": "${request.body.timezone}",
+        "maxAge": 31556952
+      }
+    }
+  }
+}

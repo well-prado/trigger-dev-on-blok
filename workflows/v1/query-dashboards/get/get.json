@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "query-dashboards/get",
+  "description": "A dashboard of the organization with its widgets.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/query/dashboards/:dashboardId",
+      "cors": {
+        "origins": [
+          "*"
+        ]
+      },
+      "auth": {
+        "mode": "required",
+        "verify": {
+          "node": "tokens/verify-public@1",
+          "ip": true,
+          "connect": {
+            "key": "token-key"
+          },
+          "headers": [
+            "x-trigger-branch"
+          ]
+        },
+        "access": "query-dashboards-read"
+      },
+      "errors": {
+        "forbidden_token": 403,
+        "not_found": 404
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "forbidden_token",
+      "if": "${auth.roles.0} == 'public' && ${auth.roles.1} == null",
+      "message": "Query dashboard APIs require an API key or a delegated organization member."
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "query-dashboards/get",
+        "params": {
+          "environmentId": "${auth.subject}",
+          "dashboardId": "${request.params.dashboardId}"
+        }
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${found.rows.0} == null",
+      "message": "Dashboard not found"
+    }
+  ],
+  "result": "${found.rows.0.dashboard}"
+}

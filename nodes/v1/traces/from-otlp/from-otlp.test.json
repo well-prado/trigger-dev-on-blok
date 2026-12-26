@@ -1,0 +1,489 @@
+{
+  "node": "traces/from-otlp@1",
+  "generate": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "spans",
+      "logs"
+    ],
+    "properties": {
+      "spans": {
+        "type": "array",
+        "maxItems": 4,
+        "items": {
+          "enum": [
+            {
+              "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "spanId": "00f067aa0ba902b7",
+              "parentSpanId": "00f067aa0ba902b1",
+              "name": "run()",
+              "kind": 1,
+              "startTimeUnixNano": "1766300000123456789",
+              "endTimeUnixNano": "1766300000623456789",
+              "statusCode": 0,
+              "statusMessage": "",
+              "events": [],
+              "attributes": {
+                "$metadata.ctx.run.id": "run_1",
+                "$metadata.ctx.attempt.number": 2,
+                "$metadata.worker.id": "secret-token",
+                "$style.icon": "task-fn-run",
+                "$usage.durationMs": 3,
+                "payload.value": 1,
+                "tags": [
+                  "a",
+                  1,
+                  {
+                    "b": 2
+                  }
+                ]
+              },
+              "resource": {
+                "$trigger": true
+              }
+            },
+            {
+              "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "spanId": "00f067aa0ba902c9",
+              "parentSpanId": "00f067aa0ba902b1",
+              "name": "run()",
+              "kind": 1,
+              "startTimeUnixNano": "1766300000123456789",
+              "endTimeUnixNano": "1766300000623456789",
+              "statusCode": 0,
+              "statusMessage": "",
+              "events": [],
+              "attributes": {
+                "$metadata.ctx.run.id": "run_1",
+                "$span.partial": true,
+                "$span.span_id": "00f067aa0ba902b7"
+              },
+              "resource": {
+                "$trigger": true
+              }
+            },
+            {
+              "traceId": null,
+              "spanId": "00f067aa0ba902b7",
+              "parentSpanId": "00f067aa0ba902b1",
+              "name": "run()",
+              "kind": 1,
+              "startTimeUnixNano": "1766300000123456789",
+              "endTimeUnixNano": "1766300000623456789",
+              "statusCode": 0,
+              "statusMessage": "",
+              "events": [],
+              "attributes": {
+                "$metadata.ctx.run.id": "run_1",
+                "$metadata.ctx.attempt.number": 2,
+                "$metadata.worker.id": "secret-token",
+                "$style.icon": "task-fn-run",
+                "$usage.durationMs": 3,
+                "payload.value": 1,
+                "tags": [
+                  "a",
+                  1,
+                  {
+                    "b": 2
+                  }
+                ]
+              },
+              "resource": {
+                "$trigger": true
+              }
+            }
+          ]
+        }
+      },
+      "logs": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "enum": [
+            {
+              "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "spanId": "00f067aa0ba902b7",
+              "body": "card declined",
+              "severityNumber": 17,
+              "severityText": "ERROR",
+              "timeUnixNano": "1766300000123456789",
+              "attributes": {},
+              "resource": {
+                "$trigger": true,
+                "ctx.run.id": "run_1"
+              }
+            },
+            {
+              "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "spanId": "00f067aa0ba902b7",
+              "body": {
+                "a": 1
+              },
+              "severityNumber": 0,
+              "severityText": "ERROR",
+              "timeUnixNano": "1766300000123456789",
+              "attributes": {},
+              "resource": {
+                "$trigger": true,
+                "ctx.run.id": "run_1"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "a span of the runner, without the runner's own attributes",
+      "input": {
+        "spans": [
+          {
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "spanId": "00f067aa0ba902b7",
+            "parentSpanId": "00f067aa0ba902b1",
+            "name": "run()",
+            "kind": 1,
+            "startTimeUnixNano": "1766300000123456789",
+            "endTimeUnixNano": "1766300000623456789",
+            "statusCode": 0,
+            "statusMessage": "",
+            "events": [],
+            "attributes": {
+              "$metadata.ctx.run.id": "run_1",
+              "$metadata.ctx.attempt.number": 2,
+              "$metadata.worker.id": "secret-token",
+              "$style.icon": "task-fn-run",
+              "$usage.durationMs": 3,
+              "payload.value": 1,
+              "tags": [
+                "a",
+                1,
+                {
+                  "b": 2
+                }
+              ]
+            },
+            "resource": {
+              "$trigger": true
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "rows": "[{\"traceId\":\"4bf92f3577b34da6a3ce929d0e0e4736\",\"runId\":\"run_1\",\"attempt\":2,\"properties\":{\"payload.value\":1,\"tags\":\"[\\\"a\\\",1,null]\"},\"style\":{\"icon\":\"task-fn-run\"},\"spanId\":\"00f067aa0ba902b7\",\"parentId\":\"00f067aa0ba902b1\",\"kind\":\"INTERNAL\",\"level\":\"TRACE\",\"message\":\"run()\",\"startedNs\":\"1766300000123456789\",\"durationNs\":\"500000000\",\"isPartial\":false,\"isError\":false,\"events\":null}]",
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "a span that began has the id it will end with",
+      "input": {
+        "spans": [
+          {
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "spanId": "00f067aa0ba902c9",
+            "parentSpanId": "00f067aa0ba902b1",
+            "name": "run()",
+            "kind": 1,
+            "startTimeUnixNano": "1766300000123456789",
+            "endTimeUnixNano": "1766300000623456789",
+            "statusCode": 0,
+            "statusMessage": "",
+            "events": [],
+            "attributes": {
+              "$metadata.ctx.run.id": "run_1",
+              "$span.partial": true,
+              "$span.span_id": "00f067aa0ba902b7"
+            },
+            "resource": {
+              "$trigger": true
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "rows": "[{\"traceId\":\"4bf92f3577b34da6a3ce929d0e0e4736\",\"runId\":\"run_1\",\"attempt\":null,\"properties\":null,\"style\":null,\"spanId\":\"00f067aa0ba902b7\",\"parentId\":\"00f067aa0ba902b1\",\"kind\":\"INTERNAL\",\"level\":\"TRACE\",\"message\":\"run()\",\"startedNs\":\"1766300000123456789\",\"durationNs\":\"500000000\",\"isPartial\":true,\"isError\":false,\"events\":null}]",
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "its beginning is dropped when its end came too",
+      "input": {
+        "spans": [
+          {
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "spanId": "00f067aa0ba902c9",
+            "parentSpanId": "00f067aa0ba902b1",
+            "name": "run()",
+            "kind": 1,
+            "startTimeUnixNano": "1766300000123456789",
+            "endTimeUnixNano": "1766300000623456789",
+            "statusCode": 0,
+            "statusMessage": "",
+            "events": [],
+            "attributes": {
+              "$metadata.ctx.run.id": "run_1",
+              "$span.partial": true,
+              "$span.span_id": "00f067aa0ba902b7"
+            },
+            "resource": {
+              "$trigger": true
+            }
+          },
+          {
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "spanId": "00f067aa0ba902b7",
+            "parentSpanId": "00f067aa0ba902b1",
+            "name": "run()",
+            "kind": 1,
+            "startTimeUnixNano": "1766300000123456789",
+            "endTimeUnixNano": "1766300000623456789",
+            "statusCode": 0,
+            "statusMessage": "",
+            "events": [],
+            "attributes": {
+              "$metadata.ctx.run.id": "run_1",
+              "$metadata.ctx.attempt.number": 2,
+              "$metadata.worker.id": "secret-token",
+              "$style.icon": "task-fn-run",
+              "$usage.durationMs": 3,
+              "payload.value": 1,
+              "tags": [
+                "a",
+                1,
+                {
+                  "b": 2
+                }
+              ]
+            },
+            "resource": {
+              "$trigger": true
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "rows": "[{\"traceId\":\"4bf92f3577b34da6a3ce929d0e0e4736\",\"runId\":\"run_1\",\"attempt\":2,\"properties\":{\"payload.value\":1,\"tags\":\"[\\\"a\\\",1,null]\"},\"style\":{\"icon\":\"task-fn-run\"},\"spanId\":\"00f067aa0ba902b7\",\"parentId\":\"00f067aa0ba902b1\",\"kind\":\"INTERNAL\",\"level\":\"TRACE\",\"message\":\"run()\",\"startedNs\":\"1766300000123456789\",\"durationNs\":\"500000000\",\"isPartial\":false,\"isError\":false,\"events\":null}]",
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "an exception is an event, without the zeros a database refuses",
+      "input": {
+        "spans": [
+          {
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "spanId": "00f067aa0ba902b7",
+            "parentSpanId": "00f067aa0ba902b1",
+            "name": "run()",
+            "kind": 1,
+            "startTimeUnixNano": "1766300000123456789",
+            "endTimeUnixNano": "1766300000623456789",
+            "statusCode": 2,
+            "statusMessage": "",
+            "events": [
+              {
+                "name": "exception",
+                "timeUnixNano": "1766300000500000000",
+                "attributes": {
+                  "exception.message": "bo\u0000om"
+                }
+              }
+            ],
+            "attributes": {
+              "$metadata.ctx.run.id": "run_1",
+              "$metadata.ctx.attempt.number": 2,
+              "$metadata.worker.id": "secret-token",
+              "$style.icon": "task-fn-run",
+              "$usage.durationMs": 3,
+              "payload.value": 1,
+              "tags": [
+                "a",
+                1,
+                {
+                  "b": 2
+                }
+              ]
+            },
+            "resource": {
+              "$trigger": true
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "rows": "[{\"traceId\":\"4bf92f3577b34da6a3ce929d0e0e4736\",\"runId\":\"run_1\",\"attempt\":2,\"properties\":{\"payload.value\":1,\"tags\":\"[\\\"a\\\",1,null]\"},\"style\":{\"icon\":\"task-fn-run\"},\"spanId\":\"00f067aa0ba902b7\",\"parentId\":\"00f067aa0ba902b1\",\"kind\":\"INTERNAL\",\"level\":\"TRACE\",\"message\":\"run()\",\"startedNs\":\"1766300000123456789\",\"durationNs\":\"500000000\",\"isPartial\":false,\"isError\":true,\"events\":[{\"name\":\"exception\",\"time\":\"2025-12-21T06:53:20.500Z\",\"properties\":{\"exception.message\":\"boom\"}}]}]",
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "a program of the run exports its own spans elsewhere",
+      "input": {
+        "spans": [
+          {
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "spanId": "00f067aa0ba902b7",
+            "parentSpanId": "00f067aa0ba902b1",
+            "name": "run()",
+            "kind": 1,
+            "startTimeUnixNano": "1766300000123456789",
+            "endTimeUnixNano": "1766300000623456789",
+            "statusCode": 0,
+            "statusMessage": "",
+            "events": [],
+            "attributes": {
+              "$metadata.ctx.run.id": "run_1",
+              "$metadata.ctx.attempt.number": 2,
+              "$metadata.worker.id": "secret-token",
+              "$style.icon": "task-fn-run",
+              "$usage.durationMs": 3,
+              "payload.value": 1,
+              "tags": [
+                "a",
+                1,
+                {
+                  "b": 2
+                }
+              ]
+            },
+            "resource": {
+              "exec_env": "other"
+            }
+          },
+          {
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "spanId": "00f067aa0ba902b7",
+            "parentSpanId": "00f067aa0ba902b1",
+            "name": "run()",
+            "kind": 1,
+            "startTimeUnixNano": "1766300000123456789",
+            "endTimeUnixNano": "1766300000623456789",
+            "statusCode": 0,
+            "statusMessage": "",
+            "events": [],
+            "attributes": {},
+            "resource": {
+              "$trigger": true
+            }
+          },
+          {
+            "traceId": null,
+            "spanId": "00f067aa0ba902b7",
+            "parentSpanId": "00f067aa0ba902b1",
+            "name": "run()",
+            "kind": 1,
+            "startTimeUnixNano": "1766300000123456789",
+            "endTimeUnixNano": "1766300000623456789",
+            "statusCode": 0,
+            "statusMessage": "",
+            "events": [],
+            "attributes": {
+              "$metadata.ctx.run.id": "run_1",
+              "$metadata.ctx.attempt.number": 2,
+              "$metadata.worker.id": "secret-token",
+              "$style.icon": "task-fn-run",
+              "$usage.durationMs": 3,
+              "payload.value": 1,
+              "tags": [
+                "a",
+                1,
+                {
+                  "b": 2
+                }
+              ]
+            },
+            "resource": {
+              "$trigger": true
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "rows": "[]",
+          "count": 0
+        }
+      }
+    },
+    {
+      "name": "a log line goes under its span",
+      "input": {
+        "logs": [
+          {
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "spanId": "00f067aa0ba902b7",
+            "body": "card declined",
+            "severityNumber": 17,
+            "severityText": "ERROR",
+            "timeUnixNano": "1766300000123456789",
+            "attributes": {},
+            "resource": {
+              "$trigger": true,
+              "ctx.run.id": "run_1"
+            }
+          },
+          {
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "spanId": "00f067aa0ba902b7",
+            "body": "card declined",
+            "severityNumber": 17,
+            "severityText": "ERROR",
+            "timeUnixNano": "1766300000123456789",
+            "attributes": {},
+            "resource": {
+              "ctx.run.id": "run_1"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "a call to a model gets its cost and is counted",
+      "input": {
+        "spans": [
+          {
+            "traceId": "t",
+            "spanId": "s",
+            "parentSpanId": "p",
+            "name": "chat",
+            "kind": 1,
+            "startTimeUnixNano": "1766300000123456789",
+            "endTimeUnixNano": "1766300000623456789",
+            "statusCode": 0,
+            "statusMessage": "",
+            "events": [],
+            "attributes": {
+              "$metadata.ctx.run.id": "run_1",
+              "gen_ai.response.model": "gpt-4o",
+              "gen_ai.system": "openai",
+              "gen_ai.usage.input_tokens": 100
+            },
+            "resource": {
+              "$trigger": true
+            }
+          }
+        ]
+      },
+      "expect": {
+        "output": {
+          "count": 1,
+          "rows": "[{\"traceId\":\"t\",\"runId\":\"run_1\",\"attempt\":null,\"properties\":{\"gen_ai.response.model\":\"gpt-4o\",\"gen_ai.system\":\"openai\",\"gen_ai.usage.input_tokens\":100,\"trigger.llm.input_cost\":0.00025,\"trigger.llm.output_cost\":0,\"trigger.llm.total_cost\":0.00025,\"trigger.llm.cached_cost\":0,\"trigger.llm.cache_creation_cost\":0,\"trigger.llm.matched_model\":\"gpt-4o\",\"trigger.llm.matched_model_id\":\"llm_model_41xukh9x223c9jrg6i5lk\",\"trigger.llm.pricing_tier\":\"Standard\",\"trigger.llm.pricing_tier_id\":\"llm_model_41xukh9x223c9jrg6i5lk_0\"},\"style\":{\"icon\":\"ai-provider-openai\",\"accessory\":{\"style\":\"pills\",\"items\":[{\"text\":\"gpt-4o\",\"icon\":\"tabler-cube\"},{\"text\":\"100\",\"icon\":\"tabler-hash\"},{\"text\":\"$0.000250\",\"icon\":\"tabler-currency-dollar\"}]}},\"spanId\":\"s\",\"parentId\":\"p\",\"kind\":\"INTERNAL\",\"level\":\"TRACE\",\"message\":\"chat\",\"startedNs\":\"1766300000123456789\",\"durationNs\":\"500000000\",\"isPartial\":false,\"isError\":false,\"events\":null,\"llm\":{\"gen_ai_system\":\"openai\",\"request_model\":\"gpt-4o\",\"response_model\":\"gpt-4o\",\"base_response_model\":\"gpt-4o\",\"matched_model_id\":\"llm_model_41xukh9x223c9jrg6i5lk\",\"operation_id\":\"\",\"finish_reason\":\"\",\"cost_source\":\"registry\",\"pricing_tier_id\":\"llm_model_41xukh9x223c9jrg6i5lk_0\",\"pricing_tier_name\":\"Standard\",\"input_tokens\":100,\"output_tokens\":0,\"total_tokens\":100,\"usage_details\":{\"input\":100},\"input_cost\":0.00025,\"output_cost\":0,\"total_cost\":0.00025,\"cost_details\":{\"input\":0.00025},\"provider_cost\":0,\"ms_to_first_chunk\":0,\"tokens_per_second\":0,\"metadata\":{},\"prompt_slug\":\"\",\"prompt_version\":0}}]"
+        }
+      }
+    }
+  ]
+}

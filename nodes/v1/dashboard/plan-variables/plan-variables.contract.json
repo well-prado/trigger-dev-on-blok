@@ -1,0 +1,134 @@
+{
+  "id": "dashboard/plan-variables@1",
+  "description": "Checks the variables of the create dialog and says what to save, what to tell the person and where to lead them.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "known",
+      "asked",
+      "listPath"
+    ],
+    "properties": {
+      "known": {
+        "type": "object",
+        "description": "As variables_known gives it: the environments and every variable of the project."
+      },
+      "asked": {
+        "type": "object",
+        "description": "The form."
+      },
+      "referer": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The page the form was on."
+      },
+      "listPath": {
+        "type": "string",
+        "description": "The path of the list."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "places",
+      "items",
+      "secret",
+      "secretOfNew",
+      "answer"
+    ],
+    "properties": {
+      "places": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "environmentId"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "environmentId": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "plaintext",
+            "aad"
+          ],
+          "properties": {
+            "plaintext": {
+              "type": "string"
+            },
+            "aad": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "secret": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "secretOfNew": {
+        "type": "boolean"
+      },
+      "answer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "problem": {
+            "type": "object",
+            "description": "The message, and the field each error belongs to."
+          },
+          "toast": {
+            "type": "object",
+            "description": "What to tell the person."
+          },
+          "redirectTo": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "uses": {
+    "modules": [
+      "dashboard/variables@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "env-vars/accept@1",
+      "data/map@1"
+    ],
+    "why": "env-vars/accept@1 checks for one environment and answers the API's errors; the form needs an error per field and many environments."
+  },
+  "properties": [
+    {
+      "name": "every value has its place",
+      "holds": "len(output.items) == len(output.places)"
+    },
+    {
+      "name": "nothing is saved when something is wrong",
+      "holds": "output.answer.problem == null || len(output.items) == 0"
+    }
+  ]
+}

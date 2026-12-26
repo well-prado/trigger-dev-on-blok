@@ -1,0 +1,56 @@
+{
+  "id": "dashboard/draw-trace@1",
+  "description": "Draws the trace under a run as lines on a timeline.",
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "run",
+      "isAgentRun"
+    ],
+    "properties": {
+      "run": {
+        "type": "object",
+        "description": "The run whose span is the first line."
+      },
+      "isAgentRun": {
+        "type": "boolean"
+      },
+      "spans": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The rows of span_message as JSON text."
+      },
+      "isTruncated": {
+        "type": "boolean",
+        "description": "There are more spans than were read."
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "trace"
+    ],
+    "properties": {
+      "trace": {
+        "type": "object"
+      }
+    }
+  },
+  "uses": {
+    "modules": [
+      "traces/lib@1"
+    ]
+  },
+  "reuse": {
+    "checked": [
+      "traces/tree@1",
+      "data/group@1"
+    ],
+    "why": "The page wants the lines in the order they are drawn, with their offsets from the run and the marks of each attempt; traces/tree@1 gives the nested tree of the API."
+  }
+}

@@ -1,0 +1,19 @@
+# The server and its Postgres on this machine: `docker compose up --build`, then http://localhost:3000. README.md says how to sign in.
+services:
+  server:
+    build: { context: ., dockerfile: docker/Dockerfile }
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-trigger}@postgres/trigger?sslmode=disable
+      BLOK_JWT_SECRET: ${SECRET:?Put SECRET=<openssl rand -hex 32> in .env}
+      BLOK_CONNECTIONS_JSON: '{"token-key":{"secret":"${SECRET}"}}'
+      BLOK_PUBLIC_APP_URL: http://localhost:3000
+      MCP_SERVER_ENABLED: "false"
+    depends_on:
+      postgres: { condition: service_healthy }
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-trigger}", POSTGRES_DB: trigger }
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck: { test: [CMD-SHELL, pg_isready -U postgres -h 127.0.0.1], interval: 1s, retries: 60 }
+volumes: { data: {} }

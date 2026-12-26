@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "sandboxes/start",
+  "description": "Asks the cloud for the sandbox of a run, which starts its runner.",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "sandbox-starts",
+      "concurrency": 16,
+      "deadLetter": true
+    }
+  },
+  "steps": [
+    {
+      "name": "wanted",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sandboxes/to-start",
+        "params": {
+          "name": "${request.body.name}"
+        }
+      }
+    },
+    {
+      "name": "token",
+      "node": "tokens/sign@1",
+      "if": "${wanted.rows.0} != null",
+      "inputs": {
+        "environmentId": "${wanted.rows.0.environmentId}",
+        "type": "run+jwt",
+        "expiresInSeconds": 34560000,
+        "claims": {
+          "token_use": "workload",
+          "sub": "${request.body.name}",
+          "environment_id": "${wanted.rows.0.environmentId}"
+        }
+      }
+    },
+    {
+      "name": "wording",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "sandboxes/request",
+        "params": {
+          "name": "${request.body.name}",
+          "team": "${env.SANDBOX_TEAM}",
+          "origin": "${env.BLOK_PUBLIC_APP_URL}",
+          "token": "${token.token}",
+          "diskMb": "${env.SANDBOX_DISK_MB}"
+        }
+      },
+      "if": "${wanted.rows.0} != null"
+    },
+    {
+      "name": "made",
+      "node": "http/request@1",
+      "connect": {
+        "auth": "sandbox-cloud"
+      },
+      "inputs": {
+        "method": "POST",
+        "url": "${env.SANDBOX_CLOUD}/v1/sandboxes",
+        "timeoutMs": 30000,
+        "body": "${wording.rows.0.body}",
+        "idempotencyHeader": "idempotency-key"
+      },
+      "if": "${wanted.rows.0} != null",
+      "onError": [
+        {
+          "name": "refused",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "sandboxes/refused",
+            "params": {
+              "name": "${request.body.name}",
+              "reason": "${error.message}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "started",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "sandboxes/started",
+        "params": {
+          "name": "${request.body.name}",
+          "cloudId": "${made.body.id}"
+        }
+      },
+      "if": "${wanted.rows.0} != null"
+    }
+  ],
+  "result": {
+    "name": "${request.body.name}"
+  }
+}
